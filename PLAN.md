@@ -1,0 +1,53 @@
+# Implementation Plan
+
+This document tracks the concrete tasks derived from [README.md](README.md). Tasks are organized by phase and remain pending until final confirmation.
+
+## Phase 1: Configuration & GGUF Model Discovery (Rust)
+
+- [ ] Design and create an [ASON](https://github.com/hemashushu/ason/blob/main/README.md#5-quick-reference) configuration file specifying:
+  - Local GGUF search roots (`~/MODELS/lmstudio/models` two-level layout; `~/MODELS/huggingface/hub` flat layout)
+  - `llama.cpp` binary paths, GPU/KV-cache/context loading policy (default full GPU offload, KV-cache quantization, 256K max context cap, OOM fallback strategy)
+  - Per-task timeouts, loop-detection thresholds, and per-model recommended sampling overrides (if missing from GGUF metadata)
+  - Configurable per-category scoring weights (defaulting to the 8-category weights in `README.md`)
+- [ ] Implement GGUF model discovery across both directory layouts, handling both single-file and multi-part split GGUF models, and extracting GGUF metadata (parameter count, quantization type, declared context length, file size).
+- [ ] Implement pre-benchmark deduplication to detect and deduplicate identical models or quantization variants across directories before testing.
+
+## Phase 2: Benchmark Suite, Rubrics & Long-Context Probes
+
+- [ ] Finalize the 8 benchmark categories and author the complete question bank in a separate dedicated file with **at least 10 tasks per category** (80+ tasks total), covering knowledge, comprehension/ambiguous intent (including Chinese), reasoning, cross-platform CLI (emulated PowerShell/Zsh/Bash + unseen CLIs), office/file tasks, safety/instruction following, and basic coding/web creation.
+- [ ] Define the unified base system prompt applied consistently to all models (plus the structured prompt-based tool-calling addendum used strictly for fallback models without native tool calling).
+- [ ] Author explicit 0–5 grading rubrics for every task and define automated objective pre-checks (expected file artifacts, command outputs, script results, DOM states) wherever applicable.
+- [ ] Author the dedicated long-context effective recall probes at **8K**, **16K**, and **32K** tokens.
+
+## Phase 3: Unified Sandboxed Tool Environment (`x86_64` Linux)
+
+- [ ] Build the read-only fixture templates and per-task workspace cloner with `bubblewrap` (`bwrap`) isolation so file tools, controlled CLIs, Python, Node.js, and Playwright share one isolated per-task directory without touching the host filesystem.
+- [ ] Implement virtual-workspace file read/write tools scoped strictly to the cloned task directory.
+- [ ] Implement deterministic local mock HTTP web services (in Rust) providing reproducible pages and APIs instead of live internet access.
+- [ ] Implement the controlled CLI suite covering common commands (`ls`, `find`, `mkdir`, etc.), previously unseen custom CLIs with usage documentation, and simulated cross-platform CLI behavior (Windows PowerShell, macOS Zsh, Linux Bash) without exposing the real host shell.
+- [ ] Configure `bwrap`-sandboxed Python (`uv`) and Node.js (`fnm`) execution tools operating inside the shared task workspace.
+- [ ] Integrate [Playwright](https://playwright.dev/) browser automation (via lightweight Node.js/Python helper) targeting only the local mock web services and workspace.
+
+## Phase 4: `llama.cpp` Benchmark Runner & Telemetry (Rust)
+
+- [ ] Implement the sequential `llama.cpp` (`llama-server`) lifecycle controller for `x86_64` Linux (calibrated for AMD RX 6800 16 GB VRAM + 16 GB RAM):
+  - Apply consistent loading defaults (full GPU offload, KV-cache quantization, up to 256K context cap) with documented OOM fallback and exact logging of effective load settings (`ctx_loaded`, `offload_mode`, `kv_cache_type`, `load_time_ms`).
+  - Log and skip models that fail to load.
+- [ ] Record model runtime telemetry: on-disk size, load time, idle & peak VRAM/RAM usage, declared context length, effective sampling parameters, thinking-mode status, and native vs. fallback tool-calling support.
+- [ ] Implement the standardized speed micro-benchmark (warm-up + fixed prompt lengths such as 512 and 4K tokens + fixed decode length) measuring prefill tok/s, TTFT, and decode tok/s.
+- [ ] Implement the long-context effective recall runner for **8K**, **16K**, and **32K** context lengths.
+- [ ] Implement the multi-turn agentic task runner supporting native OpenAI-compatible tool calling with automatic fallback to prompt-based tool calling, enforcing per-task timeouts and infinite-loop/repetition guards.
+- [ ] Persist raw model responses, thinking traces, tool calls, per-task TTFT, inference duration, interruption flags, and automated objective pre-check results to structured output files.
+
+## Phase 5: Grading & Weighted Score Aggregator (Rust)
+
+- [ ] Define the structured score table format combining automated pre-check summaries with post-run 0–5 scores (5 = correct, 0 = incorrect, partial credit in between).
+- [ ] Implement the score aggregation utility to refresh and compute final weighted total scores and per-category averages from the score table using configurable weights from the ASON config.
+
+## Phase 6: Data Export & Interactive Leaderboard Frontend
+
+- [ ] Export a clean, self-contained leaderboard data file (JSON) merging weighted capability scores, category breakdowns, 8K/16K/32K context recall, micro-benchmark speeds, memory/load metrics, and runtime metadata for every model and quantization variant.
+- [ ] Build a static HTML/CSS/JS leaderboard web page consuming the exported data file:
+  - Default ranking by total weighted capability score across all models and quantization variants.
+  - Independent, clickable column sorting for all non-score metrics (file size, load time, VRAM/RAM, prefill/TTFT/decode speed, context length, 8K/16K/32K recall, native tool-call support, thinking mode, timeout/failure stats).
+  - Optional filtering and live category-weight preview without mutating saved data.
