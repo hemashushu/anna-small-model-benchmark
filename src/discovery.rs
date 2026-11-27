@@ -969,7 +969,7 @@ mod tests {
                 excluded_models_file: "excluded_models.ason".to_string(),
                 suite_file: "suite/benchmark_suite.ason".to_string(),
                 results_dir: "data/runs".to_string(),
-                scores_file: "data/scores.json".to_string(),
+                scores_file: "data/scores.ason".to_string(),
                 leaderboard_data_file: "data/leaderboard.json".to_string(),
             },
             scoring: ScoringConfig {

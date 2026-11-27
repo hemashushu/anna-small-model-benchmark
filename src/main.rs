@@ -11,7 +11,7 @@ use local_small_model_benchmark::discovery::{
 };
 use local_small_model_benchmark::mock_http::MockHttpServer;
 use local_small_model_benchmark::precheck::evaluate_pre_checks;
-use local_small_model_benchmark::runner::{RunOptions, run_benchmark};
+use local_small_model_benchmark::runner::{RUN_MANIFEST_FILENAME, RunOptions, run_benchmark};
 use local_small_model_benchmark::sandbox::{SandboxConfig, TaskWorkspace};
 use local_small_model_benchmark::suite::{BenchmarkSuite, PreCheckSpec};
 use local_small_model_benchmark::tools::ToolRuntime;
@@ -371,7 +371,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 println!(
                     "\nRun finished: {} model(s) recorded in {}",
                     manifest.models.len(),
-                    out_dir.join("run_manifest.json").display()
+                    out_dir.join(RUN_MANIFEST_FILENAME).display()
                 );
             }
             Ok(())

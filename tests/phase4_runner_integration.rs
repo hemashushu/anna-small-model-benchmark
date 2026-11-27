@@ -389,10 +389,33 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
     assert_eq!(report.tasks[1].status, TaskRunStatus::Completed);
     assert_eq!(report.tasks[1].tool_calls.len(), 2);
 
-    // JSON round-trip check
-    let encoded = serde_json::to_string(&report).expect("serialize");
-    let decoded: ModelRunReport = serde_json::from_str(&encoded).expect("deserialize");
+    // ASON round-trip check (including context_recall_summary BTreeMap<u32, f64>, tool traces, etc.)
+    let encoded = ason::ser_to_string(&report).expect("serialize report to ASON");
+    let decoded: ModelRunReport =
+        ason::de_from_str(&encoded).expect("deserialize report from ASON");
     assert_eq!(decoded.tasks.len(), 2);
+    assert_eq!(decoded.context_recall_summary.len(), 1);
+    assert_eq!(decoded.model.id, "test/native-4b");
+
+    // RunManifest ASON round-trip check
+    let manifest = local_small_model_benchmark::runner::RunManifest {
+        schema_version: 1,
+        updated_at_unix_secs: 1_700_000_000,
+        suite_id: suite.suite_id.clone(),
+        models: vec![local_small_model_benchmark::runner::RunManifestEntry {
+            model_id: model.id.clone(),
+            report_file: local_small_model_benchmark::runner::model_report_filename(&model.id),
+            completed: true,
+            load_succeeded: true,
+            tasks_completed: 2,
+            tasks_attempted: 2,
+        }],
+    };
+    assert!(manifest.models[0].report_file.ends_with(".ason"));
+    let m_encoded = ason::ser_to_string(&manifest).expect("serialize manifest to ASON");
+    let m_decoded: local_small_model_benchmark::runner::RunManifest =
+        ason::de_from_str(&m_encoded).expect("deserialize manifest from ASON");
+    assert_eq!(m_decoded, manifest);
 }
 
 #[test]
@@ -523,6 +546,13 @@ fn prompt_fallback_and_scripted_multiturn_and_loop_guard_work() {
         "expected all mt_06 pre_checks to pass, got {:?}",
         mt.pre_checks
     );
+
+    // Also verify ASON round-trip on loop-interrupted + empty-map report.
+    let encoded = ason::ser_to_string(&report).expect("serialize fallback report to ASON");
+    let decoded: ModelRunReport =
+        ason::de_from_str(&encoded).expect("deserialize fallback report from ASON");
+    assert_eq!(decoded.stability.loop_interruption_count, 1);
+    assert_eq!(decoded.tasks.len(), 2);
 }
 
 #[test]

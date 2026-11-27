@@ -120,7 +120,7 @@ lsmb run [OPTIONS]
 | `--excluded-models <PATH>` | `paths.excluded_models_file` (`excluded_models.ason`) | Override path to the excluded model IDs ASON file (silently omitted from runs and reports). |
 | `--suite <PATH>` | `paths.suite_file` | Override benchmark suite ASON path. |
 | `--fixtures-dir <PATH>` | `fixtures` | Root directory containing read-only fixture templates. |
-| `--results-dir <PATH>` | `paths.results_dir` (`data/runs`) | Directory where per-model JSON reports and `run_manifest.json` are written. |
+| `--results-dir <PATH>` | `paths.results_dir` (`data/runs`) | Directory where per-model ASON reports and `run_manifest.ason` are written. |
 | `--model <SUBSTR>` | *(all ready)* | Filter models by case-insensitive substring against `id` or `model_stem`. Repeatable. |
 | `--task <SUBSTR>` | *(all tasks)* | Filter tasks by case-insensitive substring against `task.id`. Repeatable. |
 | `--category <CAT_ID>` | *(all categories)* | Filter tasks by exact `category_id` (case-insensitive). Repeatable. |
@@ -128,7 +128,7 @@ lsmb run [OPTIONS]
 | `--skip-micro-bench` | `false` | Skip the standardized speed micro-benchmark. |
 | `--skip-context-probes` | `false` | Skip the 8K / 16K / 32K long-context recall probes. |
 | `--skip-tasks` | `false` | Skip capability benchmark tasks. |
-| `--resume` | `false` | Skip models whose `<results_dir>/<sanitized_model_id>.json` already exists with `"completed": true`. |
+| `--resume` | `false` | Skip models whose `<results_dir>/<sanitized_model_id>.ason` already exists with `completed: true`. |
 | `--dry-run` | `false` | Print matched models, thinking defaults, and OOM fallback plan sizes without launching `llama-server`. |
 
 #### Quick Examples
@@ -179,6 +179,8 @@ To silently exclude specific model IDs (`<publisher>/<model_stem>`) from discove
 
 ## Output Files
 
+> All persisted benchmark records (`data/models_inventory.ason`, `data/runs/*.ason`, `data/runs/run_manifest.ason`, and Phase 5 `data/scores.ason`) use the ASON format. JSON is used exclusively when exporting the Phase 6 static web leaderboard (`data/leaderboard.json`).
+
 - **`data/models_inventory.ason`** (from `discover`): `generated_at_unix_secs`, `sources_scanned`, deduplicated `models` (quantization, size, exact parameter count, architecture, declared `context_length`, split shard completeness, associated `mmproj` files, template tool/thinking hints), `exact_duplicates`, `same_quant_overlaps`, `excluded_auxiliary_files`, and `unreadable_files`.
-- **`data/runs/<sanitized_model_id>.json`** (from `run`, where `/`, `\`, `:` become `__` and spaces become `_`): Full per-model `ModelRunReport` containing static model metadata, `load` attempt history, `runtime` telemetry (effective sampling, thinking state, native vs. fallback tool calling, `pre_load`/`idle_loaded`/`peak` VRAM & RAM), `micro_benchmark` speeds, `context_probes` + `context_recall_summary`, all `tasks` (turn-by-turn transcripts, thinking traces, tool traces, latency, automated `pre_checks`), and `stability` counters.
-- **`data/runs/run_manifest.json`** (from `run`): Index of all processed or resumed model reports (`model_id`, `report_file`, `completed`, `load_succeeded`, `tasks_completed`, `tasks_attempted`).
+- **`data/runs/<sanitized_model_id>.ason`** (from `run`, where `/`, `\`, `:` become `__` and spaces become `_`): Full per-model `ModelRunReport` containing static model metadata, `load` attempt history, `runtime` telemetry (effective sampling, thinking state, native vs. fallback tool calling, `pre_load`/`idle_loaded`/`peak` VRAM & RAM), `micro_benchmark` speeds, `context_probes` + `context_recall_summary`, all `tasks` (turn-by-turn transcripts, thinking traces, tool traces, latency, automated `pre_checks`), and `stability` counters.
+- **`data/runs/run_manifest.ason`** (from `run`): Index of all processed or resumed model reports (`model_id`, `report_file`, `completed`, `load_succeeded`, `tasks_completed`, `tasks_attempted`).

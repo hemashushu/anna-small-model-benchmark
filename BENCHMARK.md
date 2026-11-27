@@ -97,7 +97,7 @@ Before launching a multi-hour run across all models and quantizations, verify th
   --task mt_05_scoped_delete_confirmation_loop
 ```
 
-Verify that `data/runs_smoke/empero-ai__Qwen3.8-4B-Q4_K_M.json` records:
+Verify that `data/runs_smoke/empero-ai__Qwen3.8-4B-Q4_K_M.ason` records:
 - `load.succeeded: true` and populated `ctx_loaded`, `load_time_ms`, and `offload_mode`
 - `runtime.memory` with non-null `vram_used_bytes`, `system_ram_used_bytes`, and `server_rss_bytes`
 - `micro_benchmark.entries` with `prefill_tok_per_sec_mean`, `decode_tok_per_sec_mean`, `ttft_ms_mean`
@@ -111,15 +111,15 @@ rm -rf data/runs_smoke
 
 ### Step 5: Run the Full Benchmark (All Models & Quantizations)
 
-Run the complete benchmark sequentially across all ready models in `data/models_inventory.ason`. Each model writes atomically to `data/runs/<sanitized_model_id>.json` and updates `data/runs/run_manifest.json` immediately upon completion:
+Run the complete benchmark sequentially across all ready models in `data/models_inventory.ason`. Each model writes atomically to `data/runs/<sanitized_model_id>.ason` and updates `data/runs/run_manifest.ason` immediately upon completion:
 
 ```bash
 ./target/release/lsmb run --config config.ason --resume 2>&1 | tee data/full_run.log
 ```
 
 **Important operational notes**:
-- **Resuming after interruption (`Ctrl+C`, reboot, or crash)**: Re-run the exact same `--resume` command. Any model whose JSON report already has `"completed": true` is skipped automatically.
-- **Re-running specific models**: Pass `--model <substr>` without `--resume` (or delete the specific `data/runs/<sanitized_model_id>.json` file before re-running with `--resume`).
+- **Resuming after interruption (`Ctrl+C`, reboot, or crash)**: Re-run the exact same `--resume` command. Any model whose ASON report already has `completed: true` is skipped automatically.
+- **Re-running specific models**: Pass `--model <substr>` without `--resume` (or delete the specific `data/runs/<sanitized_model_id>.ason` file before re-running with `--resume`).
 - **Running subsets**: You can combine `--model`, `--category`, `--task`, `--probe`, `--skip-micro-bench`, `--skip-context-probes`, and `--skip-tasks` (see [CLI.md](CLI.md)).
 
 ### Step 6: Developer Validation Suite (Optional)

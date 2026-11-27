@@ -72,7 +72,7 @@
         excluded_models_file: "excluded_models.ason"
         suite_file: "suite/benchmark_suite.ason"
         results_dir: "data/runs"
-        scores_file: "data/scores.json"
+        scores_file: "data/scores.ason"
         leaderboard_data_file: "data/leaderboard.json"
     }
 

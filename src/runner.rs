@@ -51,9 +51,9 @@ pub enum RunnerError {
         source: std::io::Error,
     },
 
-    /// JSON serialization/deserialization error.
-    #[error("runner JSON error: {0}")]
-    Json(#[from] serde_json::Error),
+    /// ASON serialization/deserialization error.
+    #[error("runner ASON error: {0}")]
+    Ason(#[from] ason::AsonError),
 
     /// Invalid filter or no ready models found.
     #[error("runner validation error: {0}")]
@@ -77,13 +77,13 @@ pub struct RunOptions {
     pub skip_context_probes: bool,
     /// Skip capability tasks.
     pub skip_tasks: bool,
-    /// Skip models whose `<results_dir>/<model_id>.json` already exists with `completed: true`.
+    /// Skip models whose `<results_dir>/<model_id>.ason` already exists with `completed: true`.
     pub resume: bool,
     /// Print matched models, load plans, and task counts without starting `llama-server`.
     pub dry_run: bool,
     /// Path to immutable fixture templates directory.
     pub fixtures_dir: PathBuf,
-    /// Directory where per-model JSON reports and `run_manifest.json` are written.
+    /// Directory where per-model ASON reports and `run_manifest.ason` are written.
     pub results_dir: PathBuf,
     /// Exact model IDs excluded completely from discovery/execution/reporting.
     pub excluded_model_ids: HashSet<String>,
@@ -326,7 +326,7 @@ pub struct RuntimeTelemetryReport {
     pub memory: MemoryTelemetry,
 }
 
-/// Complete Phase 4 benchmark output persisted per model at `<results_dir>/<sanitized_id>.json`.
+/// Complete Phase 4 benchmark output persisted per model at `<results_dir>/<sanitized_id>.ason`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ModelRunReport {
     /// Report schema version (currently `1`).
@@ -357,7 +357,7 @@ pub struct ModelRunReport {
     pub stability: StabilitySummary,
 }
 
-/// Manifest entry indexing one model report inside `<results_dir>/run_manifest.json`.
+/// Manifest entry indexing one model report inside `<results_dir>/run_manifest.ason`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RunManifestEntry {
     /// Model identifier (`<publisher>/<model_stem>`).
@@ -374,7 +374,7 @@ pub struct RunManifestEntry {
     pub tasks_attempted: usize,
 }
 
-/// Top-level manifest written to `<results_dir>/run_manifest.json`.
+/// Top-level manifest written to `<results_dir>/run_manifest.ason`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RunManifest {
     /// Manifest schema version (currently `1`).
@@ -387,14 +387,17 @@ pub struct RunManifest {
     pub models: Vec<RunManifestEntry>,
 }
 
-/// Converts a model ID into a portable, flat JSON filename stem.
+/// Filename of the Phase 4 run manifest inside `results_dir`.
+pub const RUN_MANIFEST_FILENAME: &str = "run_manifest.ason";
+
+/// Converts a model ID into a portable, flat ASON filename stem.
 pub fn sanitize_model_id(model_id: &str) -> String {
     model_id.replace(['/', '\\', ':'], "__").replace(' ', "_")
 }
 
-/// Returns the standardized per-model report filename (`<sanitized_id>.json`).
+/// Returns the standardized per-model report filename (`<sanitized_id>.ason`).
 pub fn model_report_filename(model_id: &str) -> String {
-    format!("{}.json", sanitize_model_id(model_id))
+    format!("{}.ason", sanitize_model_id(model_id))
 }
 
 /// Selects ready models from `inventory` matching optional substring filters while
@@ -535,7 +538,7 @@ pub fn run_benchmark(
         if options.resume
             && report_path.is_file()
             && let Ok(existing_raw) = fs::read_to_string(&report_path)
-            && let Ok(existing) = serde_json::from_str::<ModelRunReport>(&existing_raw)
+            && let Ok(existing) = ason::de_from_str::<ModelRunReport>(&existing_raw)
             && existing.completed
         {
             println!(
@@ -571,7 +574,7 @@ pub fn run_benchmark(
             llama_version.as_deref(),
             options,
         );
-        write_json_atomic(&report_path, &report)?;
+        write_ason_atomic(&report_path, &report)?;
 
         manifest_entries.push(RunManifestEntry {
             model_id: model.id.clone(),
@@ -588,7 +591,7 @@ pub fn run_benchmark(
             suite_id: suite.suite_id.clone(),
             models: manifest_entries.clone(),
         };
-        write_json_atomic(&options.results_dir.join("run_manifest.json"), &manifest)?;
+        write_ason_atomic(&options.results_dir.join(RUN_MANIFEST_FILENAME), &manifest)?;
     }
 
     let manifest = RunManifest {
@@ -597,7 +600,7 @@ pub fn run_benchmark(
         suite_id: suite.suite_id.clone(),
         models: manifest_entries,
     };
-    write_json_atomic(&options.results_dir.join("run_manifest.json"), &manifest)?;
+    write_ason_atomic(&options.results_dir.join(RUN_MANIFEST_FILENAME), &manifest)?;
     Ok(manifest)
 }
 
@@ -1352,7 +1355,7 @@ fn mean_opt<I: Iterator<Item = f64>>(iter: I) -> Option<f64> {
     }
 }
 
-fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), RunnerError> {
+fn write_ason_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), RunnerError> {
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
     {
@@ -1361,9 +1364,9 @@ fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), RunnerE
             source,
         })?;
     }
-    let tmp_path = path.with_extension("json.tmp");
-    let json_text = serde_json::to_string_pretty(value)?;
-    fs::write(&tmp_path, json_text).map_err(|source| RunnerError::Io {
+    let tmp_path = path.with_extension("ason.tmp");
+    let ason_text = ason::ser_to_string(value)?;
+    fs::write(&tmp_path, ason_text).map_err(|source| RunnerError::Io {
         path: tmp_path.clone(),
         source,
     })?;
@@ -1372,6 +1375,24 @@ fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), RunnerE
         source,
     })?;
     Ok(())
+}
+
+/// Reads and deserializes a [`ModelRunReport`] from an ASON file at `path`.
+pub fn read_model_report_ason(path: &Path) -> Result<ModelRunReport, RunnerError> {
+    let content = fs::read_to_string(path).map_err(|source| RunnerError::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    Ok(ason::de_from_str(&content)?)
+}
+
+/// Reads and deserializes a [`RunManifest`] from an ASON file at `path`.
+pub fn read_run_manifest_ason(path: &Path) -> Result<RunManifest, RunnerError> {
+    let content = fs::read_to_string(path).map_err(|source| RunnerError::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    Ok(ason::de_from_str(&content)?)
 }
 
 /// Loads `ModelInventory` from `path` (re-exporting convenience helper for CLI).

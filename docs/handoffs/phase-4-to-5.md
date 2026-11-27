@@ -19,7 +19,7 @@
   - `calibrate_probe_document` calls `ContextProbeSpec::assemble_document` in a binary search against `llama-server`'s `/tokenize` endpoint to hit `8192`, `16384`, and `32768` tokens accurately.
   - `score_probe_response` evaluates `accepted_answers` and `forbidden_stale_answers` with weights to produce `recall_score` (`0.0..=1.0`) and `recall_score_5` (`0.0..=5.0`), grouped into `context_recall_summary`.
 - **Orchestrator, CLI (`lsmb run`), Integration Tests & Docs ([src/runner.rs](file:///home/yang/projects/local-small-model-benchmark/src/runner.rs), [src/main.rs](file:///home/yang/projects/local-small-model-benchmark/src/main.rs), [tests/phase4_runner_integration.rs](file:///home/yang/projects/local-small-model-benchmark/tests/phase4_runner_integration.rs), [CLI.md](file:///home/yang/projects/local-small-model-benchmark/CLI.md), [BENCHMARK.md](file:///home/yang/projects/local-small-model-benchmark/BENCHMARK.md))**:
-  - Supports `SingleTurnNoTools`, `SingleTurnWithTools`, `MultiTurnAgentic`, and `ScriptedMultiTurn` (`follow_up_prompts`), evaluates all 16 `PreCheckSpec` variants before dropping the per-task `ToolRuntime`, writes atomic per-model JSON reports + `run_manifest.json`, and supports `--resume` and `--dry-run`.
+  - Supports `SingleTurnNoTools`, `SingleTurnWithTools`, `MultiTurnAgentic`, and `ScriptedMultiTurn` (`follow_up_prompts`), evaluates all 16 `PreCheckSpec` variants before dropping the per-task `ToolRuntime`, writes atomic per-model ASON reports + `run_manifest.ason`, and supports `--resume` and `--dry-run`.
 
 ## 2. Live 4B GPU Verification Summary (`empero-ai/Qwen3.8-4B-Q4_K_M`)
 
@@ -42,13 +42,15 @@ Verified end-to-end on the host (`AMD Radeon RX 6800` 16 GiB VRAM) against a sin
 
 ## 3. Data Contracts Handed Off to Phase 5 (Grading & Weighted Score Aggregator)
 
+All persisted benchmark data files (`models_inventory.ason`, `excluded_models.ason`, `benchmark_suite.ason`, `data/runs/*.ason`, `data/runs/run_manifest.ason`, and `data/scores.ason`) use **ASON** (`ason` v4); JSON is reserved exclusively for the Phase 6 static web leaderboard (`data/leaderboard.json`).
+
 Phase 5 should read all artifacts from `config.paths.results_dir` (`data/runs/`):
 
-1. **Manifest (`data/runs/run_manifest.json`)**:
-   - `RunManifest { schema_version, updated_at_unix_secs, suite_id, models: Vec<RunManifestEntry> }`
-   - Each `RunManifestEntry` provides `model_id`, `report_file` (relative to `results_dir`), `completed`, `load_succeeded`, `tasks_completed`, `tasks_attempted`.
-2. **Per-Model Raw Output (`data/runs/<sanitized_model_id>.json`)**:
-   - `ModelRunReport` (defined in [src/runner.rs](file:///home/yang/projects/local-small-model-benchmark/src/runner.rs)):
+1. **Manifest (`data/runs/run_manifest.ason`)**:
+   - `RunManifest { schema_version, updated_at_unix_secs, suite_id, models: Vec<RunManifestEntry> }` (loadable via `runner::read_run_manifest_ason`).
+   - Each `RunManifestEntry` provides `model_id`, `report_file` (relative to `results_dir`, `<sanitized_model_id>.ason`), `completed`, `load_succeeded`, `tasks_completed`, `tasks_attempted`.
+2. **Per-Model Raw Output (`data/runs/<sanitized_model_id>.ason`)**:
+   - `ModelRunReport` (defined in [src/runner.rs](file:///home/yang/projects/local-small-model-benchmark/src/runner.rs), loadable via `runner::read_model_report_ason`):
      - `model`: `ModelMetadataSnapshot` (`id`, `quantization`, `total_size_bytes`, `exact_param_count`, `architecture`, `declared_context_length`, etc.).
      - `load`: `ModelLoadReport` (`succeeded`, `load_time_ms`, `ctx_loaded`, `offload_mode`, `kv_cache_type_k/v`, `attempts`).
      - `runtime`: `Option<RuntimeTelemetryReport>` (`effective_sampling`, `thinking_enabled`, `tool_calling`, `memory.{pre_load, idle_loaded, peak}`).
@@ -57,7 +59,7 @@ Phase 5 should read all artifacts from `config.paths.results_dir` (`data/runs/`)
      - `tasks`: `Vec<TaskRunResult>` containing `task_id`, `category_id`, `interaction_mode`, `status` (`TaskRunStatus`), `first_turn_ttft_ms`, `total_duration_ms`, `turns` (with `reasoning_content`, `visible_content`, `raw_tool_calls`), `tool_calls`, `final_response`, `pre_checks` (`Vec<PreCheckResult>`), `pre_checks_passed`, `pre_checks_total`.
      - `stability`: `StabilitySummary` (`tasks_attempted`, `tasks_completed`, `timeout_count`, `loop_interruption_count`, `max_turns_reached_count`, `server_error_count`, `malformed_tool_call_count`).
 3. **Suite & Config Alignment**:
-   - Pair each `TaskRunResult.task_id` with `BenchmarkSuite.tasks` (for `GradingRubric` anchors) and `TaskRunResult.category_id` with `AppConfig.scoring.category_weights` (`max_score_per_task = 5.0`) when generating `config.paths.scores_file` (`data/scores.json`).
+   - Pair each `TaskRunResult.task_id` with `BenchmarkSuite.tasks` (for `GradingRubric` anchors) and `TaskRunResult.category_id` with `AppConfig.scoring.category_weights` (`max_score_per_task = 5.0`) when generating `config.paths.scores_file` (`data/scores.ason`).
 
 ## 4. Running the Full 31-Model Benchmark (User Action)
 
