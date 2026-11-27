@@ -4,13 +4,15 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
 
 ## Phase 1: Configuration & GGUF Model Discovery (Rust)
 
-- [ ] Design and create an [ASON](https://github.com/hemashushu/ason/blob/main/README.md#5-quick-reference) configuration file specifying:
+- [x] Design and create an [ASON](https://github.com/hemashushu/ason/blob/main/README.md#5-quick-reference) configuration file specifying:
   - Local GGUF search roots (`~/MODELS/lmstudio/models` two-level layout; `~/MODELS/huggingface/hub` flat layout)
   - `llama.cpp` binary paths, GPU/KV-cache/context loading policy (default full GPU offload, KV-cache quantization, 256K max context cap, OOM fallback strategy)
   - Per-task timeouts, loop-detection thresholds, and per-model recommended sampling overrides (if missing from GGUF metadata)
   - Configurable per-category scoring weights (defaulting to the 8-category weights in `README.md`)
-- [ ] Implement GGUF model discovery across both directory layouts, handling both single-file and multi-part split GGUF models, and extracting GGUF metadata (parameter count, quantization type, declared context length, file size).
-- [ ] Implement pre-benchmark deduplication to detect and deduplicate identical models or quantization variants across directories before testing.
+- [x] Implement GGUF model discovery across both directory layouts, handling both single-file and multi-part split GGUF models, and extracting GGUF metadata (parameter count, quantization type, declared context length, file size).
+- [x] Implement pre-benchmark deduplication to detect and deduplicate identical models or quantization variants across directories before testing.
+
+> Handoff record: [docs/handoffs/phase-1-to-2.md](docs/handoffs/phase-1-to-2.md) | Usage guide: [USAGE.md](USAGE.md)
 
 ## Phase 2: Benchmark Suite, Rubrics & Long-Context Probes
 

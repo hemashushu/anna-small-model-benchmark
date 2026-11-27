@@ -1,0 +1,1730 @@
+{
+    generated_at_unix_secs: 1795763781_u64
+    sources_scanned: [
+        {
+            name: "lmstudio"
+            resolved_path: "/home/yang/MODELS/lmstudio/models"
+            layout: RepoLayout::TwoLevel
+            exists: true
+            total_gguf_files: 21_u64
+        }
+        {
+            name: "huggingface"
+            resolved_path: "/home/yang/MODELS/huggingface/hub"
+            layout: RepoLayout::HuggingFaceHub
+            exists: true
+            total_gguf_files: 36_u64
+        }
+    ]
+    models: [
+        {
+            id: "LiquidAI/LFM2.5-8B-A1B-Q4_K_M"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "LiquidAI"
+            repo: "LFM2.5-8B-A1B-GGUF"
+            model_stem: "LFM2.5-8B-A1B-Q4_K_M"
+            normalized_model_name: "lfm2.5-8b-a1b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/lmstudio/models/LiquidAI/LFM2.5-8B-A1B-GGUF/LFM2.5-8B-A1B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/LiquidAI/LFM2.5-8B-A1B-GGUF/LFM2.5-8B-A1B-Q4_K_M.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/LiquidAI/LFM2.5-8B-A1B-GGUF/LFM2.5-8B-A1B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 5155564768_u64
+            exact_param_count: 8467856832_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 256_u64
+                kv_count: 39_u64
+                exact_param_count: 8467856832_u64
+                architecture: Some("lfm2moe")
+                model_type: Some("model")
+                name: Some("Feb5E04Da4910Dd56D33F0Cd03747Ff298C1E801")
+                basename: None
+                size_label: Some("32x959M")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(128000_u64)
+                block_count: Some(24_u64)
+                expert_count: Some(32_u64)
+                expert_used_count: Some(4_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "empero-ai/Qwen3.8-4B-Q4_K_M"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "empero-ai"
+            repo: "Qwen3.8-4B-Distill-GGUF"
+            model_stem: "Qwen3.8-4B-Q4_K_M"
+            normalized_model_name: "qwen3.8-4b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/lmstudio/models/empero-ai/Qwen3.8-4B-Distill-GGUF/Qwen3.8-4B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/empero-ai/Qwen3.8-4B-Distill-GGUF/Qwen3.8-4B-Q4_K_M.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/empero-ai/Qwen3.8-4B-Distill-GGUF/Qwen3.8-4B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 2783446304_u64
+            exact_param_count: 4326350848_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 441_u64
+                kv_count: 35_u64
+                exact_param_count: 4326350848_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.8 4B")
+                basename: Some("Qwen3.8")
+                size_label: Some("4B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(33_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "empero-ai/Qwen3.8-9B-Q4_K_M"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "empero-ai"
+            repo: "Qwen3.8-9B-Distill-GGUF"
+            model_stem: "Qwen3.8-9B-Q4_K_M"
+            normalized_model_name: "qwen3.8-9b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/lmstudio/models/empero-ai/Qwen3.8-9B-Distill-GGUF/Qwen3.8-9B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/empero-ai/Qwen3.8-9B-Distill-GGUF/Qwen3.8-9B-Q4_K_M.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/empero-ai/Qwen3.8-9B-Distill-GGUF/Qwen3.8-9B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 5780090176_u64
+            exact_param_count: 9197093888_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 442_u64
+                kv_count: 35_u64
+                exact_param_count: 9197093888_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.8 9B")
+                basename: Some("Qwen3.8")
+                size_label: Some("9B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(33_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "ibm-granite/granite-4.2-3b-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "ibm-granite"
+            repo: "granite-4.2-3b-GGUF"
+            model_stem: "granite-4.2-3b-Q4_K_M"
+            normalized_model_name: "granite-4.2-3b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--ibm-granite--granite-4.2-3b-GGUF/snapshots/5fb88907c21345454bcac466982d6c40d011c24e/granite-4.2-3b-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--ibm-granite--granite-4.2-3b-GGUF/blobs/e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--ibm-granite--granite-4.2-3b-GGUF/snapshots/5fb88907c21345454bcac466982d6c40d011c24e/granite-4.2-3b-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 2244011552_u64
+            exact_param_count: 3659737600_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 363_u64
+                kv_count: 35_u64
+                exact_param_count: 3659737600_u64
+                architecture: Some("granite")
+                model_type: Some("model")
+                name: Some("Granite 4.2 3b")
+                basename: Some("granite-4.2")
+                size_label: Some("3B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(40_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "ibm-granite/granite-4.2-8b-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "ibm-granite"
+            repo: "granite-4.2-8b-GGUF"
+            model_stem: "granite-4.2-8b-Q4_K_M"
+            normalized_model_name: "granite-4.2-8b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--ibm-granite--granite-4.2-8b-GGUF/snapshots/38f66148b032e4d8b290e2a325b28f86fccecc2b/granite-4.2-8b-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--ibm-granite--granite-4.2-8b-GGUF/blobs/16a9369d0805f80b7377d25d87f937a90c05dc04ad79173a52001e42c9aab311"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--ibm-granite--granite-4.2-8b-GGUF/snapshots/38f66148b032e4d8b290e2a325b28f86fccecc2b/granite-4.2-8b-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 5347917952_u64
+            exact_param_count: 8791592960_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 363_u64
+                kv_count: 41_u64
+                exact_param_count: 8791592960_u64
+                architecture: Some("granite")
+                model_type: Some("model")
+                name: Some("Granite 4.2 8b")
+                basename: Some("granite-4.2")
+                size_label: Some("8B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(40_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "lmstudio-community/Qwen3.5-9B-Q4_K_M"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "lmstudio-community"
+            repo: "Qwen3.5-9B-GGUF"
+            model_stem: "Qwen3.5-9B-Q4_K_M"
+            normalized_model_name: "qwen3.5-9b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/lmstudio/models/lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q4_K_M.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/lmstudio-community/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 5627044256_u64
+            exact_param_count: 8953803264_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/lmstudio/models/lmstudio-community/Qwen3.5-9B-GGUF/mmproj-Qwen3.5-9B-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 427_u64
+                kv_count: 34_u64
+                exact_param_count: 8953803264_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen_Qwen3.5 9B")
+                basename: Some("Qwen_Qwen3.5")
+                size_label: Some("9B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "lmstudio-community/gemma-4-12B-it-Q4_K_M"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "lmstudio-community"
+            repo: "gemma-4-12B-it-GGUF"
+            model_stem: "gemma-4-12B-it-Q4_K_M"
+            normalized_model_name: "gemma-4-12b-it"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-12B-it-GGUF/gemma-4-12B-it-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/lmstudio-community/gemma-4-12B-it-GGUF/gemma-4-12B-it-Q4_K_M.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-12B-it-GGUF/gemma-4-12B-it-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 7381382944_u64
+            exact_param_count: 11907350576_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-12B-it-GGUF/mmproj-gemma-4-12B-it-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 667_u64
+                kv_count: 45_u64
+                exact_param_count: 11907350576_u64
+                architecture: Some("gemma4")
+                model_type: Some("model")
+                name: Some("Google_Gemma 4 12B It")
+                basename: Some("google_gemma-4")
+                size_label: Some("12B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(48_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "lmstudio-community/gemma-4-E2B-it-Q4_K_M"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "lmstudio-community"
+            repo: "gemma-4-E2B-it-GGUF"
+            model_stem: "gemma-4-E2B-it-Q4_K_M"
+            normalized_model_name: "gemma-4-e2b-it"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/lmstudio-community/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 3427880384_u64
+            exact_param_count: 4647450147_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-E2B-it-GGUF/mmproj-gemma-4-E2B-it-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 601_u64
+                kv_count: 49_u64
+                exact_param_count: 4647450147_u64
+                architecture: Some("gemma4")
+                model_type: Some("model")
+                name: Some("Gemma 4 E2B")
+                basename: None
+                size_label: Some("4.6B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(35_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "lmstudio-community/gemma-4-E4B-it-Q4_K_M"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "lmstudio-community"
+            repo: "gemma-4-E4B-it-GGUF"
+            model_stem: "gemma-4-E4B-it-Q4_K_M"
+            normalized_model_name: "gemma-4-e4b-it"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-E4B-it-GGUF/gemma-4-E4B-it-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/lmstudio-community/gemma-4-E4B-it-GGUF/gemma-4-E4B-it-Q4_K_M.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-E4B-it-GGUF/gemma-4-E4B-it-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 5335291936_u64
+            exact_param_count: 7518069290_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-E4B-it-GGUF/mmproj-gemma-4-E4B-it-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 720_u64
+                kv_count: 42_u64
+                exact_param_count: 7518069290_u64
+                architecture: Some("gemma4")
+                model_type: Some("model")
+                name: Some("Gemma 4 E4B")
+                basename: None
+                size_label: Some("7.5B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(42_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "prism-ml/Ternary-Bonsai-2-27B-Q2_0"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "prism-ml"
+            repo: "Ternary-Bonsai-2-27B-gguf"
+            model_stem: "Ternary-Bonsai-2-27B-Q2_0"
+            normalized_model_name: "ternary-bonsai-2-27b"
+            quantization: "Q2_0"
+            normalized_quant: "Q2_0"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-27B-gguf/snapshots/da36271db775bb2071c2676081ea1d6d4a7e758f/Ternary-Bonsai-2-27B-Q2_0.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-27B-gguf/blobs/4f99aed01b8a877e153f9aa6569a4440fe17c59701cc0953e36d7f460549e70e"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-27B-gguf/snapshots/da36271db775bb2071c2676081ea1d6d4a7e758f/Ternary-Bonsai-2-27B-Q2_0.gguf"
+            ]
+            total_size_bytes: 7626008928_u64
+            exact_param_count: 26895998464_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-27B-gguf/snapshots/da36271db775bb2071c2676081ea1d6d4a7e758f/Ternary-Bonsai-2-27B-mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 851_u64
+                kv_count: 49_u64
+                exact_param_count: 26895998464_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Hf")
+                basename: Some("folded")
+                size_label: Some("27B")
+                file_type_id: Some(41_u32)
+                file_type_name: Some("Q2_0")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(64_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "prism-ml/Ternary-Bonsai-2-4B-Q2_0"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "prism-ml"
+            repo: "Ternary-Bonsai-2-4B-gguf"
+            model_stem: "Ternary-Bonsai-2-4B-Q2_0"
+            normalized_model_name: "ternary-bonsai-2-4b"
+            quantization: "Q2_0"
+            normalized_quant: "Q2_0"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-4B-gguf/snapshots/af4844baceecfb34dcd16be92668549f4216a16d/Ternary-Bonsai-2-4B-Q2_0.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-4B-gguf/blobs/64a5183b44921bdb5ac4a6f5f92007821d6ebe5c66997d3c147fd214ab9433d4"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-4B-gguf/snapshots/af4844baceecfb34dcd16be92668549f4216a16d/Ternary-Bonsai-2-4B-Q2_0.gguf"
+            ]
+            total_size_bytes: 1212103520_u64
+            exact_param_count: 4205751296_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-4B-gguf/snapshots/af4844baceecfb34dcd16be92668549f4216a16d/Ternary-Bonsai-2-4B-mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 426_u64
+                kv_count: 50_u64
+                exact_param_count: 4205751296_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Ternary-Bonsai-2-4B")
+                basename: None
+                size_label: Some("4B")
+                file_type_id: Some(41_u32)
+                file_type_name: Some("Q2_0")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "prism-ml/Ternary-Bonsai-2-9B-Q2_0"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "prism-ml"
+            repo: "Ternary-Bonsai-2-9B-gguf"
+            model_stem: "Ternary-Bonsai-2-9B-Q2_0"
+            normalized_model_name: "ternary-bonsai-2-9b"
+            quantization: "Q2_0"
+            normalized_quant: "Q2_0"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-9B-gguf/snapshots/b0502edfa2562c96181a1e8c3705b38aa896bbc7/Ternary-Bonsai-2-9B-Q2_0.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-9B-gguf/blobs/1f884aa56aacd2bbbb2e4b7abaead2b1102b74a9c75a23fc33dab916813a384d"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-9B-gguf/snapshots/b0502edfa2562c96181a1e8c3705b38aa896bbc7/Ternary-Bonsai-2-9B-Q2_0.gguf"
+            ]
+            total_size_bytes: 2556640128_u64
+            exact_param_count: 8953803264_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-9B-gguf/snapshots/b0502edfa2562c96181a1e8c3705b38aa896bbc7/Ternary-Bonsai-2-9B-mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 427_u64
+                kv_count: 49_u64
+                exact_param_count: 8953803264_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Ternary-Bonsai-2-9B")
+                basename: None
+                size_label: Some("9B")
+                file_type_id: Some(41_u32)
+                file_type_name: Some("Q2_0")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "prism-ml/Ternary-Bonsai-2.5-27B-Q2_0-mtp"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "prism-ml"
+            repo: "Ternary-Bonsai-2.5-27B-GGUF"
+            model_stem: "Ternary-Bonsai-2.5-27B-Q2_0-mtp"
+            normalized_model_name: "ternary-bonsai-2.5-27b-mtp"
+            quantization: "Q2_0"
+            normalized_quant: "Q2_0"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2.5-27B-GGUF/snapshots/7d514b3e5efec2964456e23ddf012cc209b71ca8/Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2.5-27B-GGUF/blobs/b0f83de8481c3200c529aef5fb495dbfedf2a4a3f017f7a3ea0a69c67be1d306"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2.5-27B-GGUF/snapshots/7d514b3e5efec2964456e23ddf012cc209b71ca8/Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf"
+            ]
+            total_size_bytes: 7912178944_u64
+            exact_param_count: 27320697856_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2.5-27B-GGUF/snapshots/7d514b3e5efec2964456e23ddf012cc209b71ca8/Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 866_u64
+                kv_count: 49_u64
+                exact_param_count: 27320697856_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Ternary-Bonsai-2.5-27B")
+                basename: None
+                size_label: Some("27B")
+                file_type_id: Some(41_u32)
+                file_type_name: Some("Q2_0")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(65_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "prism-ml/Ternary-Bonsai-27B-Q2_0"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "prism-ml"
+            repo: "Ternary-Bonsai-27B-gguf"
+            model_stem: "Ternary-Bonsai-27B-Q2_0"
+            normalized_model_name: "ternary-bonsai-27b"
+            quantization: "Q2_0"
+            normalized_quant: "Q2_0"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-27B-gguf/snapshots/5472ded1e18beb4bf2b9adfa4db9deafe93a4f1f/Ternary-Bonsai-27B-Q2_0.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-27B-gguf/blobs/868c11714cf8fe47f5ec9eeb2be0ab1a337112886f92ee0ede6b855c4fa31757"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-27B-gguf/snapshots/5472ded1e18beb4bf2b9adfa4db9deafe93a4f1f/Ternary-Bonsai-27B-Q2_0.gguf"
+            ]
+            total_size_bytes: 7165121600_u64
+            exact_param_count: 26895998464_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-27B-gguf/snapshots/5472ded1e18beb4bf2b9adfa4db9deafe93a4f1f/Ternary-Bonsai-27B-mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 851_u64
+                kv_count: 37_u64
+                exact_param_count: 26895998464_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Bonsai-27B")
+                basename: None
+                size_label: Some("27B")
+                file_type_id: Some(41_u32)
+                file_type_name: Some("Q2_0")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(64_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/LFM2.5-24B-A2B-UD-Q2_K_XL"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "LFM2.5-24B-A2B-GGUF"
+            model_stem: "LFM2.5-24B-A2B-UD-Q2_K_XL"
+            normalized_model_name: "lfm2.5-24b-a2b"
+            quantization: "UD-Q2_K_XL"
+            normalized_quant: "UD-Q2_K_XL"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--LFM2.5-24B-A2B-GGUF/snapshots/d76c2e11a761975f83f72e3817fa82a5e50f2d33/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--LFM2.5-24B-A2B-GGUF/blobs/bc1b210bdeec1592e3dc374cc9154fd29654a9004d01a6a9eae4809de69f58dc"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--LFM2.5-24B-A2B-GGUF/snapshots/d76c2e11a761975f83f72e3817fa82a5e50f2d33/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf"
+            ]
+            total_size_bytes: 8042561760_u64
+            exact_param_count: 23971587712_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 428_u64
+                kv_count: 47_u64
+                exact_param_count: 23971587712_u64
+                architecture: Some("lfm2moe")
+                model_type: Some("model")
+                name: Some("LFM2.5-24B-A2B")
+                basename: Some("LFM2.5-24B-A2B")
+                size_label: Some("64x1.4B")
+                file_type_id: Some(14_u32)
+                file_type_name: Some("Q4_K_S")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(40_u64)
+                expert_count: Some(64_u64)
+                expert_used_count: Some(4_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/LFM2.5-24B-A2B-UD-Q3_K_XL"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "LFM2.5-24B-A2B-GGUF"
+            model_stem: "LFM2.5-24B-A2B-UD-Q3_K_XL"
+            normalized_model_name: "lfm2.5-24b-a2b"
+            quantization: "UD-Q3_K_XL"
+            normalized_quant: "UD-Q3_K_XL"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--LFM2.5-24B-A2B-GGUF/snapshots/d76c2e11a761975f83f72e3817fa82a5e50f2d33/LFM2.5-24B-A2B-UD-Q3_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--LFM2.5-24B-A2B-GGUF/blobs/d54834c785c7e265f1cb7375e47aa6f55a0b7cfab75816254c4d2e0c82fd5efc"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--LFM2.5-24B-A2B-GGUF/snapshots/d76c2e11a761975f83f72e3817fa82a5e50f2d33/LFM2.5-24B-A2B-UD-Q3_K_XL.gguf"
+            ]
+            total_size_bytes: 10947100928_u64
+            exact_param_count: 23971587712_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 428_u64
+                kv_count: 47_u64
+                exact_param_count: 23971587712_u64
+                architecture: Some("lfm2moe")
+                model_type: Some("model")
+                name: Some("LFM2.5-24B-A2B-Preview")
+                basename: Some("LFM2.5-24B-A2B-Preview")
+                size_label: Some("64x1.4B")
+                file_type_id: Some(14_u32)
+                file_type_name: Some("Q4_K_S")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(40_u64)
+                expert_count: Some(64_u64)
+                expert_used_count: Some(4_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-35B-A3B-UD-IQ2_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.5-35B-A3B-GGUF"
+            model_stem: "Qwen3.5-35B-A3B-UD-IQ2_M"
+            normalized_model_name: "qwen3.5-35b-a3b"
+            quantization: "UD-IQ2_M"
+            normalized_quant: "UD-IQ2_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-35B-A3B-GGUF/snapshots/a38401783d30e58f1c42d4a12d8ced303275056c/Qwen3.5-35B-A3B-UD-IQ2_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-35B-A3B-GGUF/blobs/187b5bbb81d7ec1dc228cb04120302cc0d486cb3c988501af87e5f02e15ace0e"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-35B-A3B-GGUF/snapshots/a38401783d30e58f1c42d4a12d8ced303275056c/Qwen3.5-35B-A3B-UD-IQ2_M.gguf"
+            ]
+            total_size_bytes: 11391613568_u64
+            exact_param_count: 34660610688_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-35B-A3B-GGUF/snapshots/a38401783d30e58f1c42d4a12d8ced303275056c/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 733_u64
+                kv_count: 52_u64
+                exact_param_count: 34660610688_u64
+                architecture: Some("qwen35moe")
+                model_type: Some("model")
+                name: Some("Qwen3.5-35B-A3B")
+                basename: Some("Qwen3.5-35B-A3B")
+                size_label: Some("35B-A3B")
+                file_type_id: Some(29_u32)
+                file_type_name: Some("IQ2_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(40_u64)
+                expert_count: Some(256_u64)
+                expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-4B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.5-4B-GGUF"
+            model_stem: "Qwen3.5-4B-Q4_K_M"
+            normalized_model_name: "qwen3.5-4b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/blobs/00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 2740937888_u64
+            exact_param_count: 4205751296_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 426_u64
+                kv_count: 46_u64
+                exact_param_count: 4205751296_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.5-4B")
+                basename: Some("Qwen3.5-4B")
+                size_label: Some("4B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-4B-Q4_K_S"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "unsloth"
+            repo: "Qwen3.5-4B-GGUF"
+            model_stem: "Qwen3.5-4B-Q4_K_S"
+            normalized_model_name: "qwen3.5-4b"
+            quantization: "Q4_K_S"
+            normalized_quant: "Q4_K_S"
+            primary_path: "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_K_S.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_K_S.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_K_S.gguf"
+            ]
+            total_size_bytes: 2590430368_u64
+            exact_param_count: 4205751296_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.5-4B-GGUF/mmproj-F32.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 426_u64
+                kv_count: 46_u64
+                exact_param_count: 4205751296_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.5-4B")
+                basename: Some("Qwen3.5-4B")
+                size_label: Some("4B")
+                file_type_id: Some(14_u32)
+                file_type_name: Some("Q4_K_S")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-9B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.5-9B-GGUF"
+            model_stem: "Qwen3.5-9B-Q4_K_M"
+            normalized_model_name: "qwen3.5-9b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-9B-GGUF/snapshots/ae90f0d1c1be2b9250b0ef68265615f6fe3c777b/Qwen3.5-9B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-9B-GGUF/blobs/03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-9B-GGUF/snapshots/ae90f0d1c1be2b9250b0ef68265615f6fe3c777b/Qwen3.5-9B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 5680522464_u64
+            exact_param_count: 8953803264_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-9B-GGUF/snapshots/ae90f0d1c1be2b9250b0ef68265615f6fe3c777b/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 427_u64
+                kv_count: 46_u64
+                exact_param_count: 8953803264_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.5-9B")
+                basename: Some("Qwen3.5-9B")
+                size_label: Some("9B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-9B-UD-Q2_K_XL"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "unsloth"
+            repo: "Qwen3.5-9B-GGUF"
+            model_stem: "Qwen3.5-9B-UD-Q2_K_XL"
+            normalized_model_name: "qwen3.5-9b"
+            quantization: "UD-Q2_K_XL"
+            normalized_quant: "UD-Q2_K_XL"
+            primary_path: "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.5-9B-GGUF/Qwen3.5-9B-UD-Q2_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/unsloth/Qwen3.5-9B-GGUF/Qwen3.5-9B-UD-Q2_K_XL.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.5-9B-GGUF/Qwen3.5-9B-UD-Q2_K_XL.gguf"
+            ]
+            total_size_bytes: 4121781472_u64
+            exact_param_count: 8953803264_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.5-9B-GGUF/mmproj-F32.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 427_u64
+                kv_count: 46_u64
+                exact_param_count: 8953803264_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.5-9B")
+                basename: Some("Qwen3.5-9B")
+                size_label: Some("9B")
+                file_type_id: Some(10_u32)
+                file_type_name: Some("Q2_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.6-27B-UD-IQ2_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.6-27B-GGUF"
+            model_stem: "Qwen3.6-27B-UD-IQ2_M"
+            normalized_model_name: "qwen3.6-27b"
+            quantization: "UD-IQ2_M"
+            normalized_quant: "UD-IQ2_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-27B-GGUF/snapshots/1f81c5f396418bd87631321d0e32ac86b7f13c11/Qwen3.6-27B-UD-IQ2_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-27B-GGUF/blobs/24dfb0786e3b6b32e16082816a8245f4cf2fbaea71345062943c4323763ce5c6"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-27B-GGUF/snapshots/1f81c5f396418bd87631321d0e32ac86b7f13c11/Qwen3.6-27B-UD-IQ2_M.gguf"
+            ]
+            total_size_bytes: 10846136544_u64
+            exact_param_count: 26895998464_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-27B-GGUF/snapshots/1f81c5f396418bd87631321d0e32ac86b7f13c11/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 851_u64
+                kv_count: 51_u64
+                exact_param_count: 26895998464_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.6-27B")
+                basename: Some("Qwen3.6-27B")
+                size_label: Some("27B")
+                file_type_id: Some(29_u32)
+                file_type_name: Some("IQ2_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(64_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.6-35B-A3B-UD-IQ2_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.6-35B-A3B-GGUF"
+            model_stem: "Qwen3.6-35B-A3B-UD-IQ2_M"
+            normalized_model_name: "qwen3.6-35b-a3b"
+            quantization: "UD-IQ2_M"
+            normalized_quant: "UD-IQ2_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-IQ2_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/blobs/2be7ef1ed7e1af8b10d3829102cf9a6c2bd5ddb64d675b4ece23a60799403d43"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-IQ2_M.gguf"
+            ]
+            total_size_bytes: 11522702304_u64
+            exact_param_count: 34660610688_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 733_u64
+                kv_count: 54_u64
+                exact_param_count: 34660610688_u64
+                architecture: Some("qwen35moe")
+                model_type: Some("model")
+                name: Some("Qwen3.6-35B-A3B")
+                basename: Some("Qwen3.6-35B-A3B")
+                size_label: Some("35B-A3B")
+                file_type_id: Some(29_u32)
+                file_type_name: Some("IQ2_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(40_u64)
+                expert_count: Some(256_u64)
+                expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.6-35B-A3B-UD-IQ2_XXS"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "unsloth"
+            repo: "Qwen3.6-35B-A3B-GGUF"
+            model_stem: "Qwen3.6-35B-A3B-UD-IQ2_XXS"
+            normalized_model_name: "qwen3.6-35b-a3b"
+            quantization: "UD-IQ2_XXS"
+            normalized_quant: "UD-IQ2_XXS"
+            primary_path: "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-IQ2_XXS.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/unsloth/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-IQ2_XXS.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-IQ2_XXS.gguf"
+            ]
+            total_size_bytes: 10756586464_u64
+            exact_param_count: 34660610688_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.6-35B-A3B-GGUF/mmproj-F32.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 733_u64
+                kv_count: 54_u64
+                exact_param_count: 34660610688_u64
+                architecture: Some("qwen35moe")
+                model_type: Some("model")
+                name: Some("Qwen3.6-35B-A3B")
+                basename: Some("Qwen3.6-35B-A3B")
+                size_label: Some("35B-A3B")
+                file_type_id: Some(19_u32)
+                file_type_name: Some("IQ2_XXS")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(40_u64)
+                expert_count: Some(256_u64)
+                expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.8-27B-UD-IQ2_S"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "unsloth"
+            repo: "Qwen3.8-27B-GGUF"
+            model_stem: "Qwen3.8-27B-UD-IQ2_S"
+            normalized_model_name: "qwen3.8-27b"
+            quantization: "UD-IQ2_S"
+            normalized_quant: "UD-IQ2_S"
+            primary_path: "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ2_S.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ2_S.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ2_S.gguf"
+            ]
+            total_size_bytes: 8422719488_u64
+            exact_param_count: 26895998464_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/mmproj-F16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 851_u64
+                kv_count: 50_u64
+                exact_param_count: 26895998464_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.8-27B")
+                basename: Some("Qwen3.8-27B")
+                size_label: Some("27B")
+                file_type_id: Some(28_u32)
+                file_type_name: Some("IQ2_S")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(64_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.8-27B-UD-Q2_K_XL"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.8-27B-GGUF"
+            model_stem: "Qwen3.8-27B-UD-Q2_K_XL"
+            normalized_model_name: "qwen3.8-27b"
+            quantization: "UD-Q2_K_XL"
+            normalized_quant: "UD-Q2_K_XL"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/snapshots/7cf492743b0ebab9b58f0a5dc04c7b810bf34d28/Qwen3.8-27B-UD-Q2_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/blobs/18f1187f38e7994b05c08cb45c674b90b7f17523687c83a4614fe493f7ea739d"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/snapshots/7cf492743b0ebab9b58f0a5dc04c7b810bf34d28/Qwen3.8-27B-UD-Q2_K_XL.gguf"
+            ]
+            total_size_bytes: 9948666784_u64
+            exact_param_count: 27320697856_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/snapshots/14370d1bb5635d17794b1d836b688233b1a576ea/mmproj-BF16.gguf"
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/snapshots/14370d1bb5635d17794b1d836b688233b1a576ea/mmproj-F16.gguf"
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/snapshots/7cf492743b0ebab9b58f0a5dc04c7b810bf34d28/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 866_u64
+                kv_count: 50_u64
+                exact_param_count: 27320697856_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.8-27B")
+                basename: Some("Qwen3.8-27B")
+                size_label: Some("27B")
+                file_type_id: Some(10_u32)
+                file_type_name: Some("Q2_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(65_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/gemma-4-26B-A4B-it-UD-Q2_K_XL"
+            source_name: "lmstudio"
+            source_layout: RepoLayout::TwoLevel
+            publisher: "unsloth"
+            repo: "gemma-4-26B-A4B-it-GGUF"
+            model_stem: "gemma-4-26B-A4B-it-UD-Q2_K_XL"
+            normalized_model_name: "gemma-4-26b-a4b-it"
+            quantization: "UD-Q2_K_XL"
+            normalized_quant: "UD-Q2_K_XL"
+            primary_path: "/home/yang/MODELS/lmstudio/models/unsloth/gemma-4-26B-A4B-it-GGUF/gemma-4-26B-A4B-it-UD-Q2_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/lmstudio/models/unsloth/gemma-4-26B-A4B-it-GGUF/gemma-4-26B-A4B-it-UD-Q2_K_XL.gguf"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/gemma-4-26B-A4B-it-GGUF/gemma-4-26B-A4B-it-UD-Q2_K_XL.gguf"
+            ]
+            total_size_bytes: 10546934240_u64
+            exact_param_count: 25233142046_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/lmstudio/models/unsloth/gemma-4-26B-A4B-it-GGUF/mmproj-F32.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 658_u64
+                kv_count: 60_u64
+                exact_param_count: 25233142046_u64
+                architecture: Some("gemma4")
+                model_type: Some("model")
+                name: Some("Gemma-4-26B-A4B-It")
+                basename: Some("Gemma-4-26B-A4B-It")
+                size_label: Some("26B-A4B")
+                file_type_id: Some(10_u32)
+                file_type_name: Some("Q2_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(30_u64)
+                expert_count: Some(128_u64)
+                expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/gemma-4-E4B-it-UD-Q2_K_XL"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "gemma-4-E4B-it-GGUF"
+            model_stem: "gemma-4-E4B-it-UD-Q2_K_XL"
+            normalized_model_name: "gemma-4-e4b-it"
+            quantization: "UD-Q2_K_XL"
+            normalized_quant: "UD-Q2_K_XL"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/gemma-4-E4B-it-UD-Q2_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/blobs/cc92186419be169e992a1df01978828a0d4cf3a5962379ff403c8d55f6faff78"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/gemma-4-E4B-it-UD-Q2_K_XL.gguf"
+            ]
+            total_size_bytes: 3757419648_u64
+            exact_param_count: 7518069290_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/mmproj-BF16.gguf"
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/mmproj-F16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 720_u64
+                kv_count: 56_u64
+                exact_param_count: 7518069290_u64
+                architecture: Some("gemma4")
+                model_type: Some("model")
+                name: Some("Gemma-4-E4B-It")
+                basename: Some("Gemma-4-E4B-It")
+                size_label: Some("7.5B")
+                file_type_id: Some(10_u32)
+                file_type_name: Some("Q2_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(42_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/gemma-4-E4B-it-UD-Q4_K_XL"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "gemma-4-E4B-it-GGUF"
+            model_stem: "gemma-4-E4B-it-UD-Q4_K_XL"
+            normalized_model_name: "gemma-4-e4b-it"
+            quantization: "UD-Q4_K_XL"
+            normalized_quant: "UD-Q4_K_XL"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/gemma-4-E4B-it-UD-Q4_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/blobs/3cf61de12daa015ee0f7b68e7b7c541405bf220e1e942bad8b47cab827d7df80"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/gemma-4-E4B-it-UD-Q4_K_XL.gguf"
+            ]
+            total_size_bytes: 5126306944_u64
+            exact_param_count: 7518069290_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/mmproj-BF16.gguf"
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/mmproj-F16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 720_u64
+                kv_count: 56_u64
+                exact_param_count: 7518069290_u64
+                architecture: Some("gemma4")
+                model_type: Some("model")
+                name: Some("Gemma-4-E4B-It")
+                basename: Some("Gemma-4-E4B-It")
+                size_label: Some("7.5B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(42_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/gpt-oss-20b-Q2_K"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "gpt-oss-20b-GGUF"
+            model_stem: "gpt-oss-20b-Q2_K"
+            normalized_model_name: "gpt-oss-20b"
+            quantization: "Q2_K"
+            normalized_quant: "Q2_K"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--gpt-oss-20b-GGUF/snapshots/27b767bc1e42be897bec9c728ae3978205d02309/gpt-oss-20b-Q2_K.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--gpt-oss-20b-GGUF/blobs/129b8e3865517cbba55bbb7d4f0cc2444a014e73a619eafbac247ef6573a19ee"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--gpt-oss-20b-GGUF/snapshots/27b767bc1e42be897bec9c728ae3978205d02309/gpt-oss-20b-Q2_K.gguf"
+            ]
+            total_size_bytes: 11468317888_u64
+            exact_param_count: 20914757184_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 459_u64
+                kv_count: 37_u64
+                exact_param_count: 20914757184_u64
+                architecture: Some("gpt-oss")
+                model_type: Some("model")
+                name: Some("Gpt-Oss-20B")
+                basename: Some("Gpt-Oss-20B")
+                size_label: Some("20B")
+                file_type_id: Some(10_u32)
+                file_type_name: Some("Q2_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(24_u64)
+                expert_count: Some(32_u64)
+                expert_used_count: Some(4_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/gpt-oss-20b-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "gpt-oss-20b-GGUF"
+            model_stem: "gpt-oss-20b-Q4_K_M"
+            normalized_model_name: "gpt-oss-20b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--gpt-oss-20b-GGUF/snapshots/27b767bc1e42be897bec9c728ae3978205d02309/gpt-oss-20b-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--gpt-oss-20b-GGUF/blobs/c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--gpt-oss-20b-GGUF/snapshots/27b767bc1e42be897bec9c728ae3978205d02309/gpt-oss-20b-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 11624759488_u64
+            exact_param_count: 20914757184_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 459_u64
+                kv_count: 37_u64
+                exact_param_count: 20914757184_u64
+                architecture: Some("gpt-oss")
+                model_type: Some("model")
+                name: Some("Gpt-Oss-20B")
+                basename: Some("Gpt-Oss-20B")
+                size_label: Some("20B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(24_u64)
+                expert_count: Some(32_u64)
+                expert_used_count: Some(4_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: false
+                is_auxiliary: false
+            }
+        }
+    ]
+    exact_duplicates: [
+        {
+            kept_id: "unsloth/Qwen3.8-27B-UD-IQ2_S"
+            kept_path: "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ2_S.gguf"
+            duplicate_source: "huggingface"
+            duplicate_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/snapshots/7cf492743b0ebab9b58f0a5dc04c7b810bf34d28/Qwen3.8-27B-UD-IQ2_S.gguf"
+            reason: "identical_sha256"
+            sha256: Some("f213bf4ff7dd70531cf7dea9e217baffb6b8e6a7d608bf7c175d9f155e1d000d")
+        }
+    ]
+    same_quant_overlaps: [
+        {
+            normalized_model_name: "qwen3.5-9b"
+            normalized_quant: "Q4_K_M"
+            candidate_ids: [
+                "lmstudio-community/Qwen3.5-9B-Q4_K_M"
+                "unsloth/Qwen3.5-9B-Q4_K_M"
+            ]
+        }
+    ]
+    excluded_auxiliary_files: [
+        {
+            source_name: "lmstudio"
+            repo_key: "lmstudio-community/Qwen3.5-9B-GGUF"
+            path: "/home/yang/MODELS/lmstudio/models/lmstudio-community/Qwen3.5-9B-GGUF/mmproj-Qwen3.5-9B-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "lmstudio"
+            repo_key: "lmstudio-community/gemma-4-12B-it-GGUF"
+            path: "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-12B-it-GGUF/mmproj-gemma-4-12B-it-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "lmstudio"
+            repo_key: "lmstudio-community/gemma-4-E2B-it-GGUF"
+            path: "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-E2B-it-GGUF/mmproj-gemma-4-E2B-it-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "lmstudio"
+            repo_key: "lmstudio-community/gemma-4-E4B-it-GGUF"
+            path: "/home/yang/MODELS/lmstudio/models/lmstudio-community/gemma-4-E4B-it-GGUF/mmproj-gemma-4-E4B-it-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "lmstudio"
+            repo_key: "unsloth/Qwen3.5-4B-GGUF"
+            path: "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.5-4B-GGUF/mmproj-F32.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "lmstudio"
+            repo_key: "unsloth/Qwen3.5-9B-GGUF"
+            path: "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.5-9B-GGUF/mmproj-F32.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "lmstudio"
+            repo_key: "unsloth/Qwen3.6-35B-A3B-GGUF"
+            path: "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.6-35B-A3B-GGUF/mmproj-F32.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "lmstudio"
+            repo_key: "unsloth/Qwen3.8-27B-GGUF"
+            path: "/home/yang/MODELS/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/mmproj-F16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "lmstudio"
+            repo_key: "unsloth/gemma-4-26B-A4B-it-GGUF"
+            path: "/home/yang/MODELS/lmstudio/models/unsloth/gemma-4-26B-A4B-it-GGUF/mmproj-F32.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "prism-ml/Ternary-Bonsai-2-27B-gguf"
+            path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-27B-gguf/snapshots/da36271db775bb2071c2676081ea1d6d4a7e758f/Ternary-Bonsai-2-27B-mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "prism-ml/Ternary-Bonsai-2-4B-gguf"
+            path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-4B-gguf/snapshots/af4844baceecfb34dcd16be92668549f4216a16d/Ternary-Bonsai-2-4B-mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "prism-ml/Ternary-Bonsai-2-9B-gguf"
+            path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2-9B-gguf/snapshots/b0502edfa2562c96181a1e8c3705b38aa896bbc7/Ternary-Bonsai-2-9B-mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "prism-ml/Ternary-Bonsai-2.5-27B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-2.5-27B-GGUF/snapshots/7d514b3e5efec2964456e23ddf012cc209b71ca8/Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "prism-ml/Ternary-Bonsai-27B-gguf"
+            path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-27B-gguf/snapshots/5472ded1e18beb4bf2b9adfa4db9deafe93a4f1f/Ternary-Bonsai-27B-mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Qwen3.5-35B-A3B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-35B-A3B-GGUF/snapshots/a38401783d30e58f1c42d4a12d8ced303275056c/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Qwen3.5-4B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Qwen3.5-9B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-9B-GGUF/snapshots/ae90f0d1c1be2b9250b0ef68265615f6fe3c777b/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Qwen3.6-27B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-27B-GGUF/snapshots/1f81c5f396418bd87631321d0e32ac86b7f13c11/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Qwen3.6-35B-A3B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Qwen3.8-27B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/snapshots/14370d1bb5635d17794b1d836b688233b1a576ea/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Qwen3.8-27B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/snapshots/14370d1bb5635d17794b1d836b688233b1a576ea/mmproj-F16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Qwen3.8-27B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.8-27B-GGUF/snapshots/7cf492743b0ebab9b58f0a5dc04c7b810bf34d28/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/gemma-4-E4B-it-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/gemma-4-E4B-it-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/mmproj-F16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/gemma-4-E4B-it-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/snapshots/3bb557d24864440e2cd06363f9747b227597283e/mtp-gemma-4-E4B-it.gguf"
+            reason: "filename_mtp_prefix"
+        }
+    ]
+    unreadable_files: []
+}

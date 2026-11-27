@@ -1,0 +1,123 @@
+// Local Small Model Benchmark configuration (ASON format)
+{
+    model_sources: [
+        {
+            name: "lmstudio"
+            path: "~/MODELS/lmstudio/models"
+            layout: RepoLayout::TwoLevel
+        }
+        {
+            name: "huggingface"
+            path: "~/MODELS/huggingface/hub"
+            layout: RepoLayout::HuggingFaceHub
+        }
+    ]
+
+    llama_cpp: {
+        server_bin: "/usr/bin/llama-server"
+        cli_bin: "/usr/bin/llama-cli"
+        bench_bin: "/usr/bin/llama-bench"
+        host: "127.0.0.1"
+        port: 18080_u16
+        gpu_layers: 999
+        kv_cache_type_k: "q8_0"
+        kv_cache_type_v: "q8_0"
+        max_context_cap: 262144_u32
+        context_fallback_steps: [
+            131072_u32
+            65536_u32
+            32768_u32
+            16384_u32
+            8192_u32
+        ]
+        allow_partial_offload_fallback: true
+        flash_attn: true
+        extra_args: []
+        extra_env: []
+    }
+
+    runtime: {
+        task_timeout_secs: 300_u64
+        turn_timeout_secs: 120_u64
+        load_timeout_secs: 180_u64
+        max_turns_per_task: 12_u32
+        max_tokens_per_turn: 4096_u32
+        thinking_max_tokens_per_turn: 12288_u32
+        loop_repeat_window_chars: 256_u32
+        loop_repeat_threshold: 4_u32
+        enable_thinking_by_default: true
+        sampling_overrides: []
+    }
+
+    micro_benchmark: {
+        prompt_lengths: [
+            512_u32
+            4096_u32
+        ]
+        decode_tokens: 256_u32
+        warmup_runs: 1_u32
+        measured_runs: 3_u32
+    }
+
+    context_probes: {
+        lengths: [
+            8192_u32
+            16384_u32
+            32768_u32
+        ]
+    }
+
+    paths: {
+        inventory_file: "data/models_inventory.ason"
+        suite_file: "suite/benchmark_suite.ason"
+        results_dir: "data/runs"
+        scores_file: "data/scores.json"
+        leaderboard_data_file: "data/leaderboard.json"
+    }
+
+    scoring: {
+        max_score_per_task: 5.0
+        category_weights: [
+            {
+                id: "everyday_communication"
+                display_name: "Everyday Assistance & Communication"
+                weight: 1.5
+            }
+            {
+                id: "info_gathering"
+                display_name: "Information Gathering & Synthesis"
+                weight: 1.5
+            }
+            {
+                id: "office_productivity"
+                display_name: "Office Productivity"
+                weight: 1.2
+            }
+            {
+                id: "file_organization"
+                display_name: "File & Personal Data Organization"
+                weight: 1.2
+            }
+            {
+                id: "os_app_operations"
+                display_name: "OS & Application Operations"
+                weight: 1.2
+            }
+            {
+                id: "cross_platform_cli"
+                display_name: "Cross-Platform CLI & Unfamiliar Tools"
+                weight: 1.2
+            }
+            {
+                id: "instruction_safety"
+                display_name: "Instruction Following & Safe Behavior"
+                weight: 1.2
+            }
+            {
+                id: "basic_coding_web"
+                display_name: "Basic Coding & Web Creation"
+                weight: 0.6
+            }
+        ]
+    }
+}
