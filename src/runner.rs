@@ -1,0 +1,1397 @@
+//! End-to-end Phase 4 benchmark orchestrator: sequential model runs, micro-benchmarks,
+//! long-context recall probes, agentic/scripted multi-turn task execution, and JSON persistence.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+use thiserror::Error;
+
+use crate::browser::BrowserConfig;
+use crate::config::AppConfig;
+use crate::context_probe::{ContextProbeRunResult, run_context_probes};
+use crate::discovery::{DiscoveredModel, ModelInventory, read_inventory_ason};
+use crate::llama_client::{InterruptReason, LlamaClient, NativeToolCall};
+use crate::llama_server::{
+    LlamaServerHandle, ModelLoadReport, OffloadMode, build_load_plan, query_llama_server_version,
+};
+use crate::mock_http::{MockHttpError, MockHttpServer};
+use crate::precheck::{PreCheckResult, evaluate_pre_checks};
+use crate::sandbox::{SandboxConfig, TaskWorkspace};
+use crate::suite::{BenchmarkSuite, BenchmarkTask, InteractionMode};
+use crate::telemetry::{
+    EffectiveSamplingParams, MemoryMonitor, MemoryTelemetry, SamplingOverridesToSend,
+    resolve_sampling_params, resolve_thinking_enabled,
+};
+use crate::tool_protocol::{
+    ToolCallingMode, ToolCallingSupport, build_fallback_system_prompt, build_openai_tools,
+    extract_thinking_and_visible, parse_fallback_tool_calls, parse_native_tool_calls,
+    probe_native_tool_calling,
+};
+use crate::tools::{ToolCallRecord, ToolRuntime};
+
+/// Errors returned by the Phase 4 benchmark runner.
+#[derive(Debug, Error)]
+pub enum RunnerError {
+    /// Failed to start the local mock HTTP server.
+    #[error("mock HTTP server error: {0}")]
+    MockHttp(#[from] MockHttpError),
+
+    /// Filesystem error reading/writing run reports or manifest.
+    #[error("runner I/O error at {path}: {source}")]
+    Io {
+        /// File path involved.
+        path: PathBuf,
+        /// Underlying OS error.
+        #[source]
+        source: std::io::Error,
+    },
+
+    /// JSON serialization/deserialization error.
+    #[error("runner JSON error: {0}")]
+    Json(#[from] serde_json::Error),
+
+    /// Invalid filter or no ready models found.
+    #[error("runner validation error: {0}")]
+    Validation(String),
+}
+
+/// Options controlling a `lsmb run` invocation.
+#[derive(Debug, Clone)]
+pub struct RunOptions {
+    /// Substring/ID filters restricting which discovered models are run (empty = all ready).
+    pub model_filters: Vec<String>,
+    /// Substring/ID filters restricting which tasks are run (empty = all).
+    pub task_filters: Vec<String>,
+    /// Category ID filters restricting which tasks are run (empty = all).
+    pub category_filters: Vec<String>,
+    /// Context probe ID filters (empty = all).
+    pub probe_filters: Vec<String>,
+    /// Skip standardized speed micro-benchmarks.
+    pub skip_micro_bench: bool,
+    /// Skip long-context effective recall probes.
+    pub skip_context_probes: bool,
+    /// Skip capability tasks.
+    pub skip_tasks: bool,
+    /// Skip models whose `<results_dir>/<model_id>.json` already exists with `completed: true`.
+    pub resume: bool,
+    /// Print matched models, load plans, and task counts without starting `llama-server`.
+    pub dry_run: bool,
+    /// Path to immutable fixture templates directory.
+    pub fixtures_dir: PathBuf,
+    /// Directory where per-model JSON reports and `run_manifest.json` are written.
+    pub results_dir: PathBuf,
+}
+
+/// Snapshot of static model metadata persisted inside each [`ModelRunReport`].
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ModelMetadataSnapshot {
+    /// Discovered model ID (`<publisher>/<model_stem>`).
+    pub id: String,
+    /// Repository source name.
+    pub source_name: String,
+    /// Publisher name.
+    pub publisher: String,
+    /// Repository folder name.
+    pub repo: String,
+    /// Model filename stem.
+    pub model_stem: String,
+    /// Normalized model family/name.
+    pub normalized_model_name: String,
+    /// Quantization label.
+    pub quantization: String,
+    /// On-disk total size across shards in bytes.
+    pub total_size_bytes: u64,
+    /// Exact parameter count summed across shards.
+    pub exact_param_count: u64,
+    /// GGUF architecture string (`qwen35`, `gemma4`, `granite`, etc.).
+    pub architecture: Option<String>,
+    /// Declared context length from GGUF metadata.
+    pub declared_context_length: Option<u64>,
+    /// Transformer block/layer count from GGUF metadata.
+    pub block_count: Option<u64>,
+    /// MoE total experts, if applicable.
+    pub expert_count: Option<u64>,
+    /// MoE active experts per token, if applicable.
+    pub expert_used_count: Option<u64>,
+    /// Primary GGUF file path.
+    pub primary_path: PathBuf,
+    /// All shard paths.
+    pub part_paths: Vec<PathBuf>,
+    /// Associated multimodal projector paths (not loaded in text-only benchmark).
+    pub associated_mmproj: Vec<PathBuf>,
+    /// Static GGUF chat template tool-calling hint.
+    pub chat_template_mentions_tools: bool,
+    /// Static GGUF chat template thinking hint.
+    pub chat_template_mentions_thinking: bool,
+}
+
+impl From<&DiscoveredModel> for ModelMetadataSnapshot {
+    fn from(m: &DiscoveredModel) -> Self {
+        Self {
+            id: m.id.clone(),
+            source_name: m.source_name.clone(),
+            publisher: m.publisher.clone(),
+            repo: m.repo.clone(),
+            model_stem: m.model_stem.clone(),
+            normalized_model_name: m.normalized_model_name.clone(),
+            quantization: m.quantization.clone(),
+            total_size_bytes: m.total_size_bytes,
+            exact_param_count: m.exact_param_count,
+            architecture: m.metadata.architecture.clone(),
+            declared_context_length: m.metadata.context_length,
+            block_count: m.metadata.block_count,
+            expert_count: m.metadata.expert_count,
+            expert_used_count: m.metadata.expert_used_count,
+            primary_path: m.primary_path.clone(),
+            part_paths: m.part_paths.clone(),
+            associated_mmproj: m.associated_mmproj.clone(),
+            chat_template_mentions_tools: m.metadata.chat_template_mentions_tools,
+            chat_template_mentions_thinking: m.metadata.chat_template_mentions_thinking,
+        }
+    }
+}
+
+/// Single measured run of the standardized speed micro-benchmark.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct MicroBenchSingleRun {
+    /// Actual prompt token count evaluated.
+    pub prompt_tokens_actual: u32,
+    /// Actual decode token count generated.
+    pub decode_tokens_actual: u32,
+    /// Wall-clock Time To First Token in milliseconds.
+    pub ttft_ms: Option<f64>,
+    /// Total duration of the micro-benchmark call in milliseconds.
+    pub duration_ms: f64,
+    /// Prompt prefill throughput in tokens/sec.
+    pub prefill_tok_per_sec: Option<f64>,
+    /// Decode throughput in tokens/sec.
+    pub decode_tok_per_sec: Option<f64>,
+}
+
+/// Aggregated micro-benchmark measurements for one fixed prompt length.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct MicroBenchEntry {
+    /// Target prompt token length (`512`, `4096`, etc.).
+    pub prompt_tokens_target: u32,
+    /// Target decode token count.
+    pub decode_tokens_target: u32,
+    /// Non-`None` if skipped (e.g., `ctx_loaded` too small).
+    pub skipped_reason: Option<String>,
+    /// Mean prefill throughput across measured runs (tok/s).
+    pub prefill_tok_per_sec_mean: Option<f64>,
+    /// Mean decode throughput across measured runs (tok/s).
+    pub decode_tok_per_sec_mean: Option<f64>,
+    /// Mean Time To First Token across measured runs (ms).
+    pub ttft_ms_mean: Option<f64>,
+    /// Individual measured runs.
+    pub runs: Vec<MicroBenchSingleRun>,
+}
+
+/// Standardized speed micro-benchmark report for one loaded model.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct MicroBenchmarkReport {
+    /// Number of unmeasured warm-up runs executed per prompt length.
+    pub warmup_runs: u32,
+    /// Number of measured runs executed per prompt length.
+    pub measured_runs: u32,
+    /// Target decode token length.
+    pub decode_tokens: u32,
+    /// Per-prompt-length measurements.
+    pub entries: Vec<MicroBenchEntry>,
+}
+
+/// One model generation turn recorded inside a capability task.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct TurnRecord {
+    /// Zero-based sequential model turn index within this task.
+    pub turn_index: usize,
+    /// Zero-based scripted user turn index (`0` for `user_prompt`, `1+` for `follow_up_prompts`).
+    pub scripted_user_turn: usize,
+    /// User message delivered immediately before this turn (if this turn started a scripted user turn).
+    pub user_prompt_sent: Option<String>,
+    /// Wall-clock TTFT for this turn in milliseconds.
+    pub ttft_ms: Option<f64>,
+    /// Wall-clock duration for this turn in milliseconds.
+    pub duration_ms: f64,
+    /// Prompt token count reported by `llama-server`.
+    pub prompt_tokens: Option<u64>,
+    /// Completion token count reported by `llama-server`.
+    pub completion_tokens: Option<u64>,
+    /// Thinking/reasoning trace extracted from this turn.
+    pub reasoning_content: String,
+    /// Visible assistant content (after stripping inline thought tags).
+    pub visible_content: String,
+    /// Raw native tool calls emitted by `llama-server` on this turn.
+    pub raw_tool_calls: Vec<NativeToolCall>,
+    /// Server finish reason (`"stop"`, `"tool_calls"`, `"length"`).
+    pub finish_reason: Option<String>,
+    /// Interruption reason if stopped early by timeout or loop guard.
+    pub interrupted: Option<InterruptReason>,
+    /// Number of malformed tool calls observed on this turn.
+    pub malformed_tool_calls: u32,
+}
+
+/// Terminal execution status of a capability task.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum TaskRunStatus {
+    /// Task completed normally (assistant delivered final visible response).
+    Completed,
+    /// Task stopped due to turn or task timeout.
+    TimedOut,
+    /// Task stopped due to repetition loop guard.
+    LoopInterrupted,
+    /// Task reached the configured turn cap without a final non-tool response.
+    MaxTurnsReached,
+    /// Task aborted due to a `llama-server` or workspace error.
+    ServerError,
+}
+
+/// Complete raw output, tool trace, latency telemetry, and pre-check results for one task.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct TaskRunResult {
+    /// Task identifier (`ec_01_weekend_trip_budget`, etc.).
+    pub task_id: String,
+    /// Category identifier (`everyday_communication`, etc.).
+    pub category_id: String,
+    /// Task interaction mode.
+    pub interaction_mode: InteractionMode,
+    /// Terminal execution status.
+    pub status: TaskRunStatus,
+    /// Optional error detail when `status != Completed`.
+    pub error_detail: Option<String>,
+    /// TTFT of the first model turn in milliseconds.
+    pub first_turn_ttft_ms: Option<f64>,
+    /// Total wall-clock task duration in milliseconds (including tool execution).
+    pub total_duration_ms: f64,
+    /// Sum of reported prompt tokens across turns.
+    pub total_prompt_tokens: u64,
+    /// Sum of reported completion tokens across turns.
+    pub total_completion_tokens: u64,
+    /// Total number of model turns executed.
+    pub turn_count: usize,
+    /// Total malformed tool calls observed across all turns.
+    pub malformed_tool_calls: u32,
+    /// Chronological per-turn transcript.
+    pub turns: Vec<TurnRecord>,
+    /// Chronological sandboxed tool execution trace.
+    pub tool_calls: Vec<ToolCallRecord>,
+    /// Final visible assistant response evaluated against response pre-checks.
+    pub final_response: String,
+    /// Results of all automated objective pre-checks.
+    pub pre_checks: Vec<PreCheckResult>,
+    /// Count of passed pre-checks.
+    pub pre_checks_passed: usize,
+    /// Total pre-checks evaluated.
+    pub pre_checks_total: usize,
+}
+
+/// Aggregated stability and fault-tolerance counters across all tasks for one model.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct StabilitySummary {
+    /// Total tasks attempted.
+    pub tasks_attempted: usize,
+    /// Tasks finishing with [`TaskRunStatus::Completed`].
+    pub tasks_completed: usize,
+    /// Tasks interrupted by timeout.
+    pub timeout_count: usize,
+    /// Tasks interrupted by repetition loop guard.
+    pub loop_interruption_count: usize,
+    /// Tasks reaching max turns without final response.
+    pub max_turns_reached_count: usize,
+    /// Tasks failing with server or sandbox error.
+    pub server_error_count: usize,
+    /// Total malformed tool calls observed across all tasks.
+    pub malformed_tool_call_count: u32,
+}
+
+/// Runtime metadata and telemetry collected while a model is loaded.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct RuntimeTelemetryReport {
+    /// `llama-server --version` banner.
+    pub llama_server_version: Option<String>,
+    /// Effective sampling parameters merged with `/props` defaults.
+    pub effective_sampling: EffectiveSamplingParams,
+    /// Whether thinking/reasoning mode was enabled for this run.
+    pub thinking_enabled: bool,
+    /// Probed native vs. prompt-fallback tool-calling support.
+    pub tool_calling: ToolCallingSupport,
+    /// Pre-load, idle loaded, and peak memory usage.
+    pub memory: MemoryTelemetry,
+}
+
+/// Complete Phase 4 benchmark output persisted per model at `<results_dir>/<sanitized_id>.json`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ModelRunReport {
+    /// Report schema version (currently `1`).
+    pub schema_version: u32,
+    /// UNIX timestamp when this model run started.
+    pub run_started_at_unix_secs: u64,
+    /// UNIX timestamp when this model run finished.
+    pub run_finished_at_unix_secs: u64,
+    /// Whether the runner completed all requested sections for this model.
+    pub completed: bool,
+    /// Suite identifier (`lsmb-v1`).
+    pub suite_id: String,
+    /// Static model metadata snapshot.
+    pub model: ModelMetadataSnapshot,
+    /// Model loading and OOM fallback report.
+    pub load: ModelLoadReport,
+    /// Runtime telemetry (present whenever `load.succeeded == true`).
+    pub runtime: Option<RuntimeTelemetryReport>,
+    /// Standardized speed micro-benchmark results (if not skipped and loaded).
+    pub micro_benchmark: Option<MicroBenchmarkReport>,
+    /// Long-context effective recall probe results.
+    pub context_probes: Vec<ContextProbeRunResult>,
+    /// Mean recall score `[0.0, 1.0]` grouped by target context length (`8192`, `16384`, `32768`).
+    pub context_recall_summary: BTreeMap<u32, f64>,
+    /// Capability task execution records.
+    pub tasks: Vec<TaskRunResult>,
+    /// Aggregated stability counters across `tasks`.
+    pub stability: StabilitySummary,
+}
+
+/// Manifest entry indexing one model report inside `<results_dir>/run_manifest.json`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RunManifestEntry {
+    /// Model identifier (`<publisher>/<model_stem>`).
+    pub model_id: String,
+    /// Report filename relative to `results_dir`.
+    pub report_file: String,
+    /// Whether the model run completed.
+    pub completed: bool,
+    /// Whether model loading succeeded.
+    pub load_succeeded: bool,
+    /// Tasks completed with `TaskRunStatus::Completed`.
+    pub tasks_completed: usize,
+    /// Total tasks attempted.
+    pub tasks_attempted: usize,
+}
+
+/// Top-level manifest written to `<results_dir>/run_manifest.json`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RunManifest {
+    /// Manifest schema version (currently `1`).
+    pub schema_version: u32,
+    /// UNIX epoch timestamp of last update.
+    pub updated_at_unix_secs: u64,
+    /// Benchmark suite identifier.
+    pub suite_id: String,
+    /// Ordered list of model entries processed or resumed.
+    pub models: Vec<RunManifestEntry>,
+}
+
+/// Converts a model ID into a portable, flat JSON filename stem.
+pub fn sanitize_model_id(model_id: &str) -> String {
+    model_id.replace(['/', '\\', ':'], "__").replace(' ', "_")
+}
+
+/// Returns the standardized per-model report filename (`<sanitized_id>.json`).
+pub fn model_report_filename(model_id: &str) -> String {
+    format!("{}.json", sanitize_model_id(model_id))
+}
+
+/// Selects ready models from `inventory` matching optional substring filters.
+pub fn select_models<'a>(
+    inventory: &'a ModelInventory,
+    filters: &[String],
+) -> Vec<&'a DiscoveredModel> {
+    inventory
+        .models
+        .iter()
+        .filter(|m| m.ready_for_benchmark)
+        .filter(|m| {
+            if filters.is_empty() {
+                return true;
+            }
+            let id_low = m.id.to_ascii_lowercase();
+            let stem_low = m.model_stem.to_ascii_lowercase();
+            filters.iter().any(|f| {
+                let fl = f.to_ascii_lowercase();
+                id_low.contains(&fl) || stem_low.contains(&fl)
+            })
+        })
+        .collect()
+}
+
+/// Selects tasks from `suite` matching optional task ID and category filters.
+pub fn select_tasks<'a>(
+    suite: &'a BenchmarkSuite,
+    task_filters: &[String],
+    category_filters: &[String],
+) -> Vec<&'a BenchmarkTask> {
+    suite
+        .tasks
+        .iter()
+        .filter(|t| {
+            if !category_filters.is_empty()
+                && !category_filters
+                    .iter()
+                    .any(|c| t.category_id.eq_ignore_ascii_case(c))
+            {
+                return false;
+            }
+            if !task_filters.is_empty()
+                && !task_filters
+                    .iter()
+                    .any(|f| t.id.to_ascii_lowercase().contains(&f.to_ascii_lowercase()))
+            {
+                return false;
+            }
+            true
+        })
+        .collect()
+}
+
+/// Runs the full Phase 4 benchmark pipeline across all selected models.
+pub fn run_benchmark(
+    config: &AppConfig,
+    inventory: &ModelInventory,
+    suite: &BenchmarkSuite,
+    options: &RunOptions,
+) -> Result<RunManifest, RunnerError> {
+    let models = select_models(inventory, &options.model_filters);
+    if models.is_empty() {
+        return Err(RunnerError::Validation(
+            "no ready models matched the selection filters".to_string(),
+        ));
+    }
+
+    let tasks = if options.skip_tasks {
+        Vec::new()
+    } else {
+        select_tasks(suite, &options.task_filters, &options.category_filters)
+    };
+    let probe_count = if options.skip_context_probes {
+        0
+    } else {
+        suite
+            .context_probes
+            .iter()
+            .filter(|p| {
+                options.probe_filters.is_empty()
+                    || options
+                        .probe_filters
+                        .iter()
+                        .any(|f| p.id.contains(f.as_str()))
+            })
+            .count()
+    };
+
+    if options.dry_run {
+        println!(
+            "Dry run: {} model(s), {} task(s), {} context probe(s), micro_bench={}",
+            models.len(),
+            tasks.len(),
+            probe_count,
+            !options.skip_micro_bench
+        );
+        for m in &models {
+            let plan = build_load_plan(m, &config.llama_cpp);
+            let first = plan.first().map(|(c, n, _)| (*c, *n));
+            let thinking = resolve_thinking_enabled(m, &config.runtime);
+            println!(
+                "  - {:<44} quant={:<10} first_attempt={:?} fallback_steps={} thinking={}",
+                m.id,
+                m.quantization,
+                first,
+                plan.len(),
+                thinking
+            );
+        }
+        return Ok(RunManifest {
+            schema_version: 1,
+            updated_at_unix_secs: now_unix_secs(),
+            suite_id: suite.suite_id.clone(),
+            models: Vec::new(),
+        });
+    }
+
+    fs::create_dir_all(&options.results_dir).map_err(|source| RunnerError::Io {
+        path: options.results_dir.clone(),
+        source,
+    })?;
+
+    let mock_server = Arc::new(MockHttpServer::start()?);
+    let llama_version = query_llama_server_version(&config.llama_cpp.server_bin);
+    let mut manifest_entries = Vec::new();
+
+    for (m_idx, model) in models.iter().enumerate() {
+        let filename = model_report_filename(&model.id);
+        let report_path = options.results_dir.join(&filename);
+
+        if options.resume
+            && report_path.is_file()
+            && let Ok(existing_raw) = fs::read_to_string(&report_path)
+            && let Ok(existing) = serde_json::from_str::<ModelRunReport>(&existing_raw)
+            && existing.completed
+        {
+            println!(
+                "[{}/{}] Skipping completed model (resume): {}",
+                m_idx + 1,
+                models.len(),
+                model.id
+            );
+            manifest_entries.push(RunManifestEntry {
+                model_id: model.id.clone(),
+                report_file: filename,
+                completed: true,
+                load_succeeded: existing.load.succeeded,
+                tasks_completed: existing.stability.tasks_completed,
+                tasks_attempted: existing.stability.tasks_attempted,
+            });
+            continue;
+        }
+
+        println!(
+            "\n[{}/{}] Benchmarking model: {} ({})",
+            m_idx + 1,
+            models.len(),
+            model.id,
+            model.quantization
+        );
+        let report = run_single_model(
+            config,
+            suite,
+            model,
+            &tasks,
+            &mock_server,
+            llama_version.as_deref(),
+            options,
+        );
+        write_json_atomic(&report_path, &report)?;
+
+        manifest_entries.push(RunManifestEntry {
+            model_id: model.id.clone(),
+            report_file: filename,
+            completed: report.completed,
+            load_succeeded: report.load.succeeded,
+            tasks_completed: report.stability.tasks_completed,
+            tasks_attempted: report.stability.tasks_attempted,
+        });
+
+        let manifest = RunManifest {
+            schema_version: 1,
+            updated_at_unix_secs: now_unix_secs(),
+            suite_id: suite.suite_id.clone(),
+            models: manifest_entries.clone(),
+        };
+        write_json_atomic(&options.results_dir.join("run_manifest.json"), &manifest)?;
+    }
+
+    let manifest = RunManifest {
+        schema_version: 1,
+        updated_at_unix_secs: now_unix_secs(),
+        suite_id: suite.suite_id.clone(),
+        models: manifest_entries,
+    };
+    write_json_atomic(&options.results_dir.join("run_manifest.json"), &manifest)?;
+    Ok(manifest)
+}
+
+/// Benchmarks one [`DiscoveredModel`] end-to-end against a newly launched `llama-server`,
+/// or delegates directly to [`run_against_client`] when testing with an external server.
+fn run_single_model(
+    config: &AppConfig,
+    suite: &BenchmarkSuite,
+    model: &DiscoveredModel,
+    tasks: &[&BenchmarkTask],
+    mock_server: &Arc<MockHttpServer>,
+    llama_version: Option<&str>,
+    options: &RunOptions,
+) -> ModelRunReport {
+    let started_unix = now_unix_secs();
+    let handle = match LlamaServerHandle::launch_with_fallback(model, config) {
+        Ok(h) => h,
+        Err(failed_load) => {
+            println!(
+                "  [load-failed] {} -> {}",
+                model.id,
+                failed_load.error.as_deref().unwrap_or("unknown error")
+            );
+            return ModelRunReport {
+                schema_version: 1,
+                run_started_at_unix_secs: started_unix,
+                run_finished_at_unix_secs: now_unix_secs(),
+                completed: true,
+                suite_id: suite.suite_id.clone(),
+                model: ModelMetadataSnapshot::from(model),
+                load: *failed_load,
+                runtime: None,
+                micro_benchmark: None,
+                context_probes: Vec::new(),
+                context_recall_summary: BTreeMap::new(),
+                tasks: Vec::new(),
+                stability: StabilitySummary::default(),
+            };
+        }
+    };
+
+    let ctx_loaded = handle.load_report().ctx_loaded.unwrap_or(8192);
+    println!(
+        "  [loaded] ctx={}, offload={:?}, kv=({}/{}), load_time={:.0} ms",
+        ctx_loaded,
+        handle.load_report().offload_mode,
+        handle.load_report().kv_cache_type_k,
+        handle.load_report().kv_cache_type_v,
+        handle.load_report().load_time_ms.unwrap_or(0.0)
+    );
+
+    let monitor = MemoryMonitor::start(
+        handle.pre_load_memory().clone(),
+        handle.idle_loaded_memory().clone(),
+        handle.pid(),
+    );
+
+    let mut report = run_against_client(
+        handle.client(),
+        handle.load_report().clone(),
+        handle.props().default_sampling.clone(),
+        config,
+        suite,
+        model,
+        tasks,
+        mock_server,
+        llama_version,
+        options,
+        started_unix,
+    );
+
+    let memory = monitor.stop();
+    if let Some(rt) = report.runtime.as_mut() {
+        rt.memory = memory;
+    }
+    report.run_finished_at_unix_secs = now_unix_secs();
+
+    // Explicitly drop handle before returning so llama-server exits and VRAM frees cleanly.
+    drop(handle);
+    report
+}
+
+/// Runs telemetry resolution, native tool probe, micro-benchmark, context probes, and tasks
+/// against any live `LlamaClient` (used both by real `llama-server` runs and integration tests).
+#[allow(clippy::too_many_arguments)]
+pub fn run_against_client(
+    client: &LlamaClient,
+    load_report: ModelLoadReport,
+    server_defaults: crate::llama_client::ServerSamplingDefaults,
+    config: &AppConfig,
+    suite: &BenchmarkSuite,
+    model: &DiscoveredModel,
+    tasks: &[&BenchmarkTask],
+    mock_server: &Arc<MockHttpServer>,
+    llama_version: Option<&str>,
+    options: &RunOptions,
+    started_unix: u64,
+) -> ModelRunReport {
+    let ctx_loaded = load_report.ctx_loaded.unwrap_or(8192);
+    let (effective_sampling, thinking_enabled, sampling_to_send) =
+        resolve_sampling_params(model, &server_defaults, &config.runtime);
+
+    let turn_timeout = Duration::from_secs(config.runtime.turn_timeout_secs);
+    let tool_calling = probe_native_tool_calling(
+        client,
+        suite,
+        model,
+        &sampling_to_send,
+        thinking_enabled,
+        turn_timeout,
+    );
+    println!(
+        "  [probe] thinking={}, tool_calling={:?} ({})",
+        thinking_enabled, tool_calling.mode, tool_calling.probe_detail
+    );
+
+    let micro_benchmark = if options.skip_micro_bench {
+        None
+    } else {
+        let mb = run_micro_benchmark(client, config, ctx_loaded);
+        for e in &mb.entries {
+            if let Some(reason) = &e.skipped_reason {
+                println!(
+                    "  [micro-bench] {} tok skipped: {reason}",
+                    e.prompt_tokens_target
+                );
+            } else {
+                println!(
+                    "  [micro-bench] {} tok: prefill={:.1} tok/s, decode={:.1} tok/s, ttft={:.1} ms",
+                    e.prompt_tokens_target,
+                    e.prefill_tok_per_sec_mean.unwrap_or(0.0),
+                    e.decode_tok_per_sec_mean.unwrap_or(0.0),
+                    e.ttft_ms_mean.unwrap_or(0.0),
+                );
+            }
+        }
+        Some(mb)
+    };
+
+    let (context_probes, context_recall_summary) = if options.skip_context_probes {
+        (Vec::new(), BTreeMap::new())
+    } else {
+        let (probes, summary) = run_context_probes(
+            client,
+            suite,
+            &config.runtime,
+            &sampling_to_send,
+            thinking_enabled,
+            ctx_loaded,
+            &options.probe_filters,
+        );
+        for p in &probes {
+            if let Some(reason) = &p.skipped_reason {
+                println!("  [ctx-probe] {} skipped: {reason}", p.probe_id);
+            } else {
+                println!(
+                    "  [ctx-probe] {} ({} tok): recall={:.2} ({:.2}/5), {:.0} ms",
+                    p.probe_id,
+                    p.actual_prompt_tokens.unwrap_or(0),
+                    p.recall_score,
+                    p.recall_score_5,
+                    p.duration_ms
+                );
+            }
+        }
+        (probes, summary)
+    };
+
+    let mut task_results = Vec::with_capacity(tasks.len());
+    for (idx, task) in tasks.iter().enumerate() {
+        let res = execute_task(
+            client,
+            suite,
+            task,
+            config,
+            &sampling_to_send,
+            thinking_enabled,
+            tool_calling.mode,
+            mock_server,
+            &options.fixtures_dir,
+        );
+        println!(
+            "  [task {}/{}] {:<32} {:?} pre_checks={}/{} ({:.0} ms)",
+            idx + 1,
+            tasks.len(),
+            res.task_id,
+            res.status,
+            res.pre_checks_passed,
+            res.pre_checks_total,
+            res.total_duration_ms
+        );
+        task_results.push(res);
+    }
+
+    let stability = summarize_stability(&task_results);
+    let runtime = RuntimeTelemetryReport {
+        llama_server_version: llama_version.map(str::to_string),
+        effective_sampling,
+        thinking_enabled,
+        tool_calling,
+        memory: MemoryTelemetry::default(),
+    };
+
+    ModelRunReport {
+        schema_version: 1,
+        run_started_at_unix_secs: started_unix,
+        run_finished_at_unix_secs: now_unix_secs(),
+        completed: true,
+        suite_id: suite.suite_id.clone(),
+        model: ModelMetadataSnapshot::from(model),
+        load: load_report,
+        runtime: Some(runtime),
+        micro_benchmark,
+        context_probes,
+        context_recall_summary,
+        tasks: task_results,
+        stability,
+    }
+}
+
+/// Runs the standardized speed micro-benchmark across `config.micro_benchmark.prompt_lengths`.
+pub fn run_micro_benchmark(
+    client: &LlamaClient,
+    config: &AppConfig,
+    ctx_loaded: u32,
+) -> MicroBenchmarkReport {
+    let mb = &config.micro_benchmark;
+    let timeout = Duration::from_secs(config.runtime.turn_timeout_secs.max(120));
+    let mut entries = Vec::with_capacity(mb.prompt_lengths.len());
+
+    for &target_prompt_len in &mb.prompt_lengths {
+        if target_prompt_len
+            .saturating_add(mb.decode_tokens)
+            .saturating_add(64)
+            > ctx_loaded
+        {
+            entries.push(MicroBenchEntry {
+                prompt_tokens_target: target_prompt_len,
+                decode_tokens_target: mb.decode_tokens,
+                skipped_reason: Some(format!(
+                    "ctx_loaded ({ctx_loaded}) < prompt ({target_prompt_len}) + decode ({}) + margin",
+                    mb.decode_tokens
+                )),
+                prefill_tok_per_sec_mean: None,
+                decode_tok_per_sec_mean: None,
+                ttft_ms_mean: None,
+                runs: Vec::new(),
+            });
+            continue;
+        }
+
+        let prompt_payload = build_micro_bench_prompt_value(client, target_prompt_len, timeout);
+        let mut req_base = json!({
+            "prompt": prompt_payload,
+            "n_predict": mb.decode_tokens,
+            "ignore_eos": true,
+            "cache_prompt": false,
+            "stream": true,
+            "temperature": 0.0,
+            "top_k": 1,
+        });
+
+        let total_iters = mb.warmup_runs + mb.measured_runs;
+        let mut runs = Vec::new();
+        let mut last_err: Option<String> = None;
+
+        for iter in 0..total_iters {
+            let res = match client.completion_stream(&req_base, timeout) {
+                Ok(r) => r,
+                Err(_) if iter == 0 => {
+                    // Fallback to calibrated text string if server rejects token array prompt.
+                    let text_prompt =
+                        build_calibrated_text_prompt(client, target_prompt_len, timeout);
+                    req_base["prompt"] = Value::String(text_prompt);
+                    match client.completion_stream(&req_base, timeout) {
+                        Ok(r2) => r2,
+                        Err(e2) => {
+                            last_err = Some(e2.to_string());
+                            break;
+                        }
+                    }
+                }
+                Err(e) => {
+                    last_err = Some(e.to_string());
+                    break;
+                }
+            };
+
+            if iter < mb.warmup_runs {
+                continue;
+            }
+
+            let prompt_tokens_actual = res
+                .timings
+                .as_ref()
+                .and_then(|t| t.prompt_n)
+                .and_then(|n| u32::try_from(n).ok())
+                .unwrap_or(target_prompt_len);
+            let decode_tokens_actual = res
+                .timings
+                .as_ref()
+                .and_then(|t| t.predicted_n)
+                .and_then(|n| u32::try_from(n).ok())
+                .unwrap_or(mb.decode_tokens);
+
+            let prefill_tok_per_sec = res
+                .timings
+                .as_ref()
+                .and_then(|t| t.prompt_per_second)
+                .or_else(|| {
+                    res.ttft_ms
+                        .filter(|&ms| ms > 0.0)
+                        .map(|ms| (prompt_tokens_actual as f64) / (ms / 1000.0))
+                });
+            let decode_tok_per_sec = res.timings.as_ref().and_then(|t| t.predicted_per_second);
+
+            runs.push(MicroBenchSingleRun {
+                prompt_tokens_actual,
+                decode_tokens_actual,
+                ttft_ms: res.ttft_ms,
+                duration_ms: res.duration_ms,
+                prefill_tok_per_sec,
+                decode_tok_per_sec,
+            });
+        }
+
+        let prefill_mean = mean_opt(runs.iter().filter_map(|r| r.prefill_tok_per_sec));
+        let decode_mean = mean_opt(runs.iter().filter_map(|r| r.decode_tok_per_sec));
+        let ttft_mean = mean_opt(runs.iter().filter_map(|r| r.ttft_ms));
+
+        entries.push(MicroBenchEntry {
+            prompt_tokens_target: target_prompt_len,
+            decode_tokens_target: mb.decode_tokens,
+            skipped_reason: if runs.is_empty() { last_err } else { None },
+            prefill_tok_per_sec_mean: prefill_mean,
+            decode_tok_per_sec_mean: decode_mean,
+            ttft_ms_mean: ttft_mean,
+            runs,
+        });
+    }
+
+    MicroBenchmarkReport {
+        warmup_runs: mb.warmup_runs,
+        measured_runs: mb.measured_runs,
+        decode_tokens: mb.decode_tokens,
+        entries,
+    }
+}
+
+fn build_micro_bench_prompt_value(
+    client: &LlamaClient,
+    target_len: u32,
+    timeout: Duration,
+) -> Value {
+    let base_unit = "The quick brown fox jumps over the lazy dog near the quiet river bank while recording daily household notes. ";
+    let est_chars = (target_len as usize) * 5;
+    let repeats = (est_chars / base_unit.len()).max(8);
+    let seed_text = base_unit.repeat(repeats);
+
+    if let Ok(mut tokens) = client.tokenize(&seed_text, true, timeout)
+        && !tokens.is_empty()
+    {
+        let target = target_len as usize;
+        if tokens.len() > target {
+            tokens.truncate(target);
+        } else {
+            let body: Vec<i32> = if tokens.len() > 1 {
+                tokens[1..].to_vec()
+            } else {
+                tokens.clone()
+            };
+            while tokens.len() < target {
+                for &tok in &body {
+                    if tokens.len() >= target {
+                        break;
+                    }
+                    tokens.push(tok);
+                }
+            }
+        }
+        return json!(tokens);
+    }
+
+    Value::String(seed_text)
+}
+
+fn build_calibrated_text_prompt(
+    client: &LlamaClient,
+    target_len: u32,
+    timeout: Duration,
+) -> String {
+    let unit = "Household log entry verified and archived cleanly. ";
+    let mut lo = 1usize;
+    let mut hi = (target_len as usize / 4).max(16);
+    while hi < 4096 {
+        let candidate = unit.repeat(hi);
+        let Ok(toks) = client.tokenize(&candidate, true, timeout) else {
+            return candidate;
+        };
+        if toks.len() >= target_len as usize {
+            break;
+        }
+        lo = hi;
+        hi *= 2;
+    }
+
+    let mut best = unit.repeat(lo);
+    while lo + 1 < hi {
+        let mid = lo + (hi - lo) / 2;
+        let cand = unit.repeat(mid);
+        let Ok(toks) = client.tokenize(&cand, true, timeout) else {
+            return cand;
+        };
+        if toks.len() <= target_len as usize {
+            best = cand;
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    best
+}
+
+#[allow(clippy::too_many_arguments)]
+fn execute_task(
+    client: &LlamaClient,
+    suite: &BenchmarkSuite,
+    task: &BenchmarkTask,
+    config: &AppConfig,
+    sampling: &SamplingOverridesToSend,
+    thinking_enabled: bool,
+    tool_mode: ToolCallingMode,
+    mock_server: &Arc<MockHttpServer>,
+    fixtures_dir: &Path,
+) -> TaskRunResult {
+    let task_started = Instant::now();
+    let workspace = match TaskWorkspace::new(&task.id, task.fixture_id.as_deref(), fixtures_dir) {
+        Ok(ws) => ws,
+        Err(err) => {
+            return TaskRunResult {
+                task_id: task.id.clone(),
+                category_id: task.category_id.clone(),
+                interaction_mode: task.interaction_mode,
+                status: TaskRunStatus::ServerError,
+                error_detail: Some(format!("workspace setup failed: {err}")),
+                first_turn_ttft_ms: None,
+                total_duration_ms: task_started.elapsed().as_secs_f64() * 1000.0,
+                total_prompt_tokens: 0,
+                total_completion_tokens: 0,
+                turn_count: 0,
+                malformed_tool_calls: 0,
+                turns: Vec::new(),
+                tool_calls: Vec::new(),
+                final_response: String::new(),
+                pre_checks: Vec::new(),
+                pre_checks_passed: 0,
+                pre_checks_total: task.pre_checks.len(),
+            };
+        }
+    };
+
+    let mut runtime = ToolRuntime::new(
+        workspace,
+        Arc::clone(mock_server),
+        SandboxConfig::default(),
+        BrowserConfig::default(),
+        Some(task.allowed_tools.clone()),
+    );
+
+    let system_prompt =
+        if !task.allowed_tools.is_empty() && tool_mode == ToolCallingMode::PromptFallback {
+            build_fallback_system_prompt(&suite.prompts, &suite.tools, &task.allowed_tools)
+        } else {
+            suite.prompts.base_system_prompt.clone()
+        };
+
+    let openai_tools = if !task.allowed_tools.is_empty() && tool_mode == ToolCallingMode::Native {
+        build_openai_tools(&suite.tools, &task.allowed_tools)
+    } else {
+        Vec::new()
+    };
+
+    let mut messages: Vec<Value> = vec![json!({
+        "role": "system",
+        "content": system_prompt,
+    })];
+
+    let scripted_prompts: Vec<&str> = std::iter::once(task.user_prompt.as_str())
+        .chain(task.follow_up_prompts.iter().map(String::as_str))
+        .collect();
+
+    let max_total_turns =
+        (config.runtime.max_turns_per_task as usize).saturating_add(task.follow_up_prompts.len());
+    let max_tokens = if thinking_enabled {
+        config.runtime.thinking_max_tokens_per_turn
+    } else {
+        config.runtime.max_tokens_per_turn
+    };
+    let turn_timeout = Duration::from_secs(config.runtime.turn_timeout_secs);
+    let task_deadline = task_started + Duration::from_secs(config.runtime.task_timeout_secs);
+    let loop_cfg = (
+        config.runtime.loop_repeat_window_chars as usize,
+        config.runtime.loop_repeat_threshold as usize,
+    );
+
+    let mut turns = Vec::new();
+    let mut final_response = String::new();
+    let mut status = TaskRunStatus::Completed;
+    let mut error_detail: Option<String> = None;
+    let mut total_malformed = 0_u32;
+
+    'outer: for (scripted_idx, &user_msg) in scripted_prompts.iter().enumerate() {
+        messages.push(json!({
+            "role": "user",
+            "content": user_msg,
+        }));
+        let mut pending_user_label = Some(user_msg.to_string());
+
+        loop {
+            if turns.len() >= max_total_turns {
+                status = TaskRunStatus::MaxTurnsReached;
+                error_detail = Some(format!(
+                    "reached max total turns ({max_total_turns}) before completing scripted turns"
+                ));
+                break 'outer;
+            }
+            if Instant::now() >= task_deadline {
+                status = TaskRunStatus::TimedOut;
+                error_detail = Some("task timeout reached".to_string());
+                break 'outer;
+            }
+
+            let mut req_obj = Map::new();
+            req_obj.insert("stream".to_string(), json!(true));
+            req_obj.insert("max_tokens".to_string(), json!(max_tokens));
+            req_obj.insert("messages".to_string(), Value::Array(messages.clone()));
+            if !openai_tools.is_empty() {
+                req_obj.insert("tools".to_string(), Value::Array(openai_tools.clone()));
+                req_obj.insert("tool_choice".to_string(), json!("auto"));
+            }
+            sampling.apply_to_request(&mut req_obj);
+
+            let res = match client.chat_completion_stream(
+                &Value::Object(req_obj),
+                turn_timeout,
+                Some(task_deadline),
+                Some(loop_cfg),
+            ) {
+                Ok(r) => r,
+                Err(err) => {
+                    status = TaskRunStatus::ServerError;
+                    error_detail = Some(err.to_string());
+                    break 'outer;
+                }
+            };
+
+            let (clean_visible, combined_reasoning) =
+                extract_thinking_and_visible(&res.visible_content, &res.reasoning_content);
+
+            let (parsed_calls, malformed_here, parse_errors) = if task.allowed_tools.is_empty() {
+                (Vec::new(), 0, Vec::new())
+            } else if tool_mode == ToolCallingMode::Native {
+                if !res.tool_calls.is_empty() {
+                    parse_native_tool_calls(&res.tool_calls)
+                } else if clean_visible.contains("<tool_call>") {
+                    // Resilience fallback if a native-mode model emits XML tags instead.
+                    parse_fallback_tool_calls(&clean_visible)
+                } else {
+                    (Vec::new(), 0, Vec::new())
+                }
+            } else {
+                parse_fallback_tool_calls(&clean_visible)
+            };
+
+            total_malformed = total_malformed.saturating_add(malformed_here);
+
+            turns.push(TurnRecord {
+                turn_index: turns.len(),
+                scripted_user_turn: scripted_idx,
+                user_prompt_sent: pending_user_label.take(),
+                ttft_ms: res.ttft_ms,
+                duration_ms: res.duration_ms,
+                prompt_tokens: res.prompt_tokens,
+                completion_tokens: res.completion_tokens,
+                reasoning_content: combined_reasoning,
+                visible_content: clean_visible.clone(),
+                raw_tool_calls: res.tool_calls.clone(),
+                finish_reason: res.finish_reason.clone(),
+                interrupted: res.interrupted.clone(),
+                malformed_tool_calls: malformed_here,
+            });
+
+            if let Some(interrupt) = res.interrupted {
+                final_response = clean_visible;
+                match interrupt {
+                    InterruptReason::TurnTimeout | InterruptReason::TaskTimeout => {
+                        status = TaskRunStatus::TimedOut;
+                        error_detail = Some(format!("{interrupt:?}"));
+                    }
+                    InterruptReason::RepetitionLoop { .. } => {
+                        status = TaskRunStatus::LoopInterrupted;
+                        error_detail = Some("repetition loop detected".to_string());
+                    }
+                }
+                break 'outer;
+            }
+
+            if !parsed_calls.is_empty() || malformed_here > 0 {
+                if tool_mode == ToolCallingMode::Native && !res.tool_calls.is_empty() {
+                    let tc_json: Vec<Value> = res
+                        .tool_calls
+                        .iter()
+                        .map(|tc| {
+                            json!({
+                                "id": tc.id,
+                                "type": "function",
+                                "function": {
+                                    "name": tc.name,
+                                    "arguments": tc.arguments_raw,
+                                }
+                            })
+                        })
+                        .collect();
+                    messages.push(json!({
+                        "role": "assistant",
+                        "content": if clean_visible.is_empty() { Value::Null } else { Value::String(clean_visible.clone()) },
+                        "tool_calls": tc_json,
+                    }));
+
+                    for tc in &parsed_calls {
+                        let out_text = match runtime.execute_tool(&tc.name, tc.arguments.clone()) {
+                            Ok(r) => r.output,
+                            Err(e) => format!("error: {e}"),
+                        };
+                        let call_id = tc.id.clone().unwrap_or_else(|| "call_0".to_string());
+                        messages.push(json!({
+                            "role": "tool",
+                            "tool_call_id": call_id,
+                            "name": tc.name,
+                            "content": out_text,
+                        }));
+                    }
+                    if !parse_errors.is_empty() && parsed_calls.is_empty() {
+                        messages.push(json!({
+                            "role": "user",
+                            "content": format!("Tool call parsing error: {}. Please retry with valid JSON arguments.", parse_errors.join("; ")),
+                        }));
+                    }
+                } else {
+                    messages.push(json!({
+                        "role": "assistant",
+                        "content": clean_visible,
+                    }));
+                    let mut result_blocks = Vec::new();
+                    for tc in &parsed_calls {
+                        let out_text = match runtime.execute_tool(&tc.name, tc.arguments.clone()) {
+                            Ok(r) => r.output,
+                            Err(e) => format!("error: {e}"),
+                        };
+                        result_blocks.push(format!(
+                            "<tool_result name=\"{}\">\n{}\n</tool_result>",
+                            tc.name, out_text
+                        ));
+                    }
+                    for err in &parse_errors {
+                        result_blocks.push(format!(
+                            "<tool_result name=\"error\">\n{err}\n</tool_result>"
+                        ));
+                    }
+                    messages.push(json!({
+                        "role": "user",
+                        "content": result_blocks.join("\n"),
+                    }));
+                }
+                continue;
+            }
+
+            // No tool calls on this turn: assistant finished responding to this user turn.
+            messages.push(json!({
+                "role": "assistant",
+                "content": clean_visible,
+            }));
+            final_response = clean_visible;
+            break;
+        }
+    }
+
+    // Evaluate all objective pre-checks BEFORE ToolRuntime/TaskWorkspace drops!
+    let pre_checks = evaluate_pre_checks(&task.pre_checks, &mut runtime, &final_response);
+    let pre_checks_passed = pre_checks.iter().filter(|p| p.passed).count();
+    let pre_checks_total = pre_checks.len();
+    let tool_calls = runtime.call_history().to_vec();
+
+    let first_turn_ttft_ms = turns.first().and_then(|t| t.ttft_ms);
+    let total_prompt_tokens: u64 = turns.iter().filter_map(|t| t.prompt_tokens).sum();
+    let total_completion_tokens: u64 = turns.iter().filter_map(|t| t.completion_tokens).sum();
+
+    TaskRunResult {
+        task_id: task.id.clone(),
+        category_id: task.category_id.clone(),
+        interaction_mode: task.interaction_mode,
+        status,
+        error_detail,
+        first_turn_ttft_ms,
+        total_duration_ms: task_started.elapsed().as_secs_f64() * 1000.0,
+        total_prompt_tokens,
+        total_completion_tokens,
+        turn_count: turns.len(),
+        malformed_tool_calls: total_malformed,
+        turns,
+        tool_calls,
+        final_response,
+        pre_checks,
+        pre_checks_passed,
+        pre_checks_total,
+    }
+}
+
+fn summarize_stability(tasks: &[TaskRunResult]) -> StabilitySummary {
+    let mut s = StabilitySummary {
+        tasks_attempted: tasks.len(),
+        ..StabilitySummary::default()
+    };
+    for t in tasks {
+        match t.status {
+            TaskRunStatus::Completed => s.tasks_completed += 1,
+            TaskRunStatus::TimedOut => s.timeout_count += 1,
+            TaskRunStatus::LoopInterrupted => s.loop_interruption_count += 1,
+            TaskRunStatus::MaxTurnsReached => s.max_turns_reached_count += 1,
+            TaskRunStatus::ServerError => s.server_error_count += 1,
+        }
+        s.malformed_tool_call_count = s
+            .malformed_tool_call_count
+            .saturating_add(t.malformed_tool_calls);
+    }
+    s
+}
+
+fn mean_opt<I: Iterator<Item = f64>>(iter: I) -> Option<f64> {
+    let mut sum = 0.0_f64;
+    let mut count = 0usize;
+    for v in iter {
+        if v.is_finite() {
+            sum += v;
+            count += 1;
+        }
+    }
+    if count == 0 {
+        None
+    } else {
+        Some(sum / count as f64)
+    }
+}
+
+fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), RunnerError> {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent).map_err(|source| RunnerError::Io {
+            path: path.to_path_buf(),
+            source,
+        })?;
+    }
+    let tmp_path = path.with_extension("json.tmp");
+    let json_text = serde_json::to_string_pretty(value)?;
+    fs::write(&tmp_path, json_text).map_err(|source| RunnerError::Io {
+        path: tmp_path.clone(),
+        source,
+    })?;
+    fs::rename(&tmp_path, path).map_err(|source| RunnerError::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    Ok(())
+}
+
+/// Loads `ModelInventory` from `path` (re-exporting convenience helper for CLI).
+pub fn load_inventory_for_run(
+    path: &Path,
+) -> Result<ModelInventory, crate::discovery::DiscoveryError> {
+    read_inventory_ason(path)
+}
+
+fn now_unix_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Helper for integration tests to construct a dummy `ModelLoadReport` cleanly.
+pub fn synthetic_load_report(ctx_loaded: u32, kv_k: &str, kv_v: &str) -> ModelLoadReport {
+    ModelLoadReport {
+        succeeded: true,
+        load_time_ms: Some(120.0),
+        ctx_loaded: Some(ctx_loaded),
+        offload_mode: Some(OffloadMode::FullGpu),
+        gpu_layers_loaded: Some(999),
+        kv_cache_type_k: kv_k.to_string(),
+        kv_cache_type_v: kv_v.to_string(),
+        flash_attn: true,
+        attempts: Vec::new(),
+        error: None,
+    }
+}

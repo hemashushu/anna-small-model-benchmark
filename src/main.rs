@@ -6,9 +6,12 @@ use std::sync::Arc;
 use clap::{Parser, Subcommand};
 use local_small_model_benchmark::browser::BrowserConfig;
 use local_small_model_benchmark::config::AppConfig;
-use local_small_model_benchmark::discovery::{discover_models, write_inventory_ason};
+use local_small_model_benchmark::discovery::{
+    discover_models, read_inventory_ason, write_inventory_ason,
+};
 use local_small_model_benchmark::mock_http::MockHttpServer;
 use local_small_model_benchmark::precheck::evaluate_pre_checks;
+use local_small_model_benchmark::runner::{RunOptions, run_benchmark};
 use local_small_model_benchmark::sandbox::{SandboxConfig, TaskWorkspace};
 use local_small_model_benchmark::suite::{BenchmarkSuite, PreCheckSpec};
 use local_small_model_benchmark::tools::ToolRuntime;
@@ -64,6 +67,51 @@ enum Commands {
         /// Root directory containing read-only fixture templates.
         #[arg(long, default_value = "fixtures")]
         fixtures_dir: PathBuf,
+    },
+    /// Execute Phase 4 `llama.cpp` benchmark runs, micro-benchmarks, long-context probes, and tasks.
+    Run {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional inventory path overriding `paths.inventory_file` from config.
+        #[arg(long)]
+        inventory: Option<PathBuf>,
+        /// Optional suite path overriding `paths.suite_file` from config.
+        #[arg(long)]
+        suite: Option<PathBuf>,
+        /// Root directory containing read-only fixture templates.
+        #[arg(long, default_value = "fixtures")]
+        fixtures_dir: PathBuf,
+        /// Optional results directory overriding `paths.results_dir` from config.
+        #[arg(long)]
+        results_dir: Option<PathBuf>,
+        /// Filter models by ID/stem substring (repeatable).
+        #[arg(long = "model")]
+        models: Vec<String>,
+        /// Filter tasks by ID substring (repeatable).
+        #[arg(long = "task")]
+        tasks: Vec<String>,
+        /// Filter tasks by exact category ID (repeatable).
+        #[arg(long = "category")]
+        categories: Vec<String>,
+        /// Filter context probes by ID substring (repeatable).
+        #[arg(long = "probe")]
+        probes: Vec<String>,
+        /// Skip the standardized speed micro-benchmark.
+        #[arg(long)]
+        skip_micro_bench: bool,
+        /// Skip the 8K/16K/32K long-context recall probes.
+        #[arg(long)]
+        skip_context_probes: bool,
+        /// Skip capability benchmark tasks.
+        #[arg(long)]
+        skip_tasks: bool,
+        /// Skip models that already have a completed report in `results_dir`.
+        #[arg(long)]
+        resume: bool,
+        /// Print matched models and load fallback plan without launching `llama-server`.
+        #[arg(long)]
+        dry_run: bool,
     },
 }
 
@@ -259,6 +307,52 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             validate_fixtures_and_endpoints(&loaded, &fixtures_dir)
         }
         Commands::SandboxSmoke { fixtures_dir } => run_sandbox_smoke(&fixtures_dir),
+        Commands::Run {
+            config,
+            inventory,
+            suite,
+            fixtures_dir,
+            results_dir,
+            models,
+            tasks,
+            categories,
+            probes,
+            skip_micro_bench,
+            skip_context_probes,
+            skip_tasks,
+            resume,
+            dry_run,
+        } => {
+            let cfg = AppConfig::load_from_file(&config)?;
+            let inv_path = inventory.unwrap_or_else(|| PathBuf::from(&cfg.paths.inventory_file));
+            let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
+            let out_dir = results_dir.unwrap_or_else(|| PathBuf::from(&cfg.paths.results_dir));
+
+            let loaded_inv = read_inventory_ason(&inv_path)?;
+            let loaded_suite = BenchmarkSuite::load_from_file(&suite_path, Some(&cfg))?;
+            let opts = RunOptions {
+                model_filters: models,
+                task_filters: tasks,
+                category_filters: categories,
+                probe_filters: probes,
+                skip_micro_bench,
+                skip_context_probes,
+                skip_tasks,
+                resume,
+                dry_run,
+                fixtures_dir,
+                results_dir: out_dir.clone(),
+            };
+            let manifest = run_benchmark(&cfg, &loaded_inv, &loaded_suite, &opts)?;
+            if !dry_run {
+                println!(
+                    "\nRun finished: {} model(s) recorded in {}",
+                    manifest.models.len(),
+                    out_dir.join("run_manifest.json").display()
+                );
+            }
+            Ok(())
+        }
     }
 }
 

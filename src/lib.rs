@@ -7,14 +7,25 @@
 //! Phase 3 implements the unified `bwrap`-sandboxed workspace, 10-tool runtime,
 //! deterministic local mock HTTP server, controlled cross-platform CLI suite,
 //! Playwright browser automation, and automated 16-variant objective pre-checks.
+//! Phase 4 implements the sequential `llama.cpp` (`llama-server`) runner,
+//! OOM fallback ladder, VRAM/RAM telemetry, standardized micro-benchmarks,
+//! long-context recall probe runner, native/fallback tool calling, loop guards,
+//! and structured raw output persistence.
 
 pub mod browser;
 pub mod cli_suite;
 pub mod config;
+pub mod context_probe;
 pub mod discovery;
 pub mod gguf;
+pub mod llama_client;
+pub mod llama_server;
+pub mod loop_guard;
 pub mod mock_http;
 pub mod precheck;
+pub mod runner;
 pub mod sandbox;
 pub mod suite;
+pub mod telemetry;
+pub mod tool_protocol;
 pub mod tools;

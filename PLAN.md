@@ -36,14 +36,16 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
 
 ## Phase 4: `llama.cpp` Benchmark Runner & Telemetry (Rust)
 
-- [ ] Implement the sequential `llama.cpp` (`llama-server`) lifecycle controller for `x86_64` Linux (calibrated for AMD RX 6800 16 GB VRAM + 16 GB RAM):
+- [x] Implement the sequential `llama.cpp` (`llama-server`) lifecycle controller for `x86_64` Linux (calibrated for AMD RX 6800 16 GB VRAM + 16 GB RAM):
   - Apply consistent loading defaults (full GPU offload, KV-cache quantization, up to 256K context cap) with documented OOM fallback and exact logging of effective load settings (`ctx_loaded`, `offload_mode`, `kv_cache_type`, `load_time_ms`).
   - Log and skip models that fail to load.
-- [ ] Record model runtime telemetry: on-disk size, load time, idle & peak VRAM/RAM usage, declared context length, effective sampling parameters, thinking-mode status, and native vs. fallback tool-calling support.
-- [ ] Implement the standardized speed micro-benchmark (warm-up + fixed prompt lengths such as 512 and 4K tokens + fixed decode length) measuring prefill tok/s, TTFT, and decode tok/s.
-- [ ] Implement the long-context effective recall runner for **8K**, **16K**, and **32K** context lengths.
-- [ ] Implement the multi-turn agentic & scripted-conversation task runner supporting native OpenAI-compatible tool calling with automatic fallback to prompt-based tool calling, sequential `follow_up_prompts` turns for `ScriptedMultiTurn` tasks, per-task timeouts, and infinite-loop/repetition guards.
-- [ ] Persist raw model responses, thinking traces, tool calls, per-task TTFT, inference duration, interruption flags, and automated objective pre-check results to structured output files.
+- [x] Record model runtime telemetry: on-disk size, load time, idle & peak VRAM/RAM usage, declared context length, effective sampling parameters, thinking-mode status, and native vs. fallback tool-calling support.
+- [x] Implement the standardized speed micro-benchmark (warm-up + fixed prompt lengths such as 512 and 4K tokens + fixed decode length) measuring prefill tok/s, TTFT, and decode tok/s.
+- [x] Implement the long-context effective recall runner for **8K**, **16K**, and **32K** context lengths.
+- [x] Implement the multi-turn agentic & scripted-conversation task runner supporting native OpenAI-compatible tool calling with automatic fallback to prompt-based tool calling, sequential `follow_up_prompts` turns for `ScriptedMultiTurn` tasks, per-task timeouts, and infinite-loop/repetition guards.
+- [x] Persist raw model responses, thinking traces, tool calls, per-task TTFT, inference duration, interruption flags, and automated objective pre-check results to structured output files.
+
+> Handoff record: [docs/handoffs/phase-4-to-5.md](docs/handoffs/phase-4-to-5.md)
 
 ## Phase 5: Grading & Weighted Score Aggregator (Rust)
 
