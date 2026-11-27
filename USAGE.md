@@ -2,7 +2,7 @@
 
 This guide covers how to build, configure, and run the **`lsmb`** (`local-small-model-benchmark`) CLI tool.
 
-> **Current Implementation Scope**: Phase 1 is implemented (`validate-config` and `discover`). Later phases will add benchmark suite execution, grading/scoring aggregation, and leaderboard generation commands.
+> **Current Implementation Scope**: Phases 1 and 2 are implemented (`validate-config`, `discover`, and `validate-suite`). Later phases will add the sandboxed tool environment, benchmark execution, grading/scoring aggregation, and leaderboard generation commands.
 
 ## Prerequisites
 
@@ -63,6 +63,18 @@ lsmb discover --config config.ason
 Options:
 - `--config <PATH>`: Path to the ASON configuration file (defaults to `config.ason`).
 - `--output <PATH>`: Override the output path (defaults to `paths.inventory_file`, i.e., `data/models_inventory.ason`).
+
+### 3. Validate Benchmark Suite
+
+Validates the ASON benchmark suite (`suite/benchmark_suite.ason`) against structural, path-safety, rubric, and configuration alignment invariants (8 categories, >=10 tasks per category, canonical tool catalog, mock-only URLs, and 8K/16K/32K long-context probes) and prints a coverage summary:
+
+```bash
+lsmb validate-suite --config config.ason
+```
+
+Options:
+- `--config <PATH>`: Path to the ASON configuration file (defaults to `config.ason`).
+- `--suite <PATH>`: Override the suite path (defaults to `paths.suite_file`, i.e., `suite/benchmark_suite.ason`).
 
 ## Output Files
 

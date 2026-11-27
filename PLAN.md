@@ -16,10 +16,12 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
 
 ## Phase 2: Benchmark Suite, Rubrics & Long-Context Probes
 
-- [ ] Finalize the 8 benchmark categories and author the complete question bank in a separate dedicated file with **at least 10 tasks per category** (80+ tasks total), covering knowledge, comprehension/ambiguous intent (including Chinese), reasoning, cross-platform CLI (emulated PowerShell/Zsh/Bash + unseen CLIs), office/file tasks, safety/instruction following, and basic coding/web creation.
-- [ ] Define the unified base system prompt applied consistently to all models (plus the structured prompt-based tool-calling addendum used strictly for fallback models without native tool calling).
-- [ ] Author explicit 0–5 grading rubrics for every task and define automated objective pre-checks (expected file artifacts, command outputs, script results, DOM states) wherever applicable.
-- [ ] Author the dedicated long-context effective recall probes at **8K**, **16K**, and **32K** tokens.
+- [x] Finalize the 8 benchmark categories and author the complete question bank in a separate dedicated file with **at least 10 tasks per category** (80+ tasks total), covering knowledge, comprehension/ambiguous intent (including Chinese), reasoning, cross-platform CLI (emulated PowerShell/Zsh/Bash + unseen CLIs), office/file tasks, safety/instruction following, and basic coding/web creation.
+- [x] Define the unified base system prompt applied consistently to all models (plus the structured prompt-based tool-calling addendum used strictly for fallback models without native tool calling).
+- [x] Author explicit 0–5 grading rubrics for every task and define automated objective pre-checks (expected file artifacts, command outputs, script results, DOM states) wherever applicable.
+- [x] Author the dedicated long-context effective recall probes at **8K**, **16K**, and **32K** tokens.
+
+> Handoff record: [docs/handoffs/phase-2-to-3.md](docs/handoffs/phase-2-to-3.md) | Suite file: [suite/benchmark_suite.ason](suite/benchmark_suite.ason)
 
 ## Phase 3: Unified Sandboxed Tool Environment (`x86_64` Linux)
 
