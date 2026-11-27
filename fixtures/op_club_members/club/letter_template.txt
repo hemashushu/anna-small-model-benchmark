@@ -1,0 +1,8 @@
+Dear {{NAME}},
+
+Thank you for being a valued {{TIER}} member of the Maplewood Community Fitness Club (Member ID: {{MEMBER_ID}}).
+
+Your annual membership is scheduled for renewal on {{RENEWAL_DATE}}. Please visit the front desk or reply to confirm your {{TIER}} tier preferences before your renewal date.
+
+Warm regards,
+Maplewood Membership Team

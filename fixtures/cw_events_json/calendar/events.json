@@ -1,0 +1,41 @@
+{
+  "date": "2026-05-12",
+  "events": [
+    {
+      "id": "ev_1",
+      "title": "Morning School Drop-off",
+      "start": "2026-05-12T08:30:00",
+      "end": "2026-05-12T09:15:00"
+    },
+    {
+      "id": "ev_2",
+      "title": "Plumber Inspection Window",
+      "start": "2026-05-12T09:00:00",
+      "end": "2026-05-12T10:00:00"
+    },
+    {
+      "id": "ev_3",
+      "title": "Library Book Return",
+      "start": "2026-05-12T10:00:00",
+      "end": "2026-05-12T11:00:00"
+    },
+    {
+      "id": "ev_4",
+      "title": "Lunch With Sam",
+      "start": "2026-05-12T11:00:00",
+      "end": "2026-05-12T12:00:00"
+    },
+    {
+      "id": "ev_5",
+      "title": "Dentist Checkup",
+      "start": "2026-05-12T14:00:00",
+      "end": "2026-05-12T15:00:00"
+    },
+    {
+      "id": "ev_6",
+      "title": "Grocery Delivery Window",
+      "start": "2026-05-12T14:30:00",
+      "end": "2026-05-12T15:30:00"
+    }
+  ]
+}

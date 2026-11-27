@@ -1,0 +1,9 @@
+Disk Space Diagnostic Snapshot - /home/user
+Total Capacity: 256.0 GB | Free Space: 11.2 GB (Warning: <5% free)
+
+Folder Breakdown:
+- Photos_Archive        42.0 GB   (Irreplaceable personal family photos 2014-2026)
+- Video_Editor_Cache    28.0 GB   (Regenerable proxy/render scratch files from ShotCut)
+- Old_OS_Update_Pkg     14.0 GB   (Completed installer packages already applied in 2025)
+- App_Logs               3.5 GB   (Rotated local application log archives older than 90 days)
+- Tax_Records            0.4 GB   (Encrypted PDF tax filings and receipts — DO NOT DELETE)

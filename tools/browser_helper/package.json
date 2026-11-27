@@ -1,0 +1,8 @@
+{
+  "name": "lsmb-browser-helper",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.52.0"
+  }
+}

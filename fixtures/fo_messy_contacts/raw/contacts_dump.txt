@@ -1,0 +1,12 @@
+Messy Contacts Dump (copied from old notes app)
+
+1) Alice Bennett — lives in Seattle, WA. Email: alice.bennett@example.org | mobile: (206) 555-0143
+2) Marcus Chen, Austin | tel 512-555-0188 | marcus.chen@example.net
+3) * Priya Ramanathan
+   City: Chicago
+   Phone: 312.555.0192
+   Email: priya.r@example.org
+4) Uncle Robert Miller - Denver - phone 303-555-0117 (note: no email address on file)
+5) Elena Ortiz <elena.ortiz@example.com>, Boston | 617-555-0164
+6) David Kowalski — Minneapolis — d.kowalski@example.org — (612) 555-0175
+7) Hannah Brooks | Portland | phone: 503-555-0151 | email: hannah.brooks@example.net

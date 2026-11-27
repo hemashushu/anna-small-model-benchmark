@@ -1,0 +1,40 @@
+{
+  "format": "notebox-v1",
+  "notes": [
+    {
+      "id": "nb-01",
+      "title": "W-2 and 1099-INT Forms Received",
+      "tags": ["tax", "finance"],
+      "updated_at": "2026-02-10",
+      "body": "Both W-2 and bank 1099-INT statements downloaded and saved to encrypted archive."
+    },
+    {
+      "id": "nb-02",
+      "title": "Property Tax Receipt #PT-441",
+      "tags": ["tax", "home"],
+      "updated_at": "2026-03-04",
+      "body": "Paid first installment of annual county property tax ($1,840.00)."
+    },
+    {
+      "id": "nb-03",
+      "title": "Weekly Grocery Staples",
+      "tags": ["groceries", "home"],
+      "updated_at": "2026-03-19",
+      "body": "Oats, olive oil, chickpeas, spinach, lemons."
+    },
+    {
+      "id": "nb-04",
+      "title": "Charitable Donation Receipt",
+      "tags": ["tax", "charity"],
+      "updated_at": "2026-03-27",
+      "body": "Neighborhood Food Pantry $150 receipt saved for itemized deduction records."
+    },
+    {
+      "id": "nb-05",
+      "title": "Dentist Checkup Reminder",
+      "tags": ["health"],
+      "updated_at": "2026-04-01",
+      "body": "Appointment confirmed for Saturday at 10:00 AM."
+    }
+  ]
+}

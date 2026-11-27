@@ -1,0 +1,7 @@
+[Desktop_Entry]
+Name=Quick Notes
+Comment=Lightweight markdown notebook
+Exec="/opt/quicknotes/quick notes --tray
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor

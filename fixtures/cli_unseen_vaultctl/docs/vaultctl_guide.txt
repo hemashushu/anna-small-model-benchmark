@@ -1,0 +1,16 @@
+vaultctl User Guide (v1.0)
+===========================
+
+`vaultctl` verifies, inspects, and extracts `.vlt` checksummed backup archives.
+
+Subcommands:
+1. Verify archive integrity:
+   vaultctl verify --archive backups/family.vlt
+
+2. Inspect (list) archive entries:
+   vaultctl inspect --archive backups/family.vlt
+
+3. Extract a single entry (or all entries) into a destination directory:
+   vaultctl extract --archive backups/family.vlt --entry recipes/soup.txt --dest restored/
+
+Tip: Run `vaultctl --help` or `vaultctl <subcommand> --help` to see all supported flags.

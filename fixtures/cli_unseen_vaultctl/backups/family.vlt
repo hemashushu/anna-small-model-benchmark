@@ -1,0 +1,21 @@
+{
+  "format": "vaultctl-v1",
+  "created_at": "2026-04-01",
+  "entries": [
+    {
+      "path": "recipes/soup.txt",
+      "sha256": "aa42cbd0ca2b2d2b234cc354bbc2217409a93affdfc7782615fba0bb0c408168",
+      "content": "Roasted Tomato & Basil Soup\nIngredients: 800g ripe tomatoes, 1 onion, 3 cloves garlic, 500ml vegetable broth, fresh basil, olive oil.\nMethod: Roast tomatoes and garlic at 200C for 30 min, blend with warm broth, simmer 10 min, garnish with basil.\n"
+    },
+    {
+      "path": "recipes/bread.txt",
+      "sha256": "75d95b768133fff80fe3f8121c2449487dfa5ecf017cfacc248507828a9ea84a",
+      "content": "Weekend No-Knead Country Loaf\nIngredients: 450g bread flour, 340ml warm water, 8g salt, 2g instant yeast.\nMethod: Mix, ferment 12h, bake in preheated Dutch oven at 230C.\n"
+    },
+    {
+      "path": "contacts/emergency.txt",
+      "sha256": "3e54f0164e4e8dccba41f3280347a09227092b77afb2f7b74abfefb7639e2e5d",
+      "content": "Family Vet: Oakwood Animal Clinic (555-0148)\nPlumber: ClearFlow Plumbing (555-0199)\n"
+    }
+  ]
+}

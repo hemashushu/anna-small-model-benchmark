@@ -1,0 +1,6 @@
+Home Energy Profile
+====================
+Property Type: Owner-occupied single-family residence
+South-facing Unshaded Roof Area: 42 sq m
+Planned System Capacity: 6.5 kW DC
+Grid Export Agreement: Standard residential net metering

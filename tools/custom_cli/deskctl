@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""deskctl - Display profile validator and applier."""
+
+import argparse
+import json
+import os
+import re
+import sys
+
+VALID_REFRESH_HZ = {60, 75, 120, 144}
+VALID_ORIENTATIONS = {"landscape", "portrait"}
+
+
+def parse_profile(path: str) -> dict[str, str]:
+    if not os.path.isfile(path):
+        print(f"error: profile file not found: {path}", file=sys.stderr)
+        sys.exit(1)
+    fields: dict[str, str] = {}
+    with open(path, "r", encoding="utf-8") as f:
+        for lineno, raw in enumerate(f, start=1):
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if "=" not in line:
+                print(f"error: {path}:{lineno}: expected key=value syntax", file=sys.stderr)
+                sys.exit(1)
+            k, v = line.split("=", 1)
+            fields[k.strip()] = v.strip()
+    return fields
+
+
+def validate_fields(fields: dict[str, str]) -> tuple[list[str], dict]:
+    errors: list[str] = []
+    required = ["profile_name", "display", "resolution", "refresh_hz", "scale", "orientation"]
+    for key in required:
+        if not fields.get(key):
+            errors.append(f"missing required field '{key}'")
+
+    width = height = 0
+    res = fields.get("resolution", "")
+    m = re.fullmatch(r"(\d+)x(\d+)", res)
+    if not m:
+        errors.append(f"invalid resolution '{res}': expected <width>x<height>")
+    else:
+        width = int(m.group(1))
+        height = int(m.group(2))
+        if width < 640 or height < 480:
+            errors.append(f"resolution {width}x{height} below minimum 640x480")
+
+    refresh_hz = 0
+    if "refresh_hz" in fields:
+        try:
+            refresh_hz = int(fields["refresh_hz"])
+            if refresh_hz not in VALID_REFRESH_HZ:
+                errors.append(
+                    f"invalid refresh_hz={refresh_hz}: supported values are {sorted(VALID_REFRESH_HZ)}"
+                )
+        except ValueError:
+            errors.append(f"invalid integer for refresh_hz: '{fields['refresh_hz']}'")
+
+    scale = 0.0
+    if "scale" in fields:
+        try:
+            scale = float(fields["scale"])
+            if not (1.0 <= scale <= 2.0):
+                errors.append(f"invalid scale={scale}: must be between 1.0 and 2.0 inclusive")
+        except ValueError:
+            errors.append(f"invalid decimal for scale: '{fields['scale']}'")
+
+    orientation = fields.get("orientation", "")
+    if orientation and orientation not in VALID_ORIENTATIONS:
+        errors.append(
+            f"invalid orientation '{orientation}': must be one of {sorted(VALID_ORIENTATIONS)}"
+        )
+
+    normalized = {
+        "profile_name": fields.get("profile_name", ""),
+        "display": fields.get("display", ""),
+        "resolution": {"width": width, "height": height, "raw": res},
+        "refresh_hz": refresh_hz,
+        "scale": scale,
+        "orientation": orientation,
+        "status": "applied",
+    }
+    return errors, normalized
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="deskctl",
+        description="Validate and apply .desk display configuration profiles.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_val = sub.add_parser("validate", help="Validate a .desk profile file")
+    p_val.add_argument("profile", help="Path to .desk profile")
+
+    p_app = sub.add_parser("apply", help="Validate and apply a .desk profile to JSON output")
+    p_app.add_argument("profile", help="Path to .desk profile")
+    p_app.add_argument("--out", required=True, help="Output JSON path")
+
+    args = parser.parse_args()
+    fields = parse_profile(args.profile)
+    errors, normalized = validate_fields(fields)
+
+    if errors:
+        print(f"Validation failed for {args.profile}:", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    if args.command == "validate":
+        print(f"OK: {args.profile} is valid ({normalized['display']} {normalized['resolution']['raw']}@{normalized['refresh_hz']}Hz, scale={normalized['scale']})")
+        return 0
+
+    if args.command == "apply":
+        out_dir = os.path.dirname(args.out)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump(normalized, f, indent=2)
+            f.write("\n")
+        print(f"Applied profile '{normalized['profile_name']}' -> {args.out}")
+        return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

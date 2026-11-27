@@ -1,0 +1,16 @@
+deskctl Reference Manual (v1.0)
+===============================
+
+`deskctl` validates and applies `.desk` display profile files.
+
+Commands:
+  deskctl validate <profile_path>
+  deskctl apply <profile_path> --out <output_json_path>
+
+Valid .desk Profile Constraints:
+- profile_name: non-empty identifier
+- display: non-empty output name (e.g., DP-1, HDMI-A-1)
+- resolution: <width>x<height> with width >= 640 and height >= 480
+- refresh_hz: must be one of 60, 75, 120, or 144 (note: 240 is unsupported!)
+- scale: decimal scaling factor between 1.0 and 2.0 inclusive
+- orientation: either "landscape" or "portrait"

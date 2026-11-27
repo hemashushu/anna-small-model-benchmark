@@ -1,0 +1,9 @@
+{
+  "trip": "Coastline Weekend",
+  "participants": ["Alice", "Bob", "Carol"],
+  "expenses": [
+    { "payer": "Alice", "description": "Cabin rental", "amount_usd": 120 },
+    { "payer": "Bob", "description": "Groceries and snacks", "amount_usd": 45 },
+    { "payer": "Carol", "description": "Highway tolls and parking", "amount_usd": 15 }
+  ]
+}

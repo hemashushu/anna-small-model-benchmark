@@ -1,0 +1,59 @@
+{
+  "exported_at": "2026-04-10",
+  "bookmarks": [
+    {
+      "title": "Simple Weeknight Lentil Soup",
+      "url": "https://recipes.example.org/lentil-soup",
+      "folder": "Recipes",
+      "archived": false
+    },
+    {
+      "title": "Sourdough Starter Feeding Ratio",
+      "url": "https://recipes.example.org/sourdough-ratio",
+      "folder": "Recipes",
+      "archived": false
+    },
+    {
+      "title": "Old Holiday Punch 2022",
+      "url": "https://recipes.example.org/holiday-punch-2022",
+      "folder": "Recipes",
+      "archived": true
+    },
+    {
+      "title": "How to Bleed Hot Water Radiators",
+      "url": "https://homerepair.example.org/bleed-radiators",
+      "folder": "Home Repair",
+      "archived": false
+    },
+    {
+      "title": "Caulking Bathtub Seam Step-by-Step",
+      "url": "https://homerepair.example.org/caulk-tub",
+      "folder": "Home Repair",
+      "archived": false
+    },
+    {
+      "title": "Kitchen Cabinet Hinge Adjustment",
+      "url": "https://homerepair.example.org/hinge-adjust",
+      "folder": "Home Repair",
+      "archived": false
+    },
+    {
+      "title": "Kyoto Rail Pass Guide",
+      "url": "https://travel.example.org/kyoto-rail",
+      "folder": "Travel",
+      "archived": false
+    },
+    {
+      "title": "Carry-On Packing Checklist",
+      "url": "https://travel.example.org/carry-on-list",
+      "folder": "Travel",
+      "archived": false
+    },
+    {
+      "title": "Expired 2023 Winter Ferry Timetable",
+      "url": "https://travel.example.org/ferry-2023",
+      "folder": "Travel",
+      "archived": true
+    }
+  ]
+}

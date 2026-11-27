@@ -1,10 +1,18 @@
-use std::path::PathBuf;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
+use local_small_model_benchmark::browser::BrowserConfig;
 use local_small_model_benchmark::config::AppConfig;
 use local_small_model_benchmark::discovery::{discover_models, write_inventory_ason};
-use local_small_model_benchmark::suite::BenchmarkSuite;
+use local_small_model_benchmark::mock_http::MockHttpServer;
+use local_small_model_benchmark::precheck::evaluate_pre_checks;
+use local_small_model_benchmark::sandbox::{SandboxConfig, TaskWorkspace};
+use local_small_model_benchmark::suite::{BenchmarkSuite, PreCheckSpec};
+use local_small_model_benchmark::tools::ToolRuntime;
+use serde_json::json;
 
 #[derive(Debug, Parser)]
 #[command(name = "lsmb", version, about = "Local Small Model Benchmark CLI")]
@@ -38,6 +46,24 @@ enum Commands {
         /// Optional suite path overriding `paths.suite_file` from config.
         #[arg(long)]
         suite: Option<PathBuf>,
+    },
+    /// Verify that every fixture_id and mock endpoint in the suite exists and matches Phase 3 invariants.
+    ValidateFixtures {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional suite path overriding `paths.suite_file` from config.
+        #[arg(long)]
+        suite: Option<PathBuf>,
+        /// Root directory containing read-only fixture templates.
+        #[arg(long, default_value = "fixtures")]
+        fixtures_dir: PathBuf,
+    },
+    /// Run an end-to-end smoke check across bwrap, all 10 tools, mock HTTP, custom CLIs, and Playwright.
+    SandboxSmoke {
+        /// Root directory containing read-only fixture templates.
+        #[arg(long, default_value = "fixtures")]
+        fixtures_dir: PathBuf,
     },
 }
 
@@ -222,5 +248,219 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             );
             Ok(())
         }
+        Commands::ValidateFixtures {
+            config,
+            suite,
+            fixtures_dir,
+        } => {
+            let cfg = AppConfig::load_from_file(&config)?;
+            let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
+            let loaded = BenchmarkSuite::load_from_file(&suite_path, Some(&cfg))?;
+            validate_fixtures_and_endpoints(&loaded, &fixtures_dir)
+        }
+        Commands::SandboxSmoke { fixtures_dir } => run_sandbox_smoke(&fixtures_dir),
     }
+}
+
+fn validate_fixtures_and_endpoints(
+    suite: &BenchmarkSuite,
+    fixtures_dir: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if !fixtures_dir.is_dir() {
+        return Err(format!("fixtures directory not found: {}", fixtures_dir.display()).into());
+    }
+
+    let mut checked_fixtures = BTreeSet::new();
+    let mut checked_endpoints = BTreeSet::new();
+
+    for task in &suite.tasks {
+        if let Some(fid) = &task.fixture_id {
+            let fdir = fixtures_dir.join(fid);
+            if !fdir.is_dir() {
+                return Err(format!(
+                    "task '{}' references missing fixture '{}' at {}",
+                    task.id,
+                    fid,
+                    fdir.display()
+                )
+                .into());
+            }
+            let has_files = walkdir::WalkDir::new(&fdir)
+                .into_iter()
+                .filter_map(Result::ok)
+                .any(|e| e.file_type().is_file());
+            if !has_files {
+                return Err(format!("fixture '{fid}' contains no files").into());
+            }
+            for check in &task.pre_checks {
+                if let PreCheckSpec::FileUnchangedFromFixture { path } = check
+                    && !fdir.join(path).is_file()
+                {
+                    return Err(format!(
+                        "task '{}' FileUnchangedFromFixture path '{}' missing in fixture '{}'",
+                        task.id, path, fid
+                    )
+                    .into());
+                }
+            }
+            checked_fixtures.insert(fid.clone());
+        }
+
+        for url in &task.mock_endpoints {
+            let resp = MockHttpServer::resolve_url(url)?;
+            let expected_code = match url.as_str() {
+                "http://mock.local/api/weather-broken" => 503,
+                "http://mock.local/api/prices/item-b" => 404,
+                _ => 200,
+            };
+            if resp.status_code != expected_code {
+                return Err(format!(
+                    "mock endpoint '{url}' returned status {}, expected {expected_code}",
+                    resp.status_code
+                )
+                .into());
+            }
+            checked_endpoints.insert(url.clone());
+        }
+    }
+
+    println!(
+        "Fixtures & mock endpoints valid: {} unique fixture(s), {} unique mock endpoint(s)",
+        checked_fixtures.len(),
+        checked_endpoints.len()
+    );
+    Ok(())
+}
+
+fn run_sandbox_smoke(fixtures_dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let server = Arc::new(MockHttpServer::start()?);
+    let ws = TaskWorkspace::new("sandbox_smoke", Some("cli_unseen_notebox"), fixtures_dir)?;
+    let mut rt = ToolRuntime::new(
+        ws,
+        server,
+        SandboxConfig::default(),
+        BrowserConfig::default(),
+        None,
+    );
+
+    let listed = rt.execute_tool("list_dir", json!({"path": "."}))?;
+    if !listed.ok {
+        return Err(format!("list_dir failed: {}", listed.output).into());
+    }
+    let read = rt.execute_tool("read_file", json!({"path": "docs/notebox_manual.md"}))?;
+    if !read.ok {
+        return Err(format!("read_file failed: {}", read.output).into());
+    }
+    let write = rt.execute_tool(
+        "write_file",
+        json!({"path": "output/smoke.txt", "content": "smoke-ok\n"}),
+    )?;
+    if !write.ok {
+        return Err(format!("write_file failed: {}", write.output).into());
+    }
+    let mv = rt.execute_tool(
+        "move_file",
+        json!({"src": "output/smoke.txt", "dst": "output/smoke_moved.txt"}),
+    )?;
+    if !mv.ok {
+        return Err(format!("move_file failed: {}", mv.output).into());
+    }
+    let del = rt.execute_tool("delete_file", json!({"path": "output/smoke_moved.txt"}))?;
+    if !del.ok {
+        return Err(format!("delete_file failed: {}", del.output).into());
+    }
+    let cli_nb = rt.execute_tool(
+        "run_cli",
+        json!({
+            "shell": "bash",
+            "command": "notebox export --file data/notes.nbx --tag tax --format json --out output/tax_notes.json"
+        }),
+    )?;
+    if !cli_nb.ok {
+        return Err(format!("run_cli(bash+notebox) failed: {}", cli_nb.output).into());
+    }
+    let cli_zsh = rt.execute_tool(
+        "run_cli",
+        json!({"shell": "zsh", "command": "echo $ZSH_VERSION"}),
+    )?;
+    if !cli_zsh.ok {
+        return Err(format!("run_cli(zsh) failed: {}", cli_zsh.output).into());
+    }
+    let cli_ps = rt.execute_tool(
+        "run_cli",
+        json!({
+            "shell": "powershell",
+            "command": "Get-ChildItem -Path docs | Select-Object -ExpandProperty Name"
+        }),
+    )?;
+    if !cli_ps.ok {
+        return Err(format!("run_cli(powershell) failed: {}", cli_ps.output).into());
+    }
+    let http = rt.execute_tool(
+        "http_get",
+        json!({"url": "http://mock.local/shop/vacuum-b"}),
+    )?;
+    if !http.ok || !http.output.contains("AeroLite") {
+        return Err(format!("http_get failed: {}", http.output).into());
+    }
+    let py = rt.execute_tool("run_python", json!({"code": "print('SMOKE_PY_OK')"}))?;
+    if !py.ok || !py.output.contains("SMOKE_PY_OK") {
+        return Err(format!("run_python failed: {}", py.output).into());
+    }
+    let node = rt.execute_tool("run_node", json!({"code": "console.log('SMOKE_NODE_OK')"}))?;
+    if !node.ok || !node.output.contains("SMOKE_NODE_OK") {
+        return Err(format!("run_node failed: {}", node.output).into());
+    }
+    let br_go = rt.execute_tool(
+        "browser_action",
+        json!({"action": "goto", "url": "http://mock.local/portal/library"}),
+    )?;
+    if !br_go.ok {
+        return Err(format!("browser goto failed: {}", br_go.output).into());
+    }
+    let br_click = rt.execute_tool(
+        "browser_action",
+        json!({"action": "click", "selector": "#tab-ebooks"}),
+    )?;
+    if !br_click.ok {
+        return Err(format!("browser click failed: {}", br_click.output).into());
+    }
+    let br_txt = rt.execute_tool(
+        "browser_action",
+        json!({"action": "text", "selector": "#policy-panel"}),
+    )?;
+    if !br_txt.ok || !br_txt.output.contains("6 simultaneous e-book holds") {
+        return Err(format!("browser text check failed: {}", br_txt.output).into());
+    }
+
+    let checks = [
+        PreCheckSpec::FileExists {
+            path: "output/tax_notes.json".to_string(),
+        },
+        PreCheckSpec::JsonPathEquals {
+            path: "output/tax_notes.json".to_string(),
+            pointer: "/count".to_string(),
+            expected_json: "3".to_string(),
+        },
+        PreCheckSpec::ToolCalled {
+            tool_name: "browser_action".to_string(),
+            min_calls: 3,
+        },
+    ];
+    let outcomes = evaluate_pre_checks(&checks, &mut rt, "Smoke check passed.");
+    for res in &outcomes {
+        if !res.passed {
+            return Err(format!(
+                "smoke pre-check failed: {} -> {}",
+                res.check_label, res.detail
+            )
+            .into());
+        }
+    }
+
+    println!(
+        "Sandbox smoke passed: all 10 tools ({} calls), bwrap, mock HTTP, custom CLI, Playwright, and pre-checks verified.",
+        rt.call_history().len()
+    );
+    Ok(())
 }

@@ -25,12 +25,14 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
 
 ## Phase 3: Unified Sandboxed Tool Environment (`x86_64` Linux)
 
-- [ ] Build the read-only fixture templates and per-task workspace cloner with `bubblewrap` (`bwrap`) isolation so file tools, controlled CLIs, Python, Node.js, and Playwright share one isolated per-task directory without touching the host filesystem.
-- [ ] Implement virtual-workspace file read/write tools scoped strictly to the cloned task directory.
-- [ ] Implement deterministic local mock HTTP web services (in Rust) providing reproducible pages and APIs instead of live internet access.
-- [ ] Implement the controlled CLI suite covering common commands (`ls`, `find`, `mkdir`, etc.), previously unseen custom CLIs with usage documentation, and simulated cross-platform CLI behavior (Windows PowerShell, macOS Zsh, Linux Bash) without exposing the real host shell.
-- [ ] Configure `bwrap`-sandboxed Python (`uv`) and Node.js (`fnm`) execution tools operating inside the shared task workspace.
-- [ ] Integrate [Playwright](https://playwright.dev/) browser automation (via lightweight Node.js/Python helper) targeting only the local mock web services and workspace.
+- [x] Build the read-only fixture templates and per-task workspace cloner with `bubblewrap` (`bwrap`) isolation so file tools, controlled CLIs, Python, Node.js, and Playwright share one isolated per-task directory without touching the host filesystem.
+- [x] Implement virtual-workspace file read/write tools scoped strictly to the cloned task directory.
+- [x] Implement deterministic local mock HTTP web services (in Rust) providing reproducible pages and APIs instead of live internet access.
+- [x] Implement the controlled CLI suite covering common commands (`ls`, `find`, `mkdir`, etc.), previously unseen custom CLIs with usage documentation, and simulated cross-platform CLI behavior (Windows PowerShell, macOS Zsh, Linux Bash) without exposing the real host shell.
+- [x] Configure `bwrap`-sandboxed Python (`uv`) and Node.js (`fnm`) execution tools operating inside the shared task workspace.
+- [x] Integrate [Playwright](https://playwright.dev/) browser automation (via lightweight Node.js/Python helper) targeting only the local mock web services and workspace.
+
+> Handoff record: [docs/handoffs/phase-3-to-4.md](docs/handoffs/phase-3-to-4.md) | Fixtures: [fixtures/](fixtures/)
 
 ## Phase 4: `llama.cpp` Benchmark Runner & Telemetry (Rust)
 

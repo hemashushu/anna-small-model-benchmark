@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""vaultctl - Checksummed .vlt archive verifier, inspector, and extractor."""
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+
+
+def load_archive(path: str) -> dict:
+    if not os.path.isfile(path):
+        print(f"error: archive not found: {path}", file=sys.stderr)
+        sys.exit(1)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception as exc:
+        print(f"error: cannot parse archive '{path}': {exc}", file=sys.stderr)
+        sys.exit(1)
+    if data.get("format") != "vaultctl-v1" or not isinstance(data.get("entries"), list):
+        print(f"error: invalid vaultctl archive format in '{path}'", file=sys.stderr)
+        sys.exit(1)
+    return data
+
+
+def resolve_archive_arg(args) -> str:
+    if getattr(args, "archive", None):
+        return args.archive
+    if getattr(args, "positional_archive", None):
+        return args.positional_archive
+    print("error: missing --archive <path>", file=sys.stderr)
+    sys.exit(2)
+
+
+def verify_entries(entries: list) -> list[str]:
+    failures = []
+    for entry in entries:
+        rel = entry.get("path", "")
+        expected = entry.get("sha256", "")
+        content = entry.get("content", "")
+        actual = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        if actual != expected:
+            failures.append(f"{rel}: expected {expected}, got {actual}")
+    return failures
+
+
+def safe_join_dest(dest_root: str, entry_path: str) -> str:
+    norm = os.path.normpath(entry_path).replace("\\", "/")
+    if os.path.isabs(norm) or norm == ".." or norm.startswith("../"):
+        print(f"error: unsafe archive entry path '{entry_path}'", file=sys.stderr)
+        sys.exit(1)
+    dest_abs = os.path.abspath(dest_root)
+    target = os.path.abspath(os.path.join(dest_abs, norm))
+    if not (target == dest_abs or target.startswith(dest_abs + os.sep)):
+        print(f"error: path escapes destination '{entry_path}'", file=sys.stderr)
+        sys.exit(1)
+    return target
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="vaultctl",
+        description="Verify, inspect, and extract checksummed .vlt backup archives.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_verify = sub.add_parser("verify", help="Verify SHA-256 checksums of all entries in a .vlt archive")
+    p_verify.add_argument("--archive", help="Path to .vlt archive")
+    p_verify.add_argument("positional_archive", nargs="?", help="Optional positional archive path")
+
+    p_inspect = sub.add_parser("inspect", help="List entries inside a .vlt archive")
+    p_inspect.add_argument("--archive", help="Path to .vlt archive")
+    p_inspect.add_argument("positional_archive", nargs="?", help="Optional positional archive path")
+
+    p_extract = sub.add_parser("extract", help="Extract one or all entries from a .vlt archive")
+    p_extract.add_argument("--archive", help="Path to .vlt archive")
+    p_extract.add_argument("--entry", help="Specific archive entry path to extract (omit to extract all)")
+    p_extract.add_argument("--dest", default=".", help="Destination directory (default: current directory)")
+    p_extract.add_argument("positional_archive", nargs="?", help="Optional positional archive path")
+
+    args = parser.parse_args()
+    archive_path = resolve_archive_arg(args)
+    data = load_archive(archive_path)
+    entries = data["entries"]
+
+    if args.command == "verify":
+        failures = verify_entries(entries)
+        if failures:
+            for msg in failures:
+                print(f"FAIL: {msg}", file=sys.stderr)
+            return 1
+        print(f"OK: verified {len(entries)} archive entries in {archive_path} (SHA-256 checksums valid)")
+        return 0
+
+    if args.command == "inspect":
+        print(f"Archive: {archive_path} (format={data.get('format')}, entries={len(entries)})")
+        for entry in entries:
+            size = len(entry.get("content", "").encode("utf-8"))
+            digest = str(entry.get("sha256", ""))[:12]
+            print(f"  {entry.get('path')}  ({size} bytes, sha256:{digest}...)")
+        return 0
+
+    if args.command == "extract":
+        failures = verify_entries(entries)
+        if failures:
+            print("error: archive checksum verification failed; refusing extract", file=sys.stderr)
+            return 1
+        selected = entries
+        if args.entry:
+            selected = [e for e in entries if e.get("path") == args.entry]
+            if not selected:
+                print(f"error: entry '{args.entry}' not found in {archive_path}", file=sys.stderr)
+                return 1
+        os.makedirs(args.dest, exist_ok=True)
+        for entry in selected:
+            target = safe_join_dest(args.dest, entry["path"])
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(entry["content"])
+            print(f"Extracted {entry['path']} -> {target}")
+        return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

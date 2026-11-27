@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Bitwarden Password Manager",
+    "id": "nngceckbapebfimnlniiiahkandclblb",
+    "enabled": true,
+    "ram_mb": 42,
+    "permissions": ["storage", "activeTab"],
+    "notes": "Verified official password manager"
+  },
+  {
+    "name": "MegaCoupon Deal Finder Pro",
+    "id": "xxzzcouponinject9911",
+    "enabled": true,
+    "ram_mb": 310,
+    "permissions": ["<all_urls>", "webRequest", "cookies"],
+    "notes": "Injects shopping popups and affiliate scripts on all visited sites"
+  },
+  {
+    "name": "TabOrganizer Alpha",
+    "id": "taborgalpha1122",
+    "enabled": true,
+    "ram_mb": 145,
+    "permissions": ["tabs", "storage"],
+    "notes": "Redundant tab manager #1 (rarely used)"
+  },
+  {
+    "name": "OneClick Tab Saver Plus",
+    "id": "tabsaverplus3344",
+    "enabled": true,
+    "ram_mb": 160,
+    "permissions": ["tabs", "storage"],
+    "notes": "Redundant tab manager #2 duplicating TabOrganizer"
+  },
+  {
+    "name": "DarkNight Page Styler",
+    "id": "darknight5566",
+    "enabled": true,
+    "ram_mb": 215,
+    "permissions": ["<all_urls>"],
+    "notes": "Re-parses every DOM tree on page load"
+  }
+]

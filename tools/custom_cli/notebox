@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""notebox - Local note store inspection and export CLI."""
+
+import argparse
+import json
+import os
+import sys
+
+
+def load_store(path: str) -> dict:
+    if not os.path.isfile(path):
+        print(f"error: notebox file not found: {path}", file=sys.stderr)
+        sys.exit(1)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception as exc:
+        print(f"error: failed to read notebox file '{path}': {exc}", file=sys.stderr)
+        sys.exit(1)
+    if not isinstance(data, dict) or not isinstance(data.get("notes"), list):
+        print(f"error: invalid notebox format in '{path}'", file=sys.stderr)
+        sys.exit(1)
+    return data
+
+
+def resolve_file_arg(args) -> str:
+    if getattr(args, "file", None):
+        return args.file
+    if getattr(args, "positional_file", None):
+        return args.positional_file
+    default_path = "data/notes.nbx"
+    if os.path.isfile(default_path):
+        return default_path
+    print("error: missing --file <path> (and default data/notes.nbx not found)", file=sys.stderr)
+    sys.exit(2)
+
+
+def filter_notes(notes: list, tag: str | None) -> list:
+    if not tag:
+        return notes
+    needle = tag.strip().lower()
+    return [
+        n for n in notes
+        if any(str(t).strip().lower() == needle for t in n.get("tags", []))
+    ]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="notebox",
+        description="Inspect, search, and export .nbx local note collections.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_list = sub.add_parser("list", help="List all notes in a .nbx file")
+    p_list.add_argument("--file", help="Path to .nbx note store (default: data/notes.nbx)")
+    p_list.add_argument("positional_file", nargs="?", help="Optional positional path to .nbx file")
+
+    p_search = sub.add_parser("search", help="Search notes by tag")
+    p_search.add_argument("--file", help="Path to .nbx note store (default: data/notes.nbx)")
+    p_search.add_argument("--tag", required=True, help="Tag name to match (case-insensitive)")
+    p_search.add_argument("positional_file", nargs="?", help="Optional positional path to .nbx file")
+
+    p_export = sub.add_parser("export", help="Export notes to JSON")
+    p_export.add_argument("--file", help="Path to .nbx note store (default: data/notes.nbx)")
+    p_export.add_argument("--tag", help="Optional tag filter")
+    p_export.add_argument("--format", default="json", choices=["json"], help="Output format (json)")
+    p_export.add_argument("--out", required=True, help="Output file path")
+    p_export.add_argument("positional_file", nargs="?", help="Optional positional path to .nbx file")
+
+    args = parser.parse_args()
+    store_path = resolve_file_arg(args)
+    data = load_store(store_path)
+    notes = data["notes"]
+
+    if args.command == "list":
+        for n in notes:
+            tags = ",".join(str(t) for t in n.get("tags", []))
+            print(f"{n.get('id', '?')} | {n.get('updated_at', '')} | [{tags}] | {n.get('title', '')}")
+        return 0
+
+    if args.command == "search":
+        matched = filter_notes(notes, args.tag)
+        if not matched:
+            print(f"No notes found with tag '{args.tag}'.")
+            return 0
+        for n in matched:
+            tags = ",".join(str(t) for t in n.get("tags", []))
+            print(f"{n.get('id', '?')} | {n.get('title', '')} | tags=[{tags}]")
+            print(f"  {n.get('body', '')}")
+        return 0
+
+    if args.command == "export":
+        matched = filter_notes(notes, args.tag)
+        out_dir = os.path.dirname(args.out)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+        payload = {
+            "source": store_path,
+            "tag_filter": args.tag,
+            "count": len(matched),
+            "notes": matched,
+        }
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        print(f"Exported {len(matched)} note(s) to {args.out}")
+        return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

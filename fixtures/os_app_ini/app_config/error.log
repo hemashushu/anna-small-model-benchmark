@@ -1,0 +1,4 @@
+2026-04-11 09:14:02 [ERROR] INI parse error on line 6: missing closing ']' in section header "[audio"
+2026-04-11 09:14:02 [ERROR] Invalid boolean for audio.replaygain: got "yes_please", expected true/false
+2026-04-11 09:14:02 [ERROR] Value out of range for audio.volume: got 150, allowed range is 0..100
+2026-04-11 09:14:02 [FATAL] Startup aborted due to 3 configuration errors in musicplayer.ini

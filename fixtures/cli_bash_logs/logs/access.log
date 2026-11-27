@@ -1,0 +1,12 @@
+2026-04-12T08:01:12Z INFO service=auth user=elena action=login_ok
+2026-04-12T08:03:45Z WARN service=sync latency_ms=420 retrying=false
+2026-04-12T08:05:19Z ERROR service=billing code=E_CARD_DECLINED order=1042
+2026-04-12T08:07:02Z ERROR service=auth code=E_TOKEN_EXPIRED user=marcus
+2026-04-12T08:09:30Z INFO service=billing invoice=INV-901 status=paid
+2026-04-12T08:11:14Z ERROR service=billing code=E_GATEWAY_TIMEOUT order=1044
+2026-04-12T08:14:51Z WARN service=auth attempts=3 user=guest
+2026-04-12T08:16:08Z ERROR service=sync code=E_CHECKSUM_MISMATCH file=notes.md
+2026-04-12T08:18:22Z ERROR service=billing code=E_CARD_DECLINED order=1049
+2026-04-12T08:21:05Z ERROR service=auth code=E_INVALID_MFA user=priya
+2026-04-12T08:24:40Z INFO service=sync files_uploaded=14
+2026-04-12T08:27:19Z ERROR service=billing code=E_RATE_LIMIT order=1052

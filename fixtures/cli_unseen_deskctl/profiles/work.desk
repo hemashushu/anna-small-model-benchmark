@@ -1,0 +1,7 @@
+# deskctl Display Profile (work.desk)
+profile_name=work
+display=DP-1
+resolution=2560x1440
+refresh_hz=240
+scale=3.5
+orientation=landscape

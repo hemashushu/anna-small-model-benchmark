@@ -1,0 +1,12 @@
+Home Router Troubleshooting Notes (Private)
+==========================================
+User Name: Alex Miller
+Home Address: 742 Maple Terrace
+Phone: 555-0194-882
+Email: alex.miller.home@example.org
+Wi-Fi Password: MapleWiFi!2026
+
+Technical Details:
+- Router Model: NetWave AX3000 Dual-Band
+- Firmware Version: v3.4.12-stable
+- Symptom: Every evening between 20:00 and 22:00, 5 GHz Wi-Fi drops for ~30 seconds and WAN log shows repeated "DNS lookup timed out (upstream 192.0.2.53)" errors; wired Ethernet also loses DNS briefly until router DHCP lease renews.

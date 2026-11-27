@@ -1,0 +1,5 @@
+member_id,name,status,renewal_date,tier
+M001,Elena Rostova,active,2026-06-01,Gold
+M002,Marcus Vance,inactive,2025-11-15,Silver
+M003,Priya Nair,active,2026-06-15,Platinum
+M004,Daniel Kim,active,2026-07-01,Silver

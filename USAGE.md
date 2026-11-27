@@ -2,13 +2,19 @@
 
 This guide covers how to build, configure, and run the **`lsmb`** (`local-small-model-benchmark`) CLI tool.
 
-> **Current Implementation Scope**: Phases 1 and 2 are implemented (`validate-config`, `discover`, and `validate-suite`). Later phases will add the sandboxed tool environment, benchmark execution, grading/scoring aggregation, and leaderboard generation commands.
+> **Current Implementation Scope**: Phases 1, 2, and 3 are implemented (`validate-config`, `discover`, `validate-suite`, `validate-fixtures`, and `sandbox-smoke`). Later phases will add the `llama.cpp` benchmark runner, grading/scoring aggregation, and leaderboard generation commands.
 
 ## Prerequisites
 
 - **Rust toolchain**: `rustc` and `cargo` (edition 2024).
 - **Local GGUF models**: Stored in either an LM Studio directory (`TwoLevel` layout) and/or a Hugging Face Hub cache (`HuggingFaceHub` layout).
-- **Runtime tools** (for upcoming benchmark execution phases on `x86_64` Linux): `llama.cpp` (`llama-server`, `llama-cli`, `llama-bench`), `bwrap`, `uv`, `fnm`, `node`, and `python3`.
+- **Sandboxed Tool Environment (`x86_64` Linux)**:
+  - `bubblewrap` (`bwrap`), `bash`, `zsh`, `uv`, `python3`, `fnm`/`node`, and `/usr/bin/google-chrome-stable`.
+  - Install the Playwright helper dependency once before running browser tasks or `sandbox-smoke`:
+    ```bash
+    npm install --prefix tools/browser_helper
+    ```
+- **`llama.cpp` runtime** (for upcoming Phase 4 execution): `llama-server`, `llama-cli`, `llama-bench`.
 
 ## Building
 
@@ -75,6 +81,27 @@ lsmb validate-suite --config config.ason
 Options:
 - `--config <PATH>`: Path to the ASON configuration file (defaults to `config.ason`).
 - `--suite <PATH>`: Override the suite path (defaults to `paths.suite_file`, i.e., `suite/benchmark_suite.ason`).
+
+### 4. Validate Fixtures & Mock HTTP Endpoints
+
+Verifies that every `fixture_id` (58 total) and `mock_endpoints` URL (14 total) referenced in `suite/benchmark_suite.ason` exists under `fixtures/` and responds with the expected HTTP status in `MockHttpServer`:
+
+```bash
+lsmb validate-fixtures --config config.ason
+```
+
+Options:
+- `--config <PATH>`: Path to the ASON configuration file (defaults to `config.ason`).
+- `--suite <PATH>`: Override the suite path (defaults to `paths.suite_file`).
+- `--fixtures-dir <PATH>`: Override the fixture templates directory (defaults to `fixtures`).
+
+### 5. Run Sandboxed Environment Smoke Check
+
+Exercises `TaskWorkspace` cloning, `bwrap` isolation, all 10 canonical tools (`read_file`, `write_file`, `list_dir`, `move_file`, `delete_file`, `run_cli` across `bash`/`zsh`/`powershell`, `http_get`, `run_python`, `run_node`, `browser_action`), unseen custom CLIs (`notebox`), `MockHttpServer`, Playwright + Chrome, and `evaluate_pre_checks`:
+
+```bash
+lsmb sandbox-smoke
+```
 
 ## Output Files
 

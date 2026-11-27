@@ -1,0 +1,6 @@
+HOME=/home/alex
+LANG=en_US.UTF-8
+HTTPS_PROXY=http://127.0.0.1:8899
+HTTP_PROXY=http://127.0.0.1:8899
+NO_PROXY=localhost,127.0.0.1
+PATH=/usr/local/bin:/usr/bin:/bin

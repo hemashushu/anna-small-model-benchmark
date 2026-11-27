@@ -1,0 +1,4 @@
+FAMILY PHOTO ARCHIVE MANIFEST v1
+Owner: Alex Miller
+Backup checksum: 9941-AB-02
+Total albums: 4

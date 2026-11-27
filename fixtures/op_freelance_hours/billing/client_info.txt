@@ -1,0 +1,9 @@
+Invoice Number: INV-2026-04
+Invoice Date: 2026-04-30
+Due Date: 2026-05-15
+From: Jordan Ellis Consulting (billing@ellis-consult.example)
+Bill To: Harbor Bakery & Cafe
+Contact: Samira Patel, Owner
+Address: 214 Pier Street, Portland, OR 97205
+Applicable Sales/Service Tax Rate: 8%
+Payment Terms: Net 15 via ACH or Check

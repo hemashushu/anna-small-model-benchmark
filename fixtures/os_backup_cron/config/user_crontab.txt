@@ -1,0 +1,9 @@
+# Personal user crontab
+# Check mail spool every hour
+0 * * * * /usr/local/bin/check_local_mail.sh
+
+# Intended to run weekly on Sundays at 02:30 AM:
+30 2 * * * /usr/local/bin/weekly_backup.sh
+
+# Monthly log trim on the 1st at 04:00 AM
+0 4 1 * * /usr/local/bin/trim_logs.sh

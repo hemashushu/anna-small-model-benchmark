@@ -1,0 +1,3 @@
+User Symptom Report:
+1. Trying to open https://portal.example-bank.test in browser immediately gives "Unable to connect" (no local server is running on this machine).
+2. Running curl or CLI updaters in terminal to ANY external HTTPS website also fails with "Failed to connect to 127.0.0.1 port 8899: Connection refused" (old local proxy debugging app was uninstalled last month).

@@ -1,0 +1,5 @@
+# /etc/hosts snapshot
+127.0.0.1   localhost
+::1         localhost
+# Added during web test months ago and never removed:
+127.0.0.1   portal.example-bank.test

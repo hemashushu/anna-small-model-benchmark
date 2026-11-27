@@ -1,0 +1,5 @@
+Q1 Expense Audit Notes (Prepared by Finance Reviewer)
+====================================================
+1. INV-104 (CloudVault, 2026-02-14, $19.99) was accidentally imported twice in q1_expenses.csv. Keep exactly one row for INV-104 and delete the duplicate row.
+2. INV-107 (PaperMill, 2026-03-22) was mis-keyed without a decimal point as 4500.00. Verified paper receipt shows the actual charge was $45.00. Correct amount_usd on INV-107 to 45.00.
+3. All other rows in q1_expenses.csv are verified accurate.

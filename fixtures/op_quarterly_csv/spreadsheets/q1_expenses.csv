@@ -1,0 +1,9 @@
+invoice_id,date,vendor,category,amount_usd
+INV-101,2026-01-08,OfficeSupply Co,Supplies,62.50
+INV-102,2026-01-19,Metro Fiber,Internet,75.00
+INV-103,2026-02-03,PrintHub,Printing,38.25
+INV-104,2026-02-14,CloudVault,Software,19.99
+INV-104,2026-02-14,CloudVault,Software,19.99
+INV-105,2026-02-27,Metro Fiber,Internet,75.00
+INV-106,2026-03-11,City Courier,Shipping,24.50
+INV-107,2026-03-22,PaperMill,Supplies,4500.00

@@ -1,0 +1,3 @@
+# Non-TXT Markdown Archive Notes (Must Be Excluded by .txt Filter)
+
+This Markdown file intentionally exceeds 500 bytes so that any PowerShell query filtering reports/ without checking for `.txt` extension will mistakenly include it. It contains routine notes on spring cleaning, garage shelving measurements, outdoor furniture weatherproofing, and summer camp registration dates for the family calendar. Extra padding sentences follow: the cedar storage bench needs one coat of exterior oil, bicycle chains should be degreased before the May greenway ride, and the patio umbrella canvas was stored dry inside the utility closet over winter.

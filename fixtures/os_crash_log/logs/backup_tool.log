@@ -1,0 +1,8 @@
+2026-04-10 02:30:01 INFO  Starting scheduled nightly backup job #8841
+2026-04-10 02:30:02 INFO  Loaded configuration from /etc/backuptool/config.toml
+2026-04-10 02:30:03 WARN  Optional anonymous cloud telemetry is disabled by user preference; skipping upload (non-fatal)
+2026-04-10 02:30:11 INFO  Scanning source directories: /home/user/Documents, /home/user/Photos
+2026-04-10 02:30:18 ERROR Failed to mount cloud mirror /mnt/cloud_sync: expired OAuth refresh token (HTTP 401 unauthorized; re-authenticate account)
+2026-04-10 02:30:22 INFO  Attempting local staging archive write to /mnt/backup_drive/staging.tar.zst
+2026-04-10 02:31:04 ERROR Write failed on /mnt/backup_drive/staging.tar.zst: ENOSPC (No space left on device; 0 bytes available)
+2026-04-10 02:31:04 ERROR Backup job #8841 aborted with 2 fatal errors

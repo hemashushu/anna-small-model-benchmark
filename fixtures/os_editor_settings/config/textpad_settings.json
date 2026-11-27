@@ -1,0 +1,22 @@
+{
+  "theme": "solarized-light",
+  "font_family": "JetBrains Mono",
+  "font_size": 12,
+  "tab_size": 4,
+  "auto_save": false,
+  "word_wrap": true,
+  "telemetry": {
+    "enabled": true,
+    "endpoint": "https://metrics.textpad.example/v1"
+  },
+  "plugins": [
+    "markdown-preview",
+    "spellcheck",
+    "git-gutter"
+  ],
+  "keybindings": {
+    "save": "Ctrl+S",
+    "find": "Ctrl+F",
+    "quick_open": "Ctrl+P"
+  }
+}
