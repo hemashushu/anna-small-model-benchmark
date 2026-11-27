@@ -1,6 +1,6 @@
 //! GGUF model discovery across repository layouts and two-tier deduplication.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
@@ -11,7 +11,9 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 use walkdir::WalkDir;
 
-use crate::config::{AppConfig, ModelSourceConfig, RepoLayout, expand_tilde};
+use crate::config::{
+    AppConfig, ConfigError, ExcludedModelsConfig, ModelSourceConfig, RepoLayout, expand_tilde,
+};
 use crate::gguf::{GgufMetadata, parse_gguf_metadata};
 
 /// Errors occurring during model inventory generation or persistence.
@@ -50,6 +52,10 @@ pub enum DiscoveryError {
         #[source]
         source: std::io::Error,
     },
+
+    /// Failed to load excluded models configuration.
+    #[error(transparent)]
+    ExcludedConfig(#[from] ConfigError),
 }
 
 /// Complete inventory produced by scanning all configured model sources.
@@ -195,9 +201,20 @@ struct RawShard {
     metadata: GgufMetadata,
 }
 
-/// Scans all configured model sources, groups split shards, filters auxiliary files,
-/// and performs two-tier deduplication.
+/// Scans all configured model sources, groups split shards, filters auxiliary and excluded
+/// models (loading `config.paths.excluded_models_file` if present), and deduplicates candidates.
 pub fn discover_models(config: &AppConfig) -> Result<ModelInventory, DiscoveryError> {
+    let excluded_cfg =
+        ExcludedModelsConfig::load_optional(Path::new(&config.paths.excluded_models_file))?;
+    discover_models_with_exclusions(config, &excluded_cfg.id_set())
+}
+
+/// Scans all configured model sources, silently dropping any candidate whose ID appears in
+/// `excluded_ids` before deduplication and overlap detection.
+pub fn discover_models_with_exclusions(
+    config: &AppConfig,
+    excluded_ids: &HashSet<String>,
+) -> Result<ModelInventory, DiscoveryError> {
     let mut sources_scanned = Vec::new();
     let mut all_shards = Vec::new();
     let mut excluded_auxiliary_files = Vec::new();
@@ -219,7 +236,10 @@ pub fn discover_models(config: &AppConfig) -> Result<ModelInventory, DiscoveryEr
         sources_scanned.push(summary);
     }
 
-    let grouped = group_shards_into_models(all_shards, &mmproj_by_repo);
+    let mut grouped = group_shards_into_models(all_shards, &mmproj_by_repo);
+    if !excluded_ids.is_empty() {
+        grouped.retain(|cand| !excluded_ids.contains(&cand.model.id));
+    }
     let (deduped_models, exact_duplicates) = deduplicate_exact(grouped)?;
     let same_quant_overlaps = detect_same_quant_overlaps(&deduped_models);
 
@@ -946,6 +966,7 @@ mod tests {
             },
             paths: OutputPathsConfig {
                 inventory_file: "data/models_inventory.ason".to_string(),
+                excluded_models_file: "excluded_models.ason".to_string(),
                 suite_file: "suite/benchmark_suite.ason".to_string(),
                 results_dir: "data/runs".to_string(),
                 scores_file: "data/scores.json".to_string(),
@@ -1038,7 +1059,11 @@ mod tests {
         let corrupt = lm_root.join("org/Broken-7B-GGUF/corrupt.gguf");
         fs::write(&corrupt, b"BAD").unwrap();
 
-        let cfg = test_config(&lm_root, &hf_root);
+        let mut cfg = test_config(&lm_root, &hf_root);
+        cfg.paths.excluded_models_file = base
+            .join("missing_excluded.ason")
+            .to_string_lossy()
+            .into_owned();
         let inv = discover_models(&cfg).unwrap();
 
         assert_eq!(inv.models.len(), 4);
@@ -1047,6 +1072,19 @@ mod tests {
         assert_eq!(inv.same_quant_overlaps[0].candidate_ids.len(), 2);
         assert_eq!(inv.excluded_auxiliary_files.len(), 2);
         assert_eq!(inv.unreadable_files.len(), 1);
+
+        // Verify excluded model IDs disappear completely from models & overlaps.
+        let mut excluded_set = HashSet::new();
+        excluded_set.insert("lmstudio-community/Qwen3.5-9B-Q4_K_M".to_string());
+        let filtered_inv = discover_models_with_exclusions(&cfg, &excluded_set).unwrap();
+        assert_eq!(filtered_inv.models.len(), 3);
+        assert!(
+            filtered_inv
+                .models
+                .iter()
+                .all(|m| m.id != "lmstudio-community/Qwen3.5-9B-Q4_K_M")
+        );
+        assert!(filtered_inv.same_quant_overlaps.is_empty());
 
         let split_model = inv
             .models

@@ -69,6 +69,7 @@
 
     paths: {
         inventory_file: "data/models_inventory.ason"
+        excluded_models_file: "excluded_models.ason"
         suite_file: "suite/benchmark_suite.ason"
         results_dir: "data/runs"
         scores_file: "data/scores.json"

@@ -1,0 +1,184 @@
+# `lsmb` CLI Reference
+
+Reference documentation for the **`lsmb`** (`local-small-model-benchmark`) command-line interface, configuration schema, and generated output files.
+
+> For step-by-step environment setup, reproducible benchmark execution, and troubleshooting, see [BENCHMARK.md](BENCHMARK.md).
+
+## Current Implementation Scope
+
+- **Implemented (Phases 1–4)**: `validate-config`, `discover`, `validate-suite`, `validate-fixtures`, `sandbox-smoke`, and `run`.
+- **Upcoming (Phases 5–6)**: Grading/weighted score aggregation and interactive static leaderboard export.
+
+## Invocation & Global Options
+
+Run `lsmb` either via Cargo or directly from the compiled binary (`target/debug/lsmb` or `target/release/lsmb`):
+
+```bash
+lsmb [GLOBAL_OPTIONS] <COMMAND> [COMMAND_OPTIONS]
+cargo run --release --bin lsmb -- <COMMAND> [COMMAND_OPTIONS]
+```
+
+Global options:
+- `-h`, `--help`: Print help information (works globally and on every subcommand).
+- `-V`, `--version`: Print the `lsmb` binary version.
+
+## Subcommands
+
+### 1. `validate-config`
+
+Loads and validates the ASON configuration file syntax and semantic invariants (non-empty `model_sources`, unique source names and category IDs, positive weights, strictly descending `context_fallback_steps`, positive timeouts/limits), then prints a summary.
+
+```bash
+lsmb validate-config [--config <PATH>]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+
+---
+
+### 2. `discover`
+
+Scans all configured local GGUF repositories (`TwoLevel` and `HuggingFaceHub` layouts), parses GGUF v2/v3 headers and tensor tables, excludes auxiliary files (`mmproj-*`, `mtp-*`, metadata-marked projectors) and any model IDs listed in `excluded_models.ason` (silently, before deduplication/overlap reporting), groups multi-part split shards, deduplicates identical symlink targets and SHA-256-identical files, flags cross-publisher same-quant overlaps, prints a summary table, and writes the inventory ASON file.
+
+```bash
+lsmb discover [--config <PATH>] [--output <PATH>] [--excluded-models <PATH>]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--output <PATH>` | `paths.inventory_file` (`data/models_inventory.ason`) | Override output path for the generated inventory ASON. |
+| `--excluded-models <PATH>` | `paths.excluded_models_file` (`excluded_models.ason`) | Override path to the excluded model IDs ASON file. |
+
+---
+
+### 3. `validate-suite`
+
+Loads and validates the benchmark suite ASON against configuration invariants (9 categories matching `scoring.category_weights`, at least 10 tasks per category, canonical 10-tool catalog, workspace-relative paths, `http://mock.local/...`-only URLs, complete 0–5 rubrics, and `8192`/`16384`/`32768` context probes) and prints coverage statistics.
+
+```bash
+lsmb validate-suite [--config <PATH>] [--suite <PATH>]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--suite <PATH>` | `paths.suite_file` (`suite/benchmark_suite.ason`) | Override path to the benchmark suite ASON file. |
+
+---
+
+### 4. `validate-fixtures`
+
+Verifies that every `fixture_id` (62 templates) and `mock_endpoints` URL (14 endpoints) referenced in the benchmark suite exists under `fixtures/` and returns the expected HTTP status in `MockHttpServer` (including `503` for `/api/weather-broken` and `404` for `/api/prices/item-b`).
+
+```bash
+lsmb validate-fixtures [--config <PATH>] [--suite <PATH>] [--fixtures-dir <PATH>]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--suite <PATH>` | `paths.suite_file` (`suite/benchmark_suite.ason`) | Override path to the benchmark suite ASON file. |
+| `--fixtures-dir <PATH>` | `fixtures` | Root directory containing read-only fixture templates. |
+
+---
+
+### 5. `sandbox-smoke`
+
+Runs an end-to-end verification across `TaskWorkspace` cloning, `bubblewrap` (`bwrap`) isolation, all 10 canonical tools (`read_file`, `write_file`, `list_dir`, `move_file`, `delete_file`, `run_cli` across `bash`/`zsh`/`powershell`, `http_get`, `run_python`, `run_node`, `browser_action`), unseen custom CLIs (`notebox`), `MockHttpServer`, Playwright + Google Chrome, and `evaluate_pre_checks`.
+
+```bash
+lsmb sandbox-smoke [--fixtures-dir <PATH>]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--fixtures-dir <PATH>` | `fixtures` | Root directory containing read-only fixture templates. |
+
+---
+
+### 6. `run`
+
+Sequentially benchmarks ready models from the discovered inventory via `llama-server`:
+1. Launches `llama-server` using the OOM fallback ladder (`ctx_loaded` step-down, optional `PartialGpu`/`CpuOnly`) and automatic free-port fallback if the configured port is busy.
+2. Samples Linux VRAM, system RAM, and `llama-server` RSS (`pre_load`, `idle_loaded`, `peak`).
+3. Probes native OpenAI `tool_calls` support and switches automatically to the prompt-based `<tool_call>` protocol when unsupported.
+4. Executes the standardized speed micro-benchmark (`512` and `4096` prompt tokens).
+5. Calibrates and evaluates the 8K / 16K / 32K long-context effective recall probes.
+6. Runs capability tasks (including `ScriptedMultiTurn` follow-ups) inside isolated per-task sandboxes with timeouts and repetition-loop guards, then runs objective pre-checks and persists JSON reports atomically.
+
+```bash
+lsmb run [OPTIONS]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--inventory <PATH>` | `paths.inventory_file` | Override discovered model inventory ASON path. |
+| `--excluded-models <PATH>` | `paths.excluded_models_file` (`excluded_models.ason`) | Override path to the excluded model IDs ASON file (silently omitted from runs and reports). |
+| `--suite <PATH>` | `paths.suite_file` | Override benchmark suite ASON path. |
+| `--fixtures-dir <PATH>` | `fixtures` | Root directory containing read-only fixture templates. |
+| `--results-dir <PATH>` | `paths.results_dir` (`data/runs`) | Directory where per-model JSON reports and `run_manifest.json` are written. |
+| `--model <SUBSTR>` | *(all ready)* | Filter models by case-insensitive substring against `id` or `model_stem`. Repeatable. |
+| `--task <SUBSTR>` | *(all tasks)* | Filter tasks by case-insensitive substring against `task.id`. Repeatable. |
+| `--category <CAT_ID>` | *(all categories)* | Filter tasks by exact `category_id` (case-insensitive). Repeatable. |
+| `--probe <SUBSTR>` | *(all probes)* | Filter long-context probes by substring against `probe.id`. Repeatable. |
+| `--skip-micro-bench` | `false` | Skip the standardized speed micro-benchmark. |
+| `--skip-context-probes` | `false` | Skip the 8K / 16K / 32K long-context recall probes. |
+| `--skip-tasks` | `false` | Skip capability benchmark tasks. |
+| `--resume` | `false` | Skip models whose `<results_dir>/<sanitized_model_id>.json` already exists with `"completed": true`. |
+| `--dry-run` | `false` | Print matched models, thinking defaults, and OOM fallback plan sizes without launching `llama-server`. |
+
+#### Quick Examples
+
+```bash
+# Dry-run across all discovered models
+lsmb run --dry-run
+
+# Debug one 4B model on one probe and two tasks
+lsmb run \
+  --model empero-ai/Qwen3.8-4B-Q4_K_M \
+  --probe ctx_8k_multi_needle_en \
+  --task ec_01_weekend_trip_budget \
+  --task cli_05_unseen_cli_notebox_basics
+
+# Run all models and resume past any completed reports
+lsmb run --config config.ason --resume
+```
+
+---
+
+## Configuration (`config.ason`)
+
+All repository roots, `llama.cpp` loading policies, runtime guardrails, and scoring weights live in [config.ason](config.ason) using [ASON](https://github.com/hemashushu/ason/blob/main/README.md#5-quick-reference).
+
+- `model_sources`: Repository list (`name`, `path` supporting `~/`, `layout`: `RepoLayout::TwoLevel` or `RepoLayout::HuggingFaceHub`).
+- `llama_cpp`: `server_bin`, `cli_bin`, `bench_bin`, `host`, `port`, `gpu_layers`, `kv_cache_type_k`, `kv_cache_type_v`, `max_context_cap`, `context_fallback_steps`, `allow_partial_offload_fallback`, `flash_attn`, `extra_args`, `extra_env`.
+- `runtime`: `task_timeout_secs`, `turn_timeout_secs`, `load_timeout_secs`, `max_turns_per_task`, `max_tokens_per_turn`, `thinking_max_tokens_per_turn`, `loop_repeat_window_chars`, `loop_repeat_threshold`, `enable_thinking_by_default`, `sampling_overrides` (each entry matches `model_pattern` via wildcard `*` or substring and can override `temperature`, `top_p`, `top_k`, `min_p`, `repeat_penalty`, and `enable_thinking`).
+- `micro_benchmark`: `prompt_lengths` (`512_u32`, `4096_u32`), `decode_tokens` (`256_u32`), `warmup_runs`, `measured_runs`.
+- `context_probes`: `lengths` (`8192_u32`, `16384_u32`, `32768_u32`).
+- `paths`: `inventory_file`, `excluded_models_file`, `suite_file`, `results_dir`, `scores_file`, `leaderboard_data_file`.
+- `scoring`: `max_score_per_task` (`5.0`) and 9 `category_weights`.
+
+### Model Exclusion List (`excluded_models.ason`)
+
+To silently exclude specific model IDs (`<publisher>/<model_stem>`) from discovery, benchmark runs, manifests, and reports (as if they did not exist), list them in [excluded_models.ason](excluded_models.ason):
+
+```ason
+{
+    excluded_model_ids: [
+        "unsloth/gpt-oss-20b-Q2_K"
+        "unsloth/Qwen3.6-35B-A3B-UD-IQ2_XXS"
+    ]
+}
+```
+
+> **ASON numeric type suffixes**: Unsigned integers require explicit suffixes (`18080_u16`, `262144_u32`, `300_u64`). Plain integers deserialize as `i32` and decimals as `f64`.
+
+## Output Files
+
+- **`data/models_inventory.ason`** (from `discover`): `generated_at_unix_secs`, `sources_scanned`, deduplicated `models` (quantization, size, exact parameter count, architecture, declared `context_length`, split shard completeness, associated `mmproj` files, template tool/thinking hints), `exact_duplicates`, `same_quant_overlaps`, `excluded_auxiliary_files`, and `unreadable_files`.
+- **`data/runs/<sanitized_model_id>.json`** (from `run`, where `/`, `\`, `:` become `__` and spaces become `_`): Full per-model `ModelRunReport` containing static model metadata, `load` attempt history, `runtime` telemetry (effective sampling, thinking state, native vs. fallback tool calling, `pre_load`/`idle_loaded`/`peak` VRAM & RAM), `micro_benchmark` speeds, `context_probes` + `context_recall_summary`, all `tasks` (turn-by-turn transcripts, thinking traces, tool traces, latency, automated `pre_checks`), and `stability` counters.
+- **`data/runs/run_manifest.json`** (from `run`): Index of all processed or resumed model reports (`model_id`, `report_file`, `completed`, `load_succeeded`, `tasks_completed`, `tasks_attempted`).

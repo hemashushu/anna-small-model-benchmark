@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -351,6 +352,7 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
         dry_run: false,
         fixtures_dir: repo_path("fixtures"),
         results_dir: std::env::temp_dir().join("lsmb_phase4_it_native"),
+        excluded_model_ids: HashSet::new(),
     };
 
     let report = run_against_client(
@@ -490,6 +492,7 @@ fn prompt_fallback_and_scripted_multiturn_and_loop_guard_work() {
         dry_run: false,
         fixtures_dir: repo_path("fixtures"),
         results_dir: std::env::temp_dir().join("lsmb_phase4_it_fallback"),
+        excluded_model_ids: HashSet::new(),
     };
 
     let report = run_against_client(
@@ -536,4 +539,29 @@ fn load_failure_records_attempts_without_crashing() {
     assert!(!err.succeeded);
     assert_eq!(err.attempts.len(), 2);
     assert!(err.error.is_some());
+}
+
+#[test]
+fn excluded_model_ids_are_completely_skipped_by_select_models() {
+    use local_small_model_benchmark::discovery::{ModelInventory, SourceScanSummary};
+    use local_small_model_benchmark::runner::select_models;
+
+    let inv = ModelInventory {
+        generated_at_unix_secs: 0,
+        sources_scanned: Vec::<SourceScanSummary>::new(),
+        models: vec![
+            synthetic_model("keep/model-a"),
+            synthetic_model("drop/model-b"),
+        ],
+        exact_duplicates: vec![],
+        same_quant_overlaps: vec![],
+        excluded_auxiliary_files: vec![],
+        unreadable_files: vec![],
+    };
+
+    let mut excluded = HashSet::new();
+    excluded.insert("drop/model-b".to_string());
+    let selected = select_models(&inv, &[], &excluded);
+    assert_eq!(selected.len(), 1);
+    assert_eq!(selected[0].id, "keep/model-a");
 }

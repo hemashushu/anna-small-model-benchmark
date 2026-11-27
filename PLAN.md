@@ -12,7 +12,7 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
 - [x] Implement GGUF model discovery across both directory layouts, handling both single-file and multi-part split GGUF models, and extracting GGUF metadata (parameter count, quantization type, declared context length, file size).
 - [x] Implement pre-benchmark deduplication to detect and deduplicate identical models or quantization variants across directories before testing.
 
-> Handoff record: [docs/handoffs/phase-1-to-2.md](docs/handoffs/phase-1-to-2.md) | Usage guide: [USAGE.md](USAGE.md)
+> Handoff record: [docs/handoffs/phase-1-to-2.md](docs/handoffs/phase-1-to-2.md) | Docs: [CLI.md](CLI.md) | [BENCHMARK.md](BENCHMARK.md)
 
 ## Phase 2: Benchmark Suite, Rubrics & Long-Context Probes
 

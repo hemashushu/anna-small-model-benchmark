@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
 use local_small_model_benchmark::browser::BrowserConfig;
-use local_small_model_benchmark::config::AppConfig;
+use local_small_model_benchmark::config::{AppConfig, ExcludedModelsConfig};
 use local_small_model_benchmark::discovery::{
-    discover_models, read_inventory_ason, write_inventory_ason,
+    discover_models_with_exclusions, read_inventory_ason, write_inventory_ason,
 };
 use local_small_model_benchmark::mock_http::MockHttpServer;
 use local_small_model_benchmark::precheck::evaluate_pre_checks;
@@ -40,6 +40,9 @@ enum Commands {
         /// Optional output path overriding `paths.inventory_file` from config.
         #[arg(long)]
         output: Option<PathBuf>,
+        /// Optional excluded model IDs file overriding `paths.excluded_models_file`.
+        #[arg(long)]
+        excluded_models: Option<PathBuf>,
     },
     /// Load and validate the Phase 2 benchmark suite ASON against configuration invariants.
     ValidateSuite {
@@ -76,6 +79,9 @@ enum Commands {
         /// Optional inventory path overriding `paths.inventory_file` from config.
         #[arg(long)]
         inventory: Option<PathBuf>,
+        /// Optional excluded model IDs file overriding `paths.excluded_models_file`.
+        #[arg(long)]
+        excluded_models: Option<PathBuf>,
         /// Optional suite path overriding `paths.suite_file` from config.
         #[arg(long)]
         suite: Option<PathBuf>,
@@ -130,10 +136,19 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
     match cli.command {
         Commands::ValidateConfig { config } => {
             let cfg = AppConfig::load_from_file(&config)?;
+            let excluded_path = Path::new(&cfg.paths.excluded_models_file);
+            let excluded_cfg = ExcludedModelsConfig::load_optional(excluded_path)?;
             println!("Configuration valid: {}", config.display());
             println!("  Model sources ({}):", cfg.model_sources.len());
             for src in &cfg.model_sources {
                 println!("    - {} ({:?}): {}", src.name, src.layout, src.path);
+            }
+            if excluded_path.exists() {
+                println!(
+                    "  Excluded models ({}): {}",
+                    excluded_cfg.excluded_model_ids.len(),
+                    excluded_path.display()
+                );
             }
             println!(
                 "  llama.cpp policy: gpu_layers={}, kv=({}/{}), max_ctx={}, fallback={:?}",
@@ -155,10 +170,15 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             }
             Ok(())
         }
-        Commands::Discover { config, output } => {
+        Commands::Discover {
+            config,
+            output,
+            excluded_models,
+        } => {
             let cfg = AppConfig::load_from_file(&config)?;
             let out_path = output.unwrap_or_else(|| PathBuf::from(&cfg.paths.inventory_file));
-            let inv = discover_models(&cfg)?;
+            let excluded_cfg = load_excluded_models_arg(&cfg, excluded_models.as_deref())?;
+            let inv = discover_models_with_exclusions(&cfg, &excluded_cfg.id_set())?;
             write_inventory_ason(&inv, &out_path)?;
 
             println!("Discovered {} model candidate(s):", inv.models.len());
@@ -310,6 +330,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
         Commands::Run {
             config,
             inventory,
+            excluded_models,
             suite,
             fixtures_dir,
             results_dir,
@@ -328,6 +349,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
             let out_dir = results_dir.unwrap_or_else(|| PathBuf::from(&cfg.paths.results_dir));
 
+            let excluded_cfg = load_excluded_models_arg(&cfg, excluded_models.as_deref())?;
             let loaded_inv = read_inventory_ason(&inv_path)?;
             let loaded_suite = BenchmarkSuite::load_from_file(&suite_path, Some(&cfg))?;
             let opts = RunOptions {
@@ -342,6 +364,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 dry_run,
                 fixtures_dir,
                 results_dir: out_dir.clone(),
+                excluded_model_ids: excluded_cfg.id_set(),
             };
             let manifest = run_benchmark(&cfg, &loaded_inv, &loaded_suite, &opts)?;
             if !dry_run {
@@ -353,6 +376,18 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             }
             Ok(())
         }
+    }
+}
+
+fn load_excluded_models_arg(
+    cfg: &AppConfig,
+    explicit: Option<&Path>,
+) -> Result<ExcludedModelsConfig, Box<dyn std::error::Error>> {
+    match explicit {
+        Some(path) => Ok(ExcludedModelsConfig::load_from_file(path)?),
+        None => Ok(ExcludedModelsConfig::load_optional(Path::new(
+            &cfg.paths.excluded_models_file,
+        ))?),
     }
 }
 

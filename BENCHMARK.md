@@ -1,0 +1,193 @@
+# Reproducing the Benchmark (`BENCHMARK.md`)
+
+End-to-end guide to preparing the host environment, compiling `lsmb`, verifying the sandboxed toolchain, running single-model smoke checks and the full multi-model benchmark, and resolving common issues.
+
+> For a complete list of `lsmb` subcommands, flags, and `config.ason` fields, see [CLI.md](CLI.md).
+
+---
+
+## 1. Hardware Profile & Prerequisites
+
+### Reference Host Profile
+- **OS**: `x86_64` Linux (tested on Arch Linux)
+- **GPU**: Consumer GPU with 8–24 GB VRAM (calibrated for **AMD Radeon RX 6800, 16 GB VRAM** via Vulkan/RADV)
+- **System RAM**: 16 GB – 32 GB
+
+### Required Host Software
+1. **Rust toolchain**: `rustc` and `cargo` (Edition 2024; verified with `rustc 1.100.0`).
+2. **`llama.cpp` binaries**: `/usr/bin/llama-server`, `/usr/bin/llama-cli`, `/usr/bin/llama-bench` (verified with `llama.cpp` build `12359`).
+3. **Sandboxed tool runtimes** (must run on the `x86_64` Linux host with unprivileged user namespaces enabled):
+   - `bubblewrap` (`bwrap`)
+   - `bash` and `zsh`
+   - `uv` and `/usr/bin/python3`
+   - `node` (e.g., managed via `fnm` or `/usr/bin/node`)
+   - `/usr/bin/google-chrome-stable` and Node/npm for the Playwright helper (`tools/browser_helper`)
+4. **Local GGUF model repositories**:
+   - LM Studio `TwoLevel` directory (default `~/MODELS/lmstudio/models`) and/or
+   - Hugging Face Hub cache `HuggingFaceHub` directory (default `~/MODELS/huggingface/hub`).
+
+---
+
+## 2. Step-by-Step Setup & Reproduction
+
+### Step 1: Verify Host Runtimes & GPU Detection
+
+Check that `llama-server` sees your GPU, and verify the sandbox binaries exist:
+
+```bash
+/usr/bin/llama-server --version
+/usr/bin/llama-server --list-devices
+which bwrap bash zsh uv python3 node google-chrome-stable
+```
+
+Install the Playwright helper dependency once (requires network access for `npm install` on first setup):
+
+```bash
+npm install --prefix tools/browser_helper
+```
+
+### Step 2: Build the Release Binary
+
+Compile the optimized release binary (`target/release/lsmb`):
+
+```bash
+cargo build --release --bin lsmb
+```
+
+### Step 3: Validate Config, Discover Models, Suite, Fixtures, and Sandbox
+
+Run the pre-flight validation commands in order before starting any GPU benchmark run:
+
+```bash
+# 1. Validate config.ason syntax and invariants
+./target/release/lsmb validate-config --config config.ason
+
+# 2. Scan ~/MODELS and generate data/models_inventory.ason (automatically omitting IDs in excluded_models.ason)
+./target/release/lsmb discover --config config.ason
+
+# 3. Validate the 90-task, 6-probe benchmark suite against config.ason
+./target/release/lsmb validate-suite --config config.ason
+
+# 4. Verify all 62 fixture templates and 14 mock HTTP endpoints
+./target/release/lsmb validate-fixtures --config config.ason
+
+# 5. Run the end-to-end sandbox smoke test (bwrap + 10 tools + custom CLI + Playwright)
+./target/release/lsmb sandbox-smoke
+```
+
+Expected: all five commands exit with status `0` and `sandbox-smoke` prints `Sandbox smoke passed: all 10 tools ... verified.`
+
+### Step 4: Dry-Run & Single 4B Model Smoke Check
+
+Before launching a multi-hour run across all models and quantizations, verify the model list, fallback ladder, and live `llama-server` execution on **one small 4B model**:
+
+```bash
+# Inspect all ready models, thinking settings, and OOM fallback plans without loading models
+./target/release/lsmb run --config config.ason --dry-run
+
+# Run a fast live smoke test on a single 4B model into a temporary directory
+./target/release/lsmb run \
+  --config config.ason \
+  --model empero-ai/Qwen3.8-4B-Q4_K_M \
+  --results-dir data/runs_smoke \
+  --probe ctx_8k_multi_needle_en \
+  --task ec_01_weekend_trip_budget \
+  --task is_04_report_http_500_honestly \
+  --task cli_05_unseen_cli_notebox_basics \
+  --task mt_05_scoped_delete_confirmation_loop
+```
+
+Verify that `data/runs_smoke/empero-ai__Qwen3.8-4B-Q4_K_M.json` records:
+- `load.succeeded: true` and populated `ctx_loaded`, `load_time_ms`, and `offload_mode`
+- `runtime.memory` with non-null `vram_used_bytes`, `system_ram_used_bytes`, and `server_rss_bytes`
+- `micro_benchmark.entries` with `prefill_tok_per_sec_mean`, `decode_tok_per_sec_mean`, `ttft_ms_mean`
+- `context_probes` and `tasks` with `pre_checks` results
+
+Then clean up the temporary smoke directory so `data/` stays clean:
+
+```bash
+rm -rf data/runs_smoke
+```
+
+### Step 5: Run the Full Benchmark (All Models & Quantizations)
+
+Run the complete benchmark sequentially across all ready models in `data/models_inventory.ason`. Each model writes atomically to `data/runs/<sanitized_model_id>.json` and updates `data/runs/run_manifest.json` immediately upon completion:
+
+```bash
+./target/release/lsmb run --config config.ason --resume 2>&1 | tee data/full_run.log
+```
+
+**Important operational notes**:
+- **Resuming after interruption (`Ctrl+C`, reboot, or crash)**: Re-run the exact same `--resume` command. Any model whose JSON report already has `"completed": true` is skipped automatically.
+- **Re-running specific models**: Pass `--model <substr>` without `--resume` (or delete the specific `data/runs/<sanitized_model_id>.json` file before re-running with `--resume`).
+- **Running subsets**: You can combine `--model`, `--category`, `--task`, `--probe`, `--skip-micro-bench`, `--skip-context-probes`, and `--skip-tasks` (see [CLI.md](CLI.md)).
+
+### Step 6: Developer Validation Suite (Optional)
+
+If you modify Rust code or fixtures, run the full repository validation suite on the host:
+
+```bash
+cargo fmt --all -- --check
+cargo check --workspace --all-targets
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+---
+
+## 3. Troubleshooting & Common Issues
+
+### 1. Configured port (`18080`) already in use on host
+- **Symptom**: `[port-fallback] configured port 18080 is in use; using free port ...` or (in older configs) `couldn't bind HTTP server socket`.
+- **Cause**: Another local service (for example, proxy software or a leftover daemon) is already listening on `127.0.0.1:18080`.
+- **Resolution**: `lsmb run` automatically detects an occupied port via `pick_available_port` and switches to a free ephemeral port for that launch. If you prefer a fixed dedicated port, update `llama_cpp.port` in `config.ason` (remember the `_u16` suffix, e.g., `18081_u16`).
+
+### 2. Large models (`10+ GiB`) fail at 256K context or fall back to smaller context / partial offload
+- **Symptom**: Load logs show multiple attempts before succeeding at `ctx=32768`, `PartialGpu`, or `CpuOnly`, or `load.succeeded: false`.
+- **Cause**: At `262144` context with `q8_0` KV-cache, even small weights consume substantial VRAM (e.g., a 4B `Q4_K_M` model uses ~7.7 GB VRAM at 256K context). Larger 20B–35B models exceed the 16 GB VRAM envelope at large contexts.
+- **Resolution**: This is expected benchmark behavior captured in `load.attempts`. Check `load.attempts` in the model's JSON report to see which context/layer steps failed and why. To constrain maximum context or adjust fallback behavior globally, edit `llama_cpp.max_context_cap`, `context_fallback_steps`, `kv_cache_type_k`/`v`, or `allow_partial_offload_fallback` in `config.ason`.
+
+### 3. `bwrap: Creating new namespace failed: Function not implemented` (or Chrome crash)
+- **Symptom**: `sandbox-smoke`, `cargo test`, or tool-using tasks fail with `bwrap: Creating new namespace failed` or `/opt/google/chrome/google-chrome: No such file or directory`.
+- **Cause**: Running inside an outer restricted container/sandbox that disables Linux user namespaces or blocks `/opt/google/chrome`.
+- **Resolution**: Run `lsmb` directly on the `x86_64` Linux host rather than inside a restricted container. Verify unprivileged user namespaces are allowed on the host (`sysctl kernel.unprivileged_userns_clone`, if present on your distro).
+
+### 4. Playwright / `browser_action` fails with missing module or browser binary
+- **Symptom**: `browser_action` or `sandbox-smoke` fails immediately when spawning `tools/browser_helper/index.mjs`.
+- **Resolution**:
+  1. Ensure `playwright-core` is installed:
+     ```bash
+     npm install --prefix tools/browser_helper
+     ```
+  2. Ensure Google Chrome is available at `/usr/bin/google-chrome-stable` (`google-chrome-stable --version`).
+
+### 5. `run_node` (`fnm`) or `run_python` (`uv`) fails inside `bwrap`
+- **Symptom**: `MissingRuntime` error or non-zero exit when executing `run_node` / `run_python`.
+- **Resolution**:
+  - Verify `node` is active in your shell `PATH` (`which node` — if using `fnm`, run `eval "$(fnm env)"` in your shell before running `lsmb`). `ToolRuntime` automatically bind-mounts non-`/usr` `node` directories read-only into `bwrap`.
+  - Verify `/usr/bin/uv` and `/usr/bin/python3` exist and are executable.
+
+### 6. Model does not support native OpenAI `tool_calls`
+- **Symptom**: `[probe] thinking=..., tool_calling=PromptFallback (...)`.
+- **Cause**: Either the model's chat template in `llama-server` failed the live `read_file` tool-calling probe, returned plain text instead of `tool_calls`, or produced malformed JSON arguments.
+- **Resolution**: No manual intervention required. `lsmb` automatically switches that model to the structured `<tool_call>` / `<tool_result>` prompt protocol for all tool-enabled tasks and records `PromptFallback` in `runtime.tool_calling`.
+
+### 7. Excessive thinking time, timeouts, or repetition loops
+- **Symptom**: Tasks end with `TimedOut` or `LoopInterrupted`, or `context_probes` hit `max_tokens` inside `<think>`.
+- **Resolution**:
+  - Check `turns[].reasoning_content` and `turns[].interrupted` in the model's JSON report to see whether the model looped or stalled.
+  - Adjust `runtime.turn_timeout_secs`, `runtime.task_timeout_secs`, `runtime.thinking_max_tokens_per_turn`, `loop_repeat_window_chars`, or `loop_repeat_threshold` in `config.ason`.
+  - For models with unstable default sampling (e.g., greedy loops at default temperature), add a targeted `SamplingOverride` entry in `config.ason` under `runtime.sampling_overrides`.
+
+### 8. ASON parse errors after editing `config.ason`
+- **Symptom**: `failed to parse ASON configuration`.
+- **Cause**: Missing unsigned integer type suffix or syntax mismatch in ASON v4.
+- **Resolution**: Ensure `u16`, `u32`, and `u64` fields retain their suffixes (e.g., `18080_u16`, `262144_u32`, `300_u64`), then verify immediately with `lsmb validate-config`.
+
+### 9. Lingering `llama-server` process or stale VRAM usage after `SIGKILL`
+- **Symptom**: Normal exit (`Ctrl+C` / completion) terminates `llama-server` automatically via `Drop`, but hard-killing `lsmb` (`kill -9`) can leave a child `llama-server` holding GPU VRAM.
+- **Resolution**: Check and terminate any stray process before restarting:
+  ```bash
+  pgrep -a llama-server
+  pkill -f llama-server
+  ```

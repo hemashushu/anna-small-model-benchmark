@@ -1,7 +1,7 @@
 //! End-to-end Phase 4 benchmark orchestrator: sequential model runs, micro-benchmarks,
 //! long-context recall probes, agentic/scripted multi-turn task execution, and JSON persistence.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -85,6 +85,8 @@ pub struct RunOptions {
     pub fixtures_dir: PathBuf,
     /// Directory where per-model JSON reports and `run_manifest.json` are written.
     pub results_dir: PathBuf,
+    /// Exact model IDs excluded completely from discovery/execution/reporting.
+    pub excluded_model_ids: HashSet<String>,
 }
 
 /// Snapshot of static model metadata persisted inside each [`ModelRunReport`].
@@ -395,15 +397,17 @@ pub fn model_report_filename(model_id: &str) -> String {
     format!("{}.json", sanitize_model_id(model_id))
 }
 
-/// Selects ready models from `inventory` matching optional substring filters.
+/// Selects ready models from `inventory` matching optional substring filters while
+/// silently ignoring any model IDs present in `excluded_model_ids`.
 pub fn select_models<'a>(
     inventory: &'a ModelInventory,
     filters: &[String],
+    excluded_model_ids: &HashSet<String>,
 ) -> Vec<&'a DiscoveredModel> {
     inventory
         .models
         .iter()
-        .filter(|m| m.ready_for_benchmark)
+        .filter(|m| m.ready_for_benchmark && !excluded_model_ids.contains(&m.id))
         .filter(|m| {
             if filters.is_empty() {
                 return true;
@@ -454,7 +458,11 @@ pub fn run_benchmark(
     suite: &BenchmarkSuite,
     options: &RunOptions,
 ) -> Result<RunManifest, RunnerError> {
-    let models = select_models(inventory, &options.model_filters);
+    let models = select_models(
+        inventory,
+        &options.model_filters,
+        &options.excluded_model_ids,
+    );
     if models.is_empty() {
         return Err(RunnerError::Validation(
             "no ready models matched the selection filters".to_string(),

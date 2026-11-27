@@ -179,6 +179,8 @@ pub struct ContextProbeConfig {
 pub struct OutputPathsConfig {
     /// Path to the Phase 1 discovered model inventory ASON file.
     pub inventory_file: String,
+    /// Path to the ASON file listing excluded model IDs.
+    pub excluded_models_file: String,
     /// Path to the Phase 2 benchmark suite definition.
     pub suite_file: String,
     /// Directory where Phase 4 raw task outputs and telemetry are saved.
@@ -187,6 +189,61 @@ pub struct OutputPathsConfig {
     pub scores_file: String,
     /// Path to the Phase 6 exported leaderboard JSON data file.
     pub leaderboard_data_file: String,
+}
+
+/// Optional ASON configuration listing model IDs completely excluded from discovery,
+/// benchmark execution, and reports.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ExcludedModelsConfig {
+    /// Exact discovered model IDs (`<publisher>/<model_stem>`) to ignore completely.
+    pub excluded_model_ids: Vec<String>,
+}
+
+impl ExcludedModelsConfig {
+    /// Loads and validates an [`ExcludedModelsConfig`] from an ASON file at `path`.
+    pub fn load_from_file(path: &Path) -> Result<Self, ConfigError> {
+        let content = fs::read_to_string(path).map_err(|source| ConfigError::Io {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        Self::parse_ason(&content)
+    }
+
+    /// Loads an [`ExcludedModelsConfig`] if `path` exists; returns empty list if absent.
+    pub fn load_optional(path: &Path) -> Result<Self, ConfigError> {
+        if !path.exists() {
+            return Ok(Self::default());
+        }
+        Self::load_from_file(path)
+    }
+
+    /// Parses and validates an [`ExcludedModelsConfig`] from ASON text.
+    pub fn parse_ason(input: &str) -> Result<Self, ConfigError> {
+        let cfg: Self = ason::de_from_str(input)?;
+        cfg.validate()?;
+        Ok(cfg)
+    }
+
+    /// Ensures none of the excluded model IDs are blank.
+    pub fn validate(&self) -> Result<(), ConfigError> {
+        for (idx, id) in self.excluded_model_ids.iter().enumerate() {
+            if id.trim().is_empty() {
+                return Err(ConfigError::Validation(format!(
+                    "excluded_model_ids[{idx}] must not be empty"
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Returns the trimmed set of excluded model IDs for exact O(1) lookups.
+    pub fn id_set(&self) -> HashSet<String> {
+        self.excluded_model_ids
+            .iter()
+            .map(|id| id.trim().to_string())
+            .filter(|id| !id.is_empty())
+            .collect()
+    }
 }
 
 /// Scoring scale and per-category weight configuration.
@@ -345,6 +402,7 @@ impl AppConfig {
     fn validate_paths(&self) -> Result<(), ConfigError> {
         let required = [
             ("inventory_file", &self.paths.inventory_file),
+            ("excluded_models_file", &self.paths.excluded_models_file),
             ("suite_file", &self.paths.suite_file),
             ("results_dir", &self.paths.results_dir),
             ("scores_file", &self.paths.scores_file),
@@ -488,5 +546,24 @@ mod tests {
             expand_tilde_with_home("/opt/models", Some(fake_home)),
             PathBuf::from("/opt/models")
         );
+    }
+
+    #[test]
+    fn parses_repository_excluded_models_ason_and_optional_missing() {
+        let repo_excluded = Path::new(env!("CARGO_MANIFEST_DIR")).join("excluded_models.ason");
+        let cfg = ExcludedModelsConfig::load_from_file(&repo_excluded)
+            .unwrap_or_else(|e| panic!("failed to load excluded_models.ason: {e}"));
+        let ids = cfg.id_set();
+        assert_eq!(ids.len(), 6);
+        assert!(ids.contains("unsloth/gpt-oss-20b-Q2_K"));
+        assert!(ids.contains("unsloth/Qwen3.6-35B-A3B-UD-IQ2_XXS"));
+        assert!(ids.contains("prism-ml/Ternary-Bonsai-2-4B-Q2_0"));
+        assert!(ids.contains("prism-ml/Ternary-Bonsai-2-9B-Q2_0"));
+        assert!(ids.contains("prism-ml/Ternary-Bonsai-27B-Q2_0"));
+        assert!(ids.contains("prism-ml/Ternary-Bonsai-2-27B-Q2_0"));
+
+        let missing = ExcludedModelsConfig::load_optional(Path::new("/nonexistent/excluded.ason"))
+            .expect("missing optional excluded file returns empty");
+        assert!(missing.excluded_model_ids.is_empty());
     }
 }
