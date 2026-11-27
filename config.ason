@@ -84,6 +84,11 @@
                 weight: 1.5
             }
             {
+                id: "multi_turn_dialogue"
+                display_name: "Multi-Turn Conversation & State Tracking"
+                weight: 1.5
+            }
+            {
                 id: "info_gathering"
                 display_name: "Information Gathering & Synthesis"
                 weight: 1.5

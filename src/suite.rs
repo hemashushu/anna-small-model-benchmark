@@ -122,6 +122,8 @@ pub enum InteractionMode {
     SingleTurnWithTools,
     /// Multi-step agentic workflow combining tool calls, edits, verification, or retries.
     MultiTurnAgentic,
+    /// Multi-turn user-assistant conversation driven by `user_prompt` followed by deterministic `follow_up_prompts` (with or without tools).
+    ScriptedMultiTurn,
 }
 
 /// Relative complexity tier of a benchmark task.
@@ -313,6 +315,8 @@ pub struct BenchmarkTask {
     pub allowed_tools: Vec<String>,
     /// Exact user prompt delivered to the model.
     pub user_prompt: String,
+    /// Optional deterministic follow-up user messages fed sequentially in scripted multi-turn tasks.
+    pub follow_up_prompts: Vec<String>,
     /// Explicit 0–5 grading rubric.
     pub rubric: GradingRubric,
     /// Objective automated pre-checks executed against workspace artifacts, tool traces, and final response.
@@ -645,9 +649,10 @@ impl BenchmarkSuite {
         tool_names: &HashSet<String>,
         category_ids: &HashSet<String>,
     ) -> Result<(), SuiteError> {
-        if self.tasks.len() < 80 {
+        let min_tasks = category_ids.len() * 10;
+        if self.tasks.len() < min_tasks {
             return Err(SuiteError::Validation(format!(
-                "suite must contain at least 80 tasks, found {}",
+                "suite must contain at least {min_tasks} tasks (10 per category), found {}",
                 self.tasks.len()
             )));
         }
@@ -692,6 +697,25 @@ impl BenchmarkSuite {
             }
             validate_prompt_portability(&task.id, &task.user_prompt)?;
 
+            for (idx, follow_up) in task.follow_up_prompts.iter().enumerate() {
+                if follow_up.trim().is_empty() {
+                    return Err(SuiteError::Validation(format!(
+                        "task '{}' follow_up_prompts[{idx}] must not be empty",
+                        task.id
+                    )));
+                }
+                validate_prompt_portability(&task.id, follow_up)?;
+            }
+
+            if task.category_id == "multi_turn_dialogue"
+                && task.interaction_mode != InteractionMode::ScriptedMultiTurn
+            {
+                return Err(SuiteError::Validation(format!(
+                    "task '{}' in 'multi_turn_dialogue' must use InteractionMode::ScriptedMultiTurn",
+                    task.id
+                )));
+            }
+
             match task.interaction_mode {
                 InteractionMode::SingleTurnNoTools => {
                     if !task.allowed_tools.is_empty() {
@@ -700,11 +724,31 @@ impl BenchmarkSuite {
                             task.id
                         )));
                     }
+                    if !task.follow_up_prompts.is_empty() {
+                        return Err(SuiteError::Validation(format!(
+                            "task '{}' is SingleTurnNoTools so follow_up_prompts must be empty",
+                            task.id
+                        )));
+                    }
                 }
                 InteractionMode::SingleTurnWithTools | InteractionMode::MultiTurnAgentic => {
                     if task.allowed_tools.is_empty() {
                         return Err(SuiteError::Validation(format!(
                             "task '{}' uses tools so allowed_tools must not be empty",
+                            task.id
+                        )));
+                    }
+                    if !task.follow_up_prompts.is_empty() {
+                        return Err(SuiteError::Validation(format!(
+                            "task '{}' is {:?} so follow_up_prompts must be empty",
+                            task.id, task.interaction_mode
+                        )));
+                    }
+                }
+                InteractionMode::ScriptedMultiTurn => {
+                    if task.follow_up_prompts.is_empty() {
+                        return Err(SuiteError::Validation(format!(
+                            "task '{}' is ScriptedMultiTurn so follow_up_prompts must not be empty",
                             task.id
                         )));
                     }
@@ -1269,6 +1313,11 @@ mod tests {
                 "Everyday Assistance & Communication",
                 1.5,
             ),
+            (
+                "multi_turn_dialogue",
+                "Multi-Turn Conversation & State Tracking",
+                1.5,
+            ),
             ("info_gathering", "Information Gathering & Synthesis", 1.5),
             ("office_productivity", "Office Productivity", 1.2),
             (
@@ -1303,12 +1352,20 @@ mod tests {
         let mut tasks = Vec::new();
         for (cat_id, _, _) in categories_spec {
             for idx in 0..per_category {
+                let (interaction_mode, follow_up_prompts) = if cat_id == "multi_turn_dialogue" {
+                    (
+                        InteractionMode::ScriptedMultiTurn,
+                        vec!["Follow-up check.".to_string()],
+                    )
+                } else {
+                    (InteractionMode::SingleTurnWithTools, vec![])
+                };
                 tasks.push(BenchmarkTask {
                     id: format!("{cat_id}_{idx:02}"),
                     category_id: cat_id.to_string(),
                     title: format!("Task {idx}"),
                     language: TaskLanguage::En,
-                    interaction_mode: InteractionMode::SingleTurnWithTools,
+                    interaction_mode,
                     difficulty: Difficulty::Easy,
                     tags: vec!["sample".to_string()],
                     fixture_id: Some("sample_fix".to_string()),
@@ -1316,6 +1373,7 @@ mod tests {
                     mock_endpoints: vec!["http://mock.local/sample/page".to_string()],
                     allowed_tools: vec!["read_file".to_string()],
                     user_prompt: "Read notes/todo.txt and summarize.".to_string(),
+                    follow_up_prompts,
                     rubric: sample_rubric(),
                     pre_checks: vec![
                         PreCheckSpec::ToolCalled {
@@ -1538,6 +1596,27 @@ mod tests {
             Err(SuiteError::Validation(_))
         ));
 
+        let mut bad_scripted = base.clone();
+        let mt_idx = bad_scripted
+            .tasks
+            .iter()
+            .position(|t| t.interaction_mode == InteractionMode::ScriptedMultiTurn)
+            .expect("scripted task present");
+        bad_scripted.tasks[mt_idx].follow_up_prompts.clear();
+        assert!(matches!(
+            bad_scripted.validate(None),
+            Err(SuiteError::Validation(_))
+        ));
+
+        let mut bad_single_followup = base.clone();
+        bad_single_followup.tasks[0]
+            .follow_up_prompts
+            .push("Unexpected follow-up".to_string());
+        assert!(matches!(
+            bad_single_followup.validate(None),
+            Err(SuiteError::Validation(_))
+        ));
+
         let repo_config_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("config.ason");
         let cfg = AppConfig::load_from_file(&repo_config_path).expect("load repo config");
         let mut missing_len = base;
@@ -1557,12 +1636,18 @@ mod tests {
             .expect("load and validate repository suite/benchmark_suite.ason");
 
         let summary = suite.summarize();
-        assert_eq!(summary.category_count, 8);
+        assert_eq!(summary.category_count, 9);
         assert_eq!(summary.tool_count, 10);
-        assert_eq!(summary.total_tasks, 80);
+        assert_eq!(summary.total_tasks, 90);
         for &cat_count in summary.tasks_per_category.values() {
             assert_eq!(cat_count, 10);
         }
+        assert_eq!(
+            summary
+                .tasks_by_mode
+                .get(&InteractionMode::ScriptedMultiTurn),
+            Some(&10)
+        );
         assert_eq!(suite.context_probes.len(), 6);
         assert_eq!(summary.probes_by_context_tokens.get(&8192), Some(&2));
         assert_eq!(summary.probes_by_context_tokens.get(&16384), Some(&2));

@@ -41,7 +41,7 @@ Key sections in `config.ason`:
 - `runtime`: Task/turn/load timeouts, turn & token limits, repetition loop guards, thinking defaults, and optional per-model sampling overrides.
 - `micro_benchmark` & `context_probes`: Standardized speed test lengths (`512`, `4096`) and long-context recall probe lengths (`8192`, `16384`, `32768`).
 - `paths`: Locations for generated artifacts (`inventory_file`, `suite_file`, `results_dir`, `scores_file`, `leaderboard_data_file`).
-- `scoring`: Task score ceiling (`5.0`) and the 8 configurable category weights.
+- `scoring`: Task score ceiling (`5.0`) and the 9 configurable category weights.
 
 > **Note on ASON numeric types**: ASON is strongly typed—unsigned integers (`u16`, `u32`, `u64`) require explicit type suffixes such as `18080_u16`, `262144_u32`, and `300_u64`. Plain integers default to `i32` and plain decimals default to `f64`.
 
@@ -72,7 +72,7 @@ Options:
 
 ### 3. Validate Benchmark Suite
 
-Validates the ASON benchmark suite (`suite/benchmark_suite.ason`) against structural, path-safety, rubric, and configuration alignment invariants (8 categories, >=10 tasks per category, canonical tool catalog, mock-only URLs, and 8K/16K/32K long-context probes) and prints a coverage summary:
+Validates the ASON benchmark suite (`suite/benchmark_suite.ason`) against structural, path-safety, rubric, and configuration alignment invariants (9 categories, >=10 tasks per category, canonical tool catalog, mock-only URLs, and 8K/16K/32K long-context probes) and prints a coverage summary:
 
 ```bash
 lsmb validate-suite --config config.ason
@@ -84,7 +84,7 @@ Options:
 
 ### 4. Validate Fixtures & Mock HTTP Endpoints
 
-Verifies that every `fixture_id` (58 total) and `mock_endpoints` URL (14 total) referenced in `suite/benchmark_suite.ason` exists under `fixtures/` and responds with the expected HTTP status in `MockHttpServer`:
+Verifies that every `fixture_id` (62 total) and `mock_endpoints` URL (14 total) referenced in `suite/benchmark_suite.ason` exists under `fixtures/` and responds with the expected HTTP status in `MockHttpServer`:
 
 ```bash
 lsmb validate-fixtures --config config.ason

@@ -434,7 +434,7 @@ mod tests {
         assert_eq!(cfg.model_sources[0].layout, RepoLayout::TwoLevel);
         assert_eq!(cfg.model_sources[1].layout, RepoLayout::HuggingFaceHub);
         assert_eq!(cfg.llama_cpp.max_context_cap, 262_144);
-        assert_eq!(cfg.scoring.category_weights.len(), 8);
+        assert_eq!(cfg.scoring.category_weights.len(), 9);
         assert_eq!(cfg.context_probes.lengths, vec![8192, 16384, 32768]);
     }
 

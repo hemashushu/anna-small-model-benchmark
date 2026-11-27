@@ -8,7 +8,7 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
   - Local GGUF search roots (`~/MODELS/lmstudio/models` two-level layout; `~/MODELS/huggingface/hub` flat layout)
   - `llama.cpp` binary paths, GPU/KV-cache/context loading policy (default full GPU offload, KV-cache quantization, 256K max context cap, OOM fallback strategy)
   - Per-task timeouts, loop-detection thresholds, and per-model recommended sampling overrides (if missing from GGUF metadata)
-  - Configurable per-category scoring weights (defaulting to the 8-category weights in `README.md`)
+  - Configurable per-category scoring weights (defaulting to the 9-category weights in `README.md`)
 - [x] Implement GGUF model discovery across both directory layouts, handling both single-file and multi-part split GGUF models, and extracting GGUF metadata (parameter count, quantization type, declared context length, file size).
 - [x] Implement pre-benchmark deduplication to detect and deduplicate identical models or quantization variants across directories before testing.
 
@@ -16,7 +16,7 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
 
 ## Phase 2: Benchmark Suite, Rubrics & Long-Context Probes
 
-- [x] Finalize the 8 benchmark categories and author the complete question bank in a separate dedicated file with **at least 10 tasks per category** (80+ tasks total), covering knowledge, comprehension/ambiguous intent (including Chinese), reasoning, cross-platform CLI (emulated PowerShell/Zsh/Bash + unseen CLIs), office/file tasks, safety/instruction following, and basic coding/web creation.
+- [x] Finalize the 9 benchmark categories and author the complete question bank in a separate dedicated file with **at least 10 tasks per category** (90+ tasks total), covering knowledge, comprehension/ambiguous intent (including Chinese), multi-turn conversation & state tracking (`ScriptedMultiTurn`), reasoning, cross-platform CLI (emulated PowerShell/Zsh/Bash + unseen CLIs), office/file tasks, safety/instruction following, and basic coding/web creation.
 - [x] Define the unified base system prompt applied consistently to all models (plus the structured prompt-based tool-calling addendum used strictly for fallback models without native tool calling).
 - [x] Author explicit 0–5 grading rubrics for every task and define automated objective pre-checks (expected file artifacts, command outputs, script results, DOM states) wherever applicable.
 - [x] Author the dedicated long-context effective recall probes at **8K**, **16K**, and **32K** tokens.
@@ -42,7 +42,7 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
 - [ ] Record model runtime telemetry: on-disk size, load time, idle & peak VRAM/RAM usage, declared context length, effective sampling parameters, thinking-mode status, and native vs. fallback tool-calling support.
 - [ ] Implement the standardized speed micro-benchmark (warm-up + fixed prompt lengths such as 512 and 4K tokens + fixed decode length) measuring prefill tok/s, TTFT, and decode tok/s.
 - [ ] Implement the long-context effective recall runner for **8K**, **16K**, and **32K** context lengths.
-- [ ] Implement the multi-turn agentic task runner supporting native OpenAI-compatible tool calling with automatic fallback to prompt-based tool calling, enforcing per-task timeouts and infinite-loop/repetition guards.
+- [ ] Implement the multi-turn agentic & scripted-conversation task runner supporting native OpenAI-compatible tool calling with automatic fallback to prompt-based tool calling, sequential `follow_up_prompts` turns for `ScriptedMultiTurn` tasks, per-task timeouts, and infinite-loop/repetition guards.
 - [ ] Persist raw model responses, thinking traces, tool calls, per-task TTFT, inference duration, interruption flags, and automated objective pre-check results to structured output files.
 
 ## Phase 5: Grading & Weighted Score Aggregator (Rust)

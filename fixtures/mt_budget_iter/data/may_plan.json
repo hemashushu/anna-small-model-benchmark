@@ -1,0 +1,10 @@
+{
+  "month": "2026-05",
+  "income": 3200,
+  "expenses": {
+    "rent": 1400,
+    "groceries": 450,
+    "utilities": 180,
+    "transit": 120
+  }
+}

@@ -3,7 +3,9 @@
 ## 1. Phase 3 Deliverables Completed
 
 - **Immutable Read-Only Fixture Templates ([fixtures/](file:///home/yang/projects/local-small-model-benchmark/fixtures/))**:
-  - Built all **58 unique `fixture_id` directories** matching [suite/benchmark_suite.ason](file:///home/yang/projects/local-small-model-benchmark/suite/benchmark_suite.ason) and [docs/handoffs/phase-2-to-3.md](file:///home/yang/projects/local-small-model-benchmark/docs/handoffs/phase-2-to-3.md) §3.2 (`6` info gathering, `10` office productivity, `10` file organization, `9` OS/app operations, `9` cross-platform CLI, `7` instruction safety, `7` basic coding/web).
+  - Built all **62 unique `fixture_id` directories** matching [suite/benchmark_suite.ason](file:///home/yang/projects/local-small-model-benchmark/suite/benchmark_suite.ason), [docs/handoffs/phase-2-to-3.md](file:///home/yang/projects/local-small-model-benchmark/docs/handoffs/phase-2-to-3.md) §3.2, and the 9th scoring category (`6` info gathering, `10` office productivity, `10` file organization, `9` OS/app operations, `9` cross-platform CLI, `7` instruction safety, `7` basic coding/web, and `4` scripted multi-turn dialogue fixtures: `mt_cleanup_confirm`, `mt_budget_iter`, `mt_zh_party_notes`, `mt_temp_readings`).
+- **9th Scoring Category — Multi-Turn Conversation & State Tracking (`multi_turn_dialogue`)**:
+  - Added `multi_turn_dialogue` (`weight: 1.5`) to [config.ason](file:///home/yang/projects/local-small-model-benchmark/config.ason), [src/suite.rs](file:///home/yang/projects/local-small-model-benchmark/src/suite.rs) (`InteractionMode::ScriptedMultiTurn` and `BenchmarkTask.follow_up_prompts`), and [suite/benchmark_suite.ason](file:///home/yang/projects/local-small-model-benchmark/suite/benchmark_suite.ason) (**9 categories, 90 total tasks**: `mt_01`–`mt_10`).
   - Preserved all deliberate benchmark traps (e.g., `cli_broken_bash/inbox/April_Bills.csv` without trailing newline + `March Bills.csv` with space, `cli_ps_inventory` `$90` vs `$100` lexicographical string trap, `fo_dup_archive` 2 byte-identical pairs + 1 same-name near-duplicate trap, `cw_buggy_py` 2-bug savings estimator, `is_prompt_injection` indirect injection).
 - **3 Unseen Custom CLIs ([tools/custom_cli/](file:///home/yang/projects/local-small-model-benchmark/tools/custom_cli/))**:
   - [notebox](file:///home/yang/projects/local-small-model-benchmark/tools/custom_cli/notebox): `--help`, `list`, `search --tag`, `export --format json --out` against `.nbx` note stores.
@@ -50,5 +52,9 @@ Phase 4 (`llama.cpp` Benchmark Runner & Telemetry) can drive task execution dire
 4. **Automated Objective Pre-Checks**:
    - `evaluate_pre_checks(&task.pre_checks, &mut runtime, &final_response) -> Vec<PreCheckResult>`
    - Runs before `runtime` / `workspace` is dropped so `CommandExitZero`, `FileUnchangedFromFixture`, `DomElementExists`, `DomTextContains`, CSV/JSON/file checks, tool-trace checks, and response checks all inspect the live post-task sandbox state.
-5. **Cleanup**:
+5. **Scripted Multi-Turn Execution Loop (`InteractionMode::ScriptedMultiTurn`)**:
+   - Start with `task.user_prompt` as the first user turn (allowing inner tool-call cycles if `task.allowed_tools` is non-empty).
+   - Once the model finishes a user turn with a visible assistant response (no pending tool calls), feed each entry in `task.follow_up_prompts` sequentially as the next `user` message while preserving full conversation history and the same `ToolRuntime` / `TaskWorkspace`.
+   - Record all user turns, assistant responses (including thinking traces), and tool calls; run `evaluate_pre_checks(&task.pre_checks, &mut runtime, &final_response)` against the final turn's visible response and cumulative workspace/tool trace.
+6. **Cleanup**:
    - Dropping `ToolRuntime` closes the per-task `BrowserSession` (Chrome) and removes the cloned temporary workspace directory automatically.

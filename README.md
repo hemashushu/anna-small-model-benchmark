@@ -10,11 +10,12 @@ Rather than focusing purely on academic benchmarks or software engineering tasks
 
 ## Target Use Cases & Scoring Categories
 
-The benchmark suite is organized into **8 categories** aligned with everyday consumer workflows (**at least 10 tasks per category**, 80+ tasks total). Default category weights are configurable and intentionally lower for coding/web tasks to match the non-developer audience:
+The benchmark suite is organized into **9 categories** aligned with everyday consumer workflows (**at least 10 tasks per category**, 90+ tasks total). Default category weights are configurable and intentionally lower for coding/web tasks to match the non-developer audience:
 
 | Category | Scope | Default Weight |
 | :--- | :--- | :---: |
 | **Everyday Assistance & Communication** | Daily Q&A, advice, casual chat, ambiguous/underspecified intent resolution, and natural bilingual communication (including Chinese). | `1.5` |
+| **Multi-Turn Conversation & State Tracking** | Scripted multi-turn user-assistant conversations testing constraint retention, pronoun/error correction, scoped confirmation loops, and iterative artifact updates. | `1.5` |
 | **Information Gathering & Synthesis** | Collecting, organizing, and summarizing information from local notes and mock web pages. | `1.5` |
 | **Office Productivity** | Creating and editing simple documents, spreadsheets, and slide presentations. | `1.2` |
 | **File & Personal Data Organization** | Organizing folders, renaming files, and converting or extracting structured content. | `1.2` |
@@ -45,7 +46,7 @@ The benchmark runner targets portable `x86_64` Linux and is calibrated for the p
 
 ### Capability Evaluation (Scored via Benchmark Suite)
 
-Measured across the 8 categories above:
+Measured across the 9 categories above:
 
 - **General Knowledge**: Everyday factual accuracy and practical awareness.
 - **Comprehension & Communication**: Understanding vague or implicit user intent, following instructions, and communicating clearly (including Chinese proficiency).
