@@ -122,7 +122,25 @@ Run the complete benchmark sequentially across all ready models in `data/models_
 - **Re-running specific models**: Pass `--model <substr>` without `--resume` (or delete the specific `data/runs/<sanitized_model_id>.ason` file before re-running with `--resume`).
 - **Running subsets**: You can combine `--model`, `--category`, `--task`, `--probe`, `--skip-micro-bench`, `--skip-context-probes`, and `--skip-tasks` (see [CLI.md](CLI.md)).
 
-### Step 6: Developer Validation Suite (Optional)
+### Step 6: Grade & Aggregate Weighted Scores (`data/scores.ason`)
+
+After all models finish running under `data/runs/`, initialize the structured score table (`data/scores.ason`), optionally review individual responses against the 0–5 rubrics, and refresh weighted totals:
+
+```bash
+# 1. Initialize data/scores.ason seeded with objective pre-check baseline scores
+./target/release/lsmb init-scores --config config.ason --seed-from-prechecks
+
+# 2. Inspect any task response, tool trace, pre-checks, and 0-5 rubric in detail
+./target/release/lsmb inspect-task --model empero-ai/Qwen3.8-4B-Q4_K_M --task mt_05_scoped_delete_confirmation_loop
+
+# 3. (Optional) Override an individual task grade manually (preserved across future init-scores merges)
+./target/release/lsmb set-score --model empero-ai/Qwen3.8-4B-Q4_K_M --task ec_01_weekend_trip_budget --score 4.5 --notes "Minor arithmetic note"
+
+# 4. Recalculate weighted totals & per-category averages anytime config.ason weights change
+./target/release/lsmb refresh-scores --config config.ason --print-categories
+```
+
+### Step 7: Developer Validation Suite (Optional)
 
 If you modify Rust code or fixtures, run the full repository validation suite on the host:
 

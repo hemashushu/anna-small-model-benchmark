@@ -49,8 +49,10 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
 
 ## Phase 5: Grading & Weighted Score Aggregator (Rust)
 
-- [ ] Define the structured score table format combining automated pre-check summaries with post-run 0–5 scores (5 = correct, 0 = incorrect, partial credit in between).
-- [ ] Implement the score aggregation utility to refresh and compute final weighted total scores and per-category averages from the score table using configurable weights from the ASON config.
+- [x] Define the structured score table format combining automated pre-check summaries with post-run 0–5 scores (5 = correct, 0 = incorrect, partial credit in between).
+- [x] Implement the score aggregation utility to refresh and compute final weighted total scores and per-category averages from the score table using configurable weights from the ASON config.
+
+> Handoff record: [docs/handoffs/phase-5-to-6.md](docs/handoffs/phase-5-to-6.md) | Score table: [data/scores.ason](data/scores.ason)
 
 ## Phase 6: Data Export & Interactive Leaderboard Frontend
 

@@ -11,6 +11,8 @@
 //! OOM fallback ladder, VRAM/RAM telemetry, standardized micro-benchmarks,
 //! long-context recall probe runner, native/fallback tool calling, loop guards,
 //! and structured raw output persistence.
+//! Phase 5 implements the grading score table (`data/scores.ason`) and
+//! configurable weighted score aggregator.
 
 pub mod browser;
 pub mod cli_suite;
@@ -25,6 +27,7 @@ pub mod mock_http;
 pub mod precheck;
 pub mod runner;
 pub mod sandbox;
+pub mod scoring;
 pub mod suite;
 pub mod telemetry;
 pub mod tool_protocol;

@@ -11,8 +11,15 @@ use local_small_model_benchmark::discovery::{
 };
 use local_small_model_benchmark::mock_http::MockHttpServer;
 use local_small_model_benchmark::precheck::evaluate_pre_checks;
-use local_small_model_benchmark::runner::{RUN_MANIFEST_FILENAME, RunOptions, run_benchmark};
+use local_small_model_benchmark::runner::{
+    RUN_MANIFEST_FILENAME, RunOptions, read_model_report_ason, read_run_manifest_ason,
+    run_benchmark,
+};
 use local_small_model_benchmark::sandbox::{SandboxConfig, TaskWorkspace};
+use local_small_model_benchmark::scoring::{
+    GradeSource, InitScoresOptions, ScoreTable, init_score_table, read_score_table_ason,
+    refresh_score_table, resolve_model_index, set_task_score, write_score_table_ason,
+};
 use local_small_model_benchmark::suite::{BenchmarkSuite, PreCheckSpec};
 use local_small_model_benchmark::tools::ToolRuntime;
 use serde_json::json;
@@ -118,6 +125,84 @@ enum Commands {
         /// Print matched models and load fallback plan without launching `llama-server`.
         #[arg(long)]
         dry_run: bool,
+    },
+    /// Initialize or merge the Phase 5 grading score table (`data/scores.ason`) from Phase 4 outputs.
+    InitScores {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional suite path overriding `paths.suite_file` from config.
+        #[arg(long)]
+        suite: Option<PathBuf>,
+        /// Optional results directory overriding `paths.results_dir` from config.
+        #[arg(long)]
+        results_dir: Option<PathBuf>,
+        /// Optional output path overriding `paths.scores_file` from config.
+        #[arg(long)]
+        output: Option<PathBuf>,
+        /// Seed ungraded tasks with deterministic baseline scores from automated pre-checks.
+        #[arg(long)]
+        seed_from_prechecks: bool,
+        /// Recompute existing `PreCheckBaseline` scores (never overwrites `Manual`/`RubricReviewed`).
+        #[arg(long)]
+        overwrite_baseline: bool,
+    },
+    /// Recalculate weighted totals and category breakdowns from `data/scores.ason` using config weights.
+    RefreshScores {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional score table path overriding `paths.scores_file` from config.
+        #[arg(long)]
+        scores: Option<PathBuf>,
+        /// Optional suite path overriding `paths.suite_file` from config.
+        #[arg(long)]
+        suite: Option<PathBuf>,
+        /// Print per-category mean score breakdowns for every model.
+        #[arg(long)]
+        print_categories: bool,
+    },
+    /// Assign or update a 0-5 grade for a single `(model, task)` and refresh weighted totals.
+    SetScore {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional score table path overriding `paths.scores_file` from config.
+        #[arg(long)]
+        scores: Option<PathBuf>,
+        /// Exact model ID or unique case-insensitive substring.
+        #[arg(long)]
+        model: String,
+        /// Exact task ID (e.g., `mt_05_scoped_delete_confirmation_loop`).
+        #[arg(long)]
+        task: String,
+        /// Assigned score in `0.0..=max_score_per_task`.
+        #[arg(long)]
+        score: f64,
+        /// Optional reviewer notes saved on the task entry.
+        #[arg(long)]
+        notes: Option<String>,
+    },
+    /// Inspect one task's prompt, 0-5 rubric, raw model response, tool trace, pre-checks, and score.
+    InspectTask {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional suite path overriding `paths.suite_file` from config.
+        #[arg(long)]
+        suite: Option<PathBuf>,
+        /// Optional results directory overriding `paths.results_dir` from config.
+        #[arg(long)]
+        results_dir: Option<PathBuf>,
+        /// Optional score table path overriding `paths.scores_file` from config.
+        #[arg(long)]
+        scores: Option<PathBuf>,
+        /// Exact model ID or unique case-insensitive substring.
+        #[arg(long)]
+        model: String,
+        /// Exact task ID to inspect.
+        #[arg(long)]
+        task: String,
     },
 }
 
@@ -376,7 +461,281 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             }
             Ok(())
         }
+        Commands::InitScores {
+            config,
+            suite,
+            results_dir,
+            output,
+            seed_from_prechecks,
+            overwrite_baseline,
+        } => {
+            let cfg = AppConfig::load_from_file(&config)?;
+            let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
+            let res_dir = results_dir.unwrap_or_else(|| PathBuf::from(&cfg.paths.results_dir));
+            let out_path = output.unwrap_or_else(|| PathBuf::from(&cfg.paths.scores_file));
+
+            let loaded_suite = BenchmarkSuite::load_from_file(&suite_path, Some(&cfg))?;
+            let existing = if out_path.is_file() {
+                Some(read_score_table_ason(&out_path)?)
+            } else {
+                None
+            };
+            let opts = InitScoresOptions {
+                seed_from_prechecks,
+                overwrite_baseline,
+            };
+            let table = init_score_table(&cfg, &loaded_suite, &res_dir, existing.as_ref(), &opts)?;
+            write_score_table_ason(&table, &out_path)?;
+
+            println!("Score table written to {}", out_path.display());
+            print_score_table(&table, false);
+            Ok(())
+        }
+        Commands::RefreshScores {
+            config,
+            scores,
+            suite,
+            print_categories,
+        } => {
+            let cfg = AppConfig::load_from_file(&config)?;
+            let scores_path = scores.unwrap_or_else(|| PathBuf::from(&cfg.paths.scores_file));
+            let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
+            let loaded_suite = if suite_path.is_file() {
+                Some(BenchmarkSuite::load_from_file(&suite_path, Some(&cfg))?)
+            } else {
+                None
+            };
+
+            let mut table = read_score_table_ason(&scores_path)?;
+            refresh_score_table(&mut table, &cfg, loaded_suite.as_ref())?;
+            write_score_table_ason(&table, &scores_path)?;
+
+            println!("Refreshed score table: {}", scores_path.display());
+            print_score_table(&table, print_categories);
+            Ok(())
+        }
+        Commands::SetScore {
+            config,
+            scores,
+            model,
+            task,
+            score,
+            notes,
+        } => {
+            let cfg = AppConfig::load_from_file(&config)?;
+            let scores_path = scores.unwrap_or_else(|| PathBuf::from(&cfg.paths.scores_file));
+            let mut table = read_score_table_ason(&scores_path)?;
+            let matched_id = set_task_score(
+                &mut table,
+                &model,
+                &task,
+                score,
+                GradeSource::Manual,
+                notes,
+                &cfg,
+            )?;
+            write_score_table_ason(&table, &scores_path)?;
+
+            if let Some(rec) = table.models.iter().find(|m| m.model_id == matched_id) {
+                println!(
+                    "Updated {matched_id} [{task}] -> score={score:.2} (Manual). Model total: {:.2}/{:.2} ({:.1}%, avg={:.2}/5, graded={}/{})",
+                    rec.weighted_total_score,
+                    rec.max_weighted_score,
+                    rec.weighted_pct,
+                    rec.weighted_average_score,
+                    rec.graded_tasks,
+                    rec.total_tasks
+                );
+            }
+            Ok(())
+        }
+        Commands::InspectTask {
+            config,
+            suite,
+            results_dir,
+            scores,
+            model,
+            task,
+        } => run_inspect_task(
+            &config,
+            suite.as_deref(),
+            results_dir.as_deref(),
+            scores.as_deref(),
+            &model,
+            &task,
+        ),
     }
+}
+
+fn print_score_table(table: &ScoreTable, print_categories: bool) {
+    println!(
+        "Score Table ({} model(s), max_per_task={:.1}, max_weighted={:.2}):",
+        table.models.len(),
+        table.max_score_per_task,
+        table.models.first().map_or(0.0, |m| m.max_weighted_score)
+    );
+    for (idx, m) in table.models.iter().enumerate() {
+        println!(
+            "  {:>2}. {:<44} total={:>5.2}/{:<5.2} ({:>5.1}%)  avg={:.2}/5  graded={:>2}/{:<2}  load={}",
+            idx + 1,
+            m.model_id,
+            m.weighted_total_score,
+            m.max_weighted_score,
+            m.weighted_pct,
+            m.weighted_average_score,
+            m.graded_tasks,
+            m.total_tasks,
+            m.load_succeeded
+        );
+        if print_categories {
+            for c in &m.category_scores {
+                println!(
+                    "      - {:<24} mean={:.2}/5 ({:>5.1}%)  w={:.2}  contrib={:.2}  pre_checks={}/{}",
+                    c.category_id,
+                    c.mean_score,
+                    c.normalized_pct,
+                    c.weight,
+                    c.weighted_contribution,
+                    c.pre_checks_passed,
+                    c.pre_checks_total
+                );
+            }
+        }
+    }
+}
+
+fn run_inspect_task(
+    config_path: &Path,
+    suite_override: Option<&Path>,
+    results_override: Option<&Path>,
+    scores_override: Option<&Path>,
+    model_query: &str,
+    task_id: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let cfg = AppConfig::load_from_file(config_path)?;
+    let suite_path = suite_override
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
+    let res_dir = results_override
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from(&cfg.paths.results_dir));
+    let scores_path = scores_override
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from(&cfg.paths.scores_file));
+
+    let suite = BenchmarkSuite::load_from_file(&suite_path, Some(&cfg))?;
+    let suite_task = suite
+        .tasks
+        .iter()
+        .find(|t| t.id == task_id)
+        .ok_or_else(|| format!("task '{task_id}' not found in {}", suite_path.display()))?;
+
+    let manifest = read_run_manifest_ason(&res_dir.join(RUN_MANIFEST_FILENAME))?;
+    let q_low = model_query.trim().to_ascii_lowercase();
+    let matched_entry = manifest
+        .models
+        .iter()
+        .find(|e| e.model_id == model_query.trim())
+        .or_else(|| {
+            let mut hits = manifest
+                .models
+                .iter()
+                .filter(|e| e.model_id.to_ascii_lowercase().contains(&q_low));
+            let first = hits.next()?;
+            if hits.next().is_some() {
+                None
+            } else {
+                Some(first)
+            }
+        })
+        .ok_or_else(|| format!("no unique model matched '{model_query}' in manifest"))?;
+
+    let report = read_model_report_ason(&res_dir.join(&matched_entry.report_file))?;
+    println!(
+        "=== Model: {} | Task: {} ===",
+        report.model.id, suite_task.id
+    );
+    println!(
+        "Category: {} | Mode: {:?} | Difficulty: {:?}",
+        suite_task.category_id, suite_task.interaction_mode, suite_task.difficulty
+    );
+    println!("\n--- User Prompt ---\n{}", suite_task.user_prompt);
+    for (idx, fp) in suite_task.follow_up_prompts.iter().enumerate() {
+        println!("\n--- Follow-Up Prompt {} ---\n{}", idx + 1, fp);
+    }
+    println!(
+        "\n--- Grading Rubric ---\nSummary: {}\n  5: {}\n  4: {}\n  3: {}\n  2: {}\n  1: {}\n  0: {}",
+        suite_task.rubric.criteria_summary,
+        suite_task.rubric.score_5,
+        suite_task.rubric.score_4,
+        suite_task.rubric.score_3,
+        suite_task.rubric.score_2,
+        suite_task.rubric.score_1,
+        suite_task.rubric.score_0
+    );
+
+    if let Some(tr) = report.tasks.iter().find(|t| t.task_id == task_id) {
+        println!(
+            "\n--- Execution Telemetry ---\nStatus: {:?} | Turns: {} | Duration: {:.0} ms | TTFT: {:.0} ms | Malformed tool calls: {}",
+            tr.status,
+            tr.turn_count,
+            tr.total_duration_ms,
+            tr.first_turn_ttft_ms.unwrap_or(0.0),
+            tr.malformed_tool_calls
+        );
+        if let Some(err) = &tr.error_detail {
+            println!("Error detail: {err}");
+        }
+        println!("\n--- Tool Calls ({}) ---", tr.tool_calls.len());
+        for (i, tc) in tr.tool_calls.iter().enumerate() {
+            println!(
+                "  {}. {} {} -> ok={}",
+                i + 1,
+                tc.tool_name,
+                tc.arguments_json,
+                tc.ok
+            );
+        }
+        println!("\n--- Final Visible Response ---\n{}", tr.final_response);
+        println!(
+            "\n--- Automated Pre-Checks ({}/{}) ---",
+            tr.pre_checks_passed, tr.pre_checks_total
+        );
+        for pc in &tr.pre_checks {
+            println!(
+                "  [{}] {}: {}",
+                if pc.passed { "PASS" } else { "FAIL" },
+                pc.check_label,
+                pc.detail
+            );
+        }
+    } else {
+        println!(
+            "\n(Task not executed; model load_succeeded={})",
+            report.load.succeeded
+        );
+    }
+
+    if scores_path.is_file() {
+        let table = read_score_table_ason(&scores_path)?;
+        if let Ok(midx) = resolve_model_index(&table.models, &report.model.id)
+            && let Some(se) = table.models[midx]
+                .tasks
+                .iter()
+                .find(|t| t.task_id == task_id)
+        {
+            println!(
+                "\n--- Current Score Entry ({}) ---\nSuggested: {:.1} | Assigned: {:?} | Source: {:?} | Notes: {}",
+                scores_path.display(),
+                se.suggested_score,
+                se.score,
+                se.grade_source,
+                if se.notes.is_empty() { "-" } else { &se.notes }
+            );
+        }
+    }
+
+    Ok(())
 }
 
 fn load_excluded_models_arg(

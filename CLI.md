@@ -6,8 +6,8 @@ Reference documentation for the **`lsmb`** (`local-small-model-benchmark`) comma
 
 ## Current Implementation Scope
 
-- **Implemented (Phases 1–4)**: `validate-config`, `discover`, `validate-suite`, `validate-fixtures`, `sandbox-smoke`, and `run`.
-- **Upcoming (Phases 5–6)**: Grading/weighted score aggregation and interactive static leaderboard export.
+- **Implemented (Phases 1–5)**: `validate-config`, `discover`, `validate-suite`, `validate-fixtures`, `sandbox-smoke`, `run`, `init-scores`, `refresh-scores`, `set-score`, and `inspect-task`.
+- **Upcoming (Phase 6)**: Interactive static leaderboard export (`data/leaderboard.json`) and HTML/CSS/JS frontend.
 
 ## Invocation & Global Options
 
@@ -150,6 +150,80 @@ lsmb run --config config.ason --resume
 
 ---
 
+### 7. `init-scores`
+
+Builds or merges the Phase 5 grading score table (`data/scores.ason`) from `data/runs/run_manifest.ason` and per-model `.ason` reports, combining automated objective pre-check summaries with `0..=5` grading slots. Preserves existing `Manual` and `RubricReviewed` scores and notes on merge.
+
+```bash
+lsmb init-scores [OPTIONS]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--suite <PATH>` | `paths.suite_file` | Override benchmark suite ASON path. |
+| `--results-dir <PATH>` | `paths.results_dir` (`data/runs`) | Directory containing Phase 4 `.ason` reports and `run_manifest.ason`. |
+| `--output <PATH>` | `paths.scores_file` (`data/scores.ason`) | Output score table path. |
+| `--seed-from-prechecks` | `false` | Seed `Ungraded` tasks with deterministic `0.5`-rounded baseline scores from objective pre-checks. |
+| `--overwrite-baseline` | `false` | Re-seed existing `PreCheckBaseline` entries as well (never overwrites `Manual` or `RubricReviewed`). |
+
+---
+
+### 8. `refresh-scores`
+
+Reloads `data/scores.ason`, validates all score invariants, recalculates per-category averages, weighted total scores, and model rankings using the current `scoring.category_weights` in `config.ason`, saves atomically, and prints the ranked summary table.
+
+```bash
+lsmb refresh-scores [--config <PATH>] [--scores <PATH>] [--suite <PATH>] [--print-categories]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--scores <PATH>` | `paths.scores_file` (`data/scores.ason`) | Override score table path. |
+| `--suite <PATH>` | `paths.suite_file` | Override suite path for task/category cross-validation. |
+| `--print-categories` | `false` | Print per-category mean score breakdowns under every model. |
+
+---
+
+### 9. `set-score`
+
+Assigns or updates a `0.0..=max_score_per_task` grade (`GradeSource::Manual`) for a single `(model, task)` pair in `data/scores.ason` and immediately refreshes weighted totals.
+
+```bash
+lsmb set-score --model <QUERY> --task <TASK_ID> --score <0..5> [--notes <TEXT>]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--scores <PATH>` | `paths.scores_file` (`data/scores.ason`) | Override score table path. |
+| `--model <QUERY>` | *(required)* | Exact `model_id` or unique case-insensitive substring. |
+| `--task <TASK_ID>` | *(required)* | Exact task ID (e.g., `mt_05_scoped_delete_confirmation_loop`). |
+| `--score <FLOAT>` | *(required)* | Assigned score in `0.0..=5.0`. |
+| `--notes <TEXT>` | *(preserve existing)* | Optional reviewer notes recorded on the task entry. |
+
+---
+
+### 10. `inspect-task`
+
+Displays a task's user/follow-up prompts, explicit `0–5` grading rubric anchors, the model's `final_response`, tool execution trace, automated pre-check pass/fail details, and current `data/scores.ason` entry for fast post-run review.
+
+```bash
+lsmb inspect-task --model <QUERY> --task <TASK_ID>
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--suite <PATH>` | `paths.suite_file` | Override benchmark suite ASON path. |
+| `--results-dir <PATH>` | `paths.results_dir` (`data/runs`) | Override Phase 4 reports directory. |
+| `--scores <PATH>` | `paths.scores_file` (`data/scores.ason`) | Override score table path. |
+| `--model <QUERY>` | *(required)* | Exact `model_id` or unique case-insensitive substring. |
+| `--task <TASK_ID>` | *(required)* | Exact task ID to inspect. |
+
+---
+
 ## Configuration (`config.ason`)
 
 All repository roots, `llama.cpp` loading policies, runtime guardrails, and scoring weights live in [config.ason](config.ason) using [ASON](https://github.com/hemashushu/ason/blob/main/README.md#5-quick-reference).
@@ -184,3 +258,4 @@ To silently exclude specific model IDs (`<publisher>/<model_stem>`) from discove
 - **`data/models_inventory.ason`** (from `discover`): `generated_at_unix_secs`, `sources_scanned`, deduplicated `models` (quantization, size, exact parameter count, architecture, declared `context_length`, split shard completeness, associated `mmproj` files, template tool/thinking hints), `exact_duplicates`, `same_quant_overlaps`, `excluded_auxiliary_files`, and `unreadable_files`.
 - **`data/runs/<sanitized_model_id>.ason`** (from `run`, where `/`, `\`, `:` become `__` and spaces become `_`): Full per-model `ModelRunReport` containing static model metadata, `load` attempt history, `runtime` telemetry (effective sampling, thinking state, native vs. fallback tool calling, `pre_load`/`idle_loaded`/`peak` VRAM & RAM), `micro_benchmark` speeds, `context_probes` + `context_recall_summary`, all `tasks` (turn-by-turn transcripts, thinking traces, tool traces, latency, automated `pre_checks`), and `stability` counters.
 - **`data/runs/run_manifest.ason`** (from `run`): Index of all processed or resumed model reports (`model_id`, `report_file`, `completed`, `load_succeeded`, `tasks_completed`, `tasks_attempted`).
+- **`data/scores.ason`** (from `init-scores` / `refresh-scores` / `set-score`): Structured `ScoreTable` containing `category_weights` snapshot, ranked `models` (`weighted_total_score`, `max_weighted_score`, `weighted_average_score`, `weighted_pct`, `category_scores`), and per-task rows (`pre_check_summary`, `suggested_score`, `score`, `grade_source`, `notes`).
