@@ -74,7 +74,7 @@
         suite_file: "suite/benchmark_suite.ason"
         results_dir: "data/runs"
         scores_file: "data/scores.ason"
-        leaderboard_data_file: "data/leaderboard.json"
+        leaderboard_data_file: "docs/data/leaderboard.json"
     }
 
     scoring: {

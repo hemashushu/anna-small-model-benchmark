@@ -9,6 +9,7 @@ use local_small_model_benchmark::config::{AppConfig, ExcludedModelsConfig};
 use local_small_model_benchmark::discovery::{
     discover_models_with_exclusions, read_inventory_ason, write_inventory_ason,
 };
+use local_small_model_benchmark::export::{build_leaderboard_export, write_leaderboard_json};
 use local_small_model_benchmark::grading::{
     ApplyGradesOptions, BLIND_MAPPING_FILENAME, DEFAULT_PACKETS_DIR, ExportGradingPacketsOptions,
     GradingStatusSummary, apply_grade_items, compute_grading_status, export_grading_packets,
@@ -271,6 +272,24 @@ enum Commands {
         /// Print every remaining pending task ID regardless of count.
         #[arg(long)]
         verbose: bool,
+    },
+    /// Merge `data/scores.ason` with Phase 4 telemetry and export `docs/data/leaderboard.json`.
+    ExportLeaderboard {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional suite path overriding `paths.suite_file` from config.
+        #[arg(long)]
+        suite: Option<PathBuf>,
+        /// Optional results directory overriding `paths.results_dir` from config.
+        #[arg(long)]
+        results_dir: Option<PathBuf>,
+        /// Optional score table path overriding `paths.scores_file` from config.
+        #[arg(long)]
+        scores: Option<PathBuf>,
+        /// Optional JSON output path overriding `paths.leaderboard_data_file` from config.
+        #[arg(long)]
+        output: Option<PathBuf>,
     },
 }
 
@@ -774,6 +793,54 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let table = read_score_table_ason(&scores_path)?;
             let status = compute_grading_status(&table);
             print_grading_status(&scores_path, &status, verbose);
+            Ok(())
+        }
+        Commands::ExportLeaderboard {
+            config,
+            suite,
+            results_dir,
+            scores,
+            output,
+        } => {
+            let cfg = AppConfig::load_from_file(&config)?;
+            let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
+            let res_dir = results_dir.unwrap_or_else(|| PathBuf::from(&cfg.paths.results_dir));
+            let scores_path = scores.unwrap_or_else(|| PathBuf::from(&cfg.paths.scores_file));
+            let out_path =
+                output.unwrap_or_else(|| PathBuf::from(&cfg.paths.leaderboard_data_file));
+
+            let loaded_suite = BenchmarkSuite::load_from_file(&suite_path, Some(&cfg))?;
+            let table = read_score_table_ason(&scores_path)?;
+            let export = build_leaderboard_export(&cfg, &loaded_suite, &table, &res_dir)?;
+            write_leaderboard_json(&export, &out_path)?;
+
+            let size_kb = std::fs::metadata(&out_path)
+                .map(|m| m.len() as f64 / 1024.0)
+                .unwrap_or(0.0);
+            println!(
+                "Exported {} ({} models, {} categories, {:.1} KiB) -> {}",
+                export.benchmark_name,
+                export.models.len(),
+                export.categories.len(),
+                size_kb,
+                out_path.display()
+            );
+            println!(
+                "  Grading coverage: rubric_reviewed={}, manual={}, precheck_baseline={}, ungraded={}",
+                export.grading_summary.rubric_reviewed,
+                export.grading_summary.manual,
+                export.grading_summary.precheck_baseline,
+                export.grading_summary.ungraded
+            );
+            if let Some(top) = export.models.first() {
+                println!(
+                    "  #1: {} ({:.2}/{:.2}, {:.1}%)",
+                    top.model_id,
+                    top.weighted_total_score,
+                    top.max_weighted_score,
+                    top.weighted_pct
+                );
+            }
             Ok(())
         }
     }

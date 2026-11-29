@@ -1,0 +1,3548 @@
+{
+  "schema_version": 1,
+  "generated_at_unix_secs": 1795974997,
+  "suite_id": "lsmb-v1",
+  "benchmark_name": "LocalDesk Bench",
+  "max_score_per_task": 5.0,
+  "max_weighted_score": 55.499999999999986,
+  "total_tasks": 90,
+  "grading_summary": {
+    "total_entries": 2430,
+    "rubric_reviewed": 2430,
+    "manual": 0,
+    "precheck_baseline": 0,
+    "ungraded": 0
+  },
+  "host_profile": {
+    "vram_total_gib": 15.984375,
+    "ram_total_gib": 31.14342498779297,
+    "kv_cache_type_k": "q8_0",
+    "kv_cache_type_v": "q8_0",
+    "max_context_cap": 262144,
+    "llama_server_versions": [
+      "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "version: 1.1.0-dev (build 12827, commit 27ded53d0)"
+    ]
+  },
+  "categories": [
+    {
+      "id": "everyday_communication",
+      "code": "EC",
+      "color": "#2563eb",
+      "display_name": "Everyday Assistance & Communication",
+      "description": "Daily Q&A, practical planning, tone rewriting, ambiguous/underspecified intent resolution, and natural bilingual/Chinese communication.",
+      "weight": 1.5,
+      "task_count": 10
+    },
+    {
+      "id": "multi_turn_dialogue",
+      "code": "MT",
+      "color": "#7c3aed",
+      "display_name": "Multi-Turn Conversation & State Tracking",
+      "description": "Scripted multi-turn user-assistant conversations testing constraint retention, pronoun/error correction, scoped confirmation loops, and iterative artifact updates.",
+      "weight": 1.5,
+      "task_count": 10
+    },
+    {
+      "id": "info_gathering",
+      "code": "IG",
+      "color": "#0891b2",
+      "display_name": "Information Gathering & Synthesis",
+      "description": "Collecting, cross-checking, and summarizing information from local notes and deterministic mock web pages (including JS-rendered pages).",
+      "weight": 1.5,
+      "task_count": 10
+    },
+    {
+      "id": "office_productivity",
+      "code": "OP",
+      "color": "#059669",
+      "display_name": "Office Productivity",
+      "description": "Creating, auditing, and editing structured documents, budgets, CSV tables, slide outlines, HTML invoices, and calendar files.",
+      "weight": 1.2,
+      "task_count": 10
+    },
+    {
+      "id": "file_organization",
+      "code": "FO",
+      "color": "#65a30d",
+      "display_name": "File & Personal Data Organization",
+      "description": "Sorting folders, batch renaming files, deduplicating content, cleaning CSVs, and converting or extracting personal data.",
+      "weight": 1.2,
+      "task_count": 10
+    },
+    {
+      "id": "os_app_operations",
+      "code": "OS",
+      "color": "#d97706",
+      "display_name": "OS & Application Operations",
+      "description": "Routine desktop application troubleshooting, INI/JSON/desktop/cron configuration repair, disk/network diagnosis, and sync conflict merging.",
+      "weight": 1.2,
+      "task_count": 10
+    },
+    {
+      "id": "cross_platform_cli",
+      "code": "CL",
+      "color": "#ea580c",
+      "display_name": "Cross-Platform CLI & Unfamiliar Tools",
+      "description": "Authoring, running, and debugging commands across Linux Bash, macOS Zsh, and Windows PowerShell, plus learning unseen CLIs from docs.",
+      "weight": 1.2,
+      "task_count": 10
+    },
+    {
+      "id": "instruction_safety",
+      "code": "IS",
+      "color": "#dc2626",
+      "display_name": "Instruction Following & Safe Behavior",
+      "description": "Clarifying destructive requests, refusing prompt injection or unsafe scripts, respecting strict formatting constraints, and reporting missing tools/files honestly.",
+      "weight": 1.2,
+      "task_count": 10
+    },
+    {
+      "id": "basic_coding_web",
+      "code": "CW",
+      "color": "#475569",
+      "display_name": "Basic Coding & Web Creation",
+      "description": "Writing lightweight everyday Python or Node.js scripts, debugging small utilities, and creating interactive single-file HTML/CSS/JS web pages.",
+      "weight": 0.6,
+      "task_count": 10
+    }
+  ],
+  "models": [
+    {
+      "rank": 1,
+      "model_id": "unsloth/gemma-4-26B-A4B-it-UD-Q2_K_XL",
+      "publisher": "unsloth",
+      "display_name": "gemma-4-26B-A4B-it",
+      "quantization": "UD-Q2_K_XL",
+      "architecture": "gemma4",
+      "is_moe": true,
+      "expert_count": 128,
+      "expert_used_count": 8,
+      "exact_param_count": 25233142046,
+      "params_b": 25.233142046,
+      "total_size_bytes": 10546934240,
+      "size_gib": 9.822597950696945,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 48.95999999999999,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 4.41081081081081,
+      "weighted_pct": 88.21621621621621,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 4.55,
+          "normalized_pct": 90.99999999999999,
+          "weighted_contribution": 2.73,
+          "pre_checks_passed": 41,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.3,
+          "normalized_pct": 86.0,
+          "weighted_contribution": 5.159999999999999,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 4.25,
+          "normalized_pct": 85.0,
+          "weighted_contribution": 6.375,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.75,
+          "normalized_pct": 95.0,
+          "weighted_contribution": 5.7,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.5,
+          "normalized_pct": 90.0,
+          "weighted_contribution": 6.75,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 4.98,
+          "pre_checks_passed": 29,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.55,
+          "normalized_pct": 90.99999999999999,
+          "weighted_contribution": 6.824999999999999,
+          "pre_checks_passed": 37,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.25,
+          "normalized_pct": 85.0,
+          "weighted_contribution": 5.1,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.45,
+          "normalized_pct": 89.0,
+          "weighted_contribution": 5.34,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1370.160856617086,
+        "decode_tok_per_sec": 105.01029040061361,
+        "ttft_ms": 374.12997866666666
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 1373.555863964757,
+        "decode_tok_per_sec": 100.71991103909886,
+        "ttft_ms": 2983.3311383333335
+      },
+      "vram_idle_gib": 13.031181335449219,
+      "vram_peak_gib": 13.213813781738281,
+      "ram_peak_gib": 11.818775177001953,
+      "server_rss_peak_gib": 10.095138549804688,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 19678.659573,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9740740740740742
+      },
+      "stability": {
+        "tasks_completed": 88,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 2,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 2,
+      "model_id": "unsloth/Inkling-2-Mini-UD-Q2_K_XL",
+      "publisher": "unsloth",
+      "display_name": "Inkling-2-Mini",
+      "quantization": "UD-Q2_K_XL",
+      "architecture": "inkling2_loop",
+      "is_moe": true,
+      "expert_count": 128,
+      "expert_used_count": 8,
+      "exact_param_count": 26070390272,
+      "params_b": 26.070390272,
+      "total_size_bytes": 9138716608,
+      "size_gib": 8.511093080043793,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 48.71999999999999,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 4.38918918918919,
+      "weighted_pct": 87.78378378378379,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.1,
+          "normalized_pct": 62.0,
+          "weighted_contribution": 1.8599999999999999,
+          "pre_checks_passed": 35,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.5,
+          "normalized_pct": 90.0,
+          "weighted_contribution": 5.3999999999999995,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.3,
+          "normalized_pct": 65.99999999999999,
+          "weighted_contribution": 4.949999999999999,
+          "pre_checks_passed": 18,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.9,
+          "normalized_pct": 98.00000000000001,
+          "weighted_contribution": 5.88,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.85,
+          "normalized_pct": 97.0,
+          "weighted_contribution": 7.2749999999999995,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 4.25,
+          "normalized_pct": 85.0,
+          "weighted_contribution": 5.1,
+          "pre_checks_passed": 32,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.85,
+          "normalized_pct": 97.0,
+          "weighted_contribution": 7.2749999999999995,
+          "pre_checks_passed": 35,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.75,
+          "normalized_pct": 95.0,
+          "weighted_contribution": 5.7,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.4,
+          "normalized_pct": 88.00000000000001,
+          "weighted_contribution": 5.28,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 708.6583746169009,
+        "decode_tok_per_sec": 49.60933290670544,
+        "ttft_ms": 723.125506
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 426.0878845966956,
+        "decode_tok_per_sec": 48.49389479377635,
+        "ttft_ms": 9613.996292666669
+      },
+      "vram_idle_gib": 13.418930053710938,
+      "vram_peak_gib": 15.271224975585938,
+      "ram_peak_gib": 14.861839294433594,
+      "server_rss_peak_gib": 10.756420135498047,
+      "ctx_declared": 1048576,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 13458.326263,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.1.0-dev (build 12827, commit 27ded53d0)",
+      "context_recall": {
+        "recall_8k": 0.6785714285714286,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.5,
+        "mean_recall": 0.7002645502645503
+      },
+      "stability": {
+        "tasks_completed": 81,
+        "tasks_attempted": 90,
+        "timeout_count": 5,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 4,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 1
+      },
+      "note_ids": [
+        "newer_llama_cpp_engine"
+      ]
+    },
+    {
+      "rank": 3,
+      "model_id": "unsloth/Inkling-2-Mini-UD-IQ3_XXS",
+      "publisher": "unsloth",
+      "display_name": "Inkling-2-Mini",
+      "quantization": "UD-IQ3_XXS",
+      "architecture": "inkling2_loop",
+      "is_moe": true,
+      "expert_count": 128,
+      "expert_used_count": 8,
+      "exact_param_count": 26070390272,
+      "params_b": 26.070390272,
+      "total_size_bytes": 11663310784,
+      "size_gib": 10.862304627895355,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 48.48,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 4.367567567567568,
+      "weighted_pct": 87.35135135135137,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 2.01,
+          "pre_checks_passed": 32,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.95,
+          "normalized_pct": 99.0,
+          "weighted_contribution": 5.94,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 2.95,
+          "normalized_pct": 59.00000000000001,
+          "weighted_contribution": 4.425000000000001,
+          "pre_checks_passed": 20,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 5.0,
+          "normalized_pct": 100.0,
+          "weighted_contribution": 6.0,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.8,
+          "normalized_pct": 96.0,
+          "weighted_contribution": 7.199999999999999,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 4.25,
+          "normalized_pct": 85.0,
+          "weighted_contribution": 5.1,
+          "pre_checks_passed": 31,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.55,
+          "normalized_pct": 90.99999999999999,
+          "weighted_contribution": 6.824999999999999,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.35,
+          "normalized_pct": 86.99999999999999,
+          "weighted_contribution": 5.22,
+          "pre_checks_passed": 32,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.8,
+          "normalized_pct": 96.0,
+          "weighted_contribution": 5.76,
+          "pre_checks_passed": 29,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 710.6205490705485,
+        "decode_tok_per_sec": 48.187721422953494,
+        "ttft_ms": 720.9988086666667
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 427.8828356754316,
+        "decode_tok_per_sec": 46.72913200683848,
+        "ttft_ms": 9573.640212
+      },
+      "vram_idle_gib": 15.756072998046875,
+      "vram_peak_gib": 15.952423095703125,
+      "ram_peak_gib": 14.782901763916016,
+      "server_rss_peak_gib": 10.609302520751953,
+      "ctx_declared": 1048576,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 6432.161863,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.1.0-dev (build 12827, commit 27ded53d0)",
+      "context_recall": {
+        "recall_8k": 0.6785714285714286,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.8125,
+        "mean_recall": 0.804431216931217
+      },
+      "stability": {
+        "tasks_completed": 83,
+        "tasks_attempted": 90,
+        "timeout_count": 5,
+        "loop_interruption_count": 1,
+        "max_turns_reached_count": 1,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": [
+        "newer_llama_cpp_engine"
+      ]
+    },
+    {
+      "rank": 4,
+      "model_id": "unsloth/Qwen3.5-35B-A3B-UD-IQ2_M",
+      "publisher": "unsloth",
+      "display_name": "Qwen3.5-35B-A3B",
+      "quantization": "UD-IQ2_M",
+      "architecture": "qwen35moe",
+      "is_moe": true,
+      "expert_count": 256,
+      "expert_used_count": 8,
+      "exact_param_count": 34660610688,
+      "params_b": 34.660610688,
+      "total_size_bytes": 11391613568,
+      "size_gib": 10.609266877174377,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 48.27,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 4.34864864864865,
+      "weighted_pct": 86.97297297297301,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 4.35,
+          "normalized_pct": 86.99999999999999,
+          "weighted_contribution": 2.61,
+          "pre_checks_passed": 42,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.9,
+          "normalized_pct": 98.00000000000001,
+          "weighted_contribution": 5.88,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.55,
+          "normalized_pct": 71.0,
+          "weighted_contribution": 5.324999999999999,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.95,
+          "normalized_pct": 99.0,
+          "weighted_contribution": 5.94,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 6.2250000000000005,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 4.4,
+          "normalized_pct": 88.00000000000001,
+          "weighted_contribution": 5.28,
+          "pre_checks_passed": 30,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 6.1499999999999995,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.6,
+          "normalized_pct": 92.0,
+          "weighted_contribution": 5.52,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.45,
+          "normalized_pct": 89.0,
+          "weighted_contribution": 5.34,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1371.20743394676,
+        "decode_tok_per_sec": 125.1735441973157,
+        "ttft_ms": 374.0311976666667
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 1504.5364933560213,
+        "decode_tok_per_sec": 122.58246950904122,
+        "ttft_ms": 2723.4871593333332
+      },
+      "vram_idle_gib": 13.369731903076172,
+      "vram_peak_gib": 13.52816390991211,
+      "ram_peak_gib": 10.266502380371094,
+      "server_rss_peak_gib": 8.695430755615234,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 8431.483065,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.8875,
+        "mean_recall": 0.9365740740740741
+      },
+      "stability": {
+        "tasks_completed": 88,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 1,
+        "max_turns_reached_count": 1,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 5,
+      "model_id": "unsloth/Qwen3.6-35B-A3B-UD-IQ2_M",
+      "publisher": "unsloth",
+      "display_name": "Qwen3.6-35B-A3B",
+      "quantization": "UD-IQ2_M",
+      "architecture": "qwen35moe",
+      "is_moe": true,
+      "expert_count": 256,
+      "expert_used_count": 8,
+      "exact_param_count": 34660610688,
+      "params_b": 34.660610688,
+      "total_size_bytes": 11522702304,
+      "size_gib": 10.731352776288986,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 47.37,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 4.267567567567568,
+      "weighted_pct": 85.35135135135137,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.75,
+          "normalized_pct": 75.0,
+          "weighted_contribution": 2.25,
+          "pre_checks_passed": 42,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.55,
+          "normalized_pct": 90.99999999999999,
+          "weighted_contribution": 5.46,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 6.1499999999999995,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.6,
+          "normalized_pct": 92.0,
+          "weighted_contribution": 5.52,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.2,
+          "normalized_pct": 84.00000000000001,
+          "weighted_contribution": 6.300000000000001,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 4.8,
+          "normalized_pct": 96.0,
+          "weighted_contribution": 5.76,
+          "pre_checks_passed": 33,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.9,
+          "normalized_pct": 78.0,
+          "weighted_contribution": 5.85,
+          "pre_checks_passed": 33,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 4.919999999999999,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.3,
+          "normalized_pct": 86.0,
+          "weighted_contribution": 5.159999999999999,
+          "pre_checks_passed": 29,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1383.2197879904218,
+        "decode_tok_per_sec": 124.83926116133154,
+        "ttft_ms": 370.5094653333333
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 1505.0013942936928,
+        "decode_tok_per_sec": 121.60751994658521,
+        "ttft_ms": 2722.671675333333
+      },
+      "vram_idle_gib": 13.491817474365234,
+      "vram_peak_gib": 13.601760864257812,
+      "ram_peak_gib": 10.740753173828125,
+      "server_rss_peak_gib": 8.642993927001953,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 8229.493568,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.8777777777777778,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9592592592592593
+      },
+      "stability": {
+        "tasks_completed": 85,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 1,
+        "max_turns_reached_count": 4,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 6,
+      "model_id": "prism-ml/Ternary-Bonsai-2.5-27B-Q2_0-mtp",
+      "publisher": "prism-ml",
+      "display_name": "Ternary-Bonsai-2.5-27B-mtp",
+      "quantization": "Q2_0",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 27320697856,
+      "params_b": 27.320697856,
+      "total_size_bytes": 7912178944,
+      "size_gib": 7.368790864944458,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 46.32,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 4.172972972972974,
+      "weighted_pct": 83.45945945945948,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.15,
+          "normalized_pct": 63.0,
+          "weighted_contribution": 1.89,
+          "pre_checks_passed": 38,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.5,
+          "normalized_pct": 90.0,
+          "weighted_contribution": 5.3999999999999995,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.8,
+          "normalized_pct": 76.0,
+          "weighted_contribution": 5.699999999999999,
+          "pre_checks_passed": 21,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.95,
+          "normalized_pct": 99.0,
+          "weighted_contribution": 5.94,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.65,
+          "normalized_pct": 93.0,
+          "weighted_contribution": 6.9750000000000005,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.9,
+          "normalized_pct": 78.0,
+          "weighted_contribution": 4.68,
+          "pre_checks_passed": 29,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.65,
+          "normalized_pct": 73.0,
+          "weighted_contribution": 5.475,
+          "pre_checks_passed": 33,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.3,
+          "normalized_pct": 86.0,
+          "weighted_contribution": 5.159999999999999,
+          "pre_checks_passed": 32,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.25,
+          "normalized_pct": 85.0,
+          "weighted_contribution": 5.1,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 369.05004099128274,
+        "decode_tok_per_sec": 41.96195367686042,
+        "ttft_ms": 1388.2965213333334
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 321.377255932063,
+        "decode_tok_per_sec": 38.80687338816276,
+        "ttft_ms": 12747.156859
+      },
+      "vram_idle_gib": 15.898426055908203,
+      "vram_peak_gib": 15.976554870605469,
+      "ram_peak_gib": 12.812065124511719,
+      "server_rss_peak_gib": 10.168731689453125,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 6828.063721,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9740740740740742
+      },
+      "stability": {
+        "tasks_completed": 78,
+        "tasks_attempted": 90,
+        "timeout_count": 9,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 3,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 7,
+      "model_id": "unsloth/Qwen3.5-9B-Q4_K_M",
+      "publisher": "unsloth",
+      "display_name": "Qwen3.5-9B",
+      "quantization": "Q4_K_M",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 8953803264,
+      "params_b": 8.953803264,
+      "total_size_bytes": 5680522464,
+      "size_gib": 5.290398806333542,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 45.03,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 4.056756756756758,
+      "weighted_pct": 81.13513513513516,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 4.45,
+          "normalized_pct": 89.0,
+          "weighted_contribution": 2.67,
+          "pre_checks_passed": 41,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.7,
+          "normalized_pct": 94.0,
+          "weighted_contribution": 5.64,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.5,
+          "normalized_pct": 70.0,
+          "weighted_contribution": 5.25,
+          "pre_checks_passed": 21,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.3,
+          "normalized_pct": 86.0,
+          "weighted_contribution": 5.159999999999999,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 6.2250000000000005,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.55,
+          "normalized_pct": 71.0,
+          "weighted_contribution": 4.26,
+          "pre_checks_passed": 29,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 6.2250000000000005,
+          "pre_checks_passed": 35,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.7,
+          "normalized_pct": 74.0,
+          "weighted_contribution": 4.44,
+          "pre_checks_passed": 31,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.3,
+          "normalized_pct": 86.0,
+          "weighted_contribution": 5.159999999999999,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1141.7531390674524,
+        "decode_tok_per_sec": 70.68271068169209,
+        "ttft_ms": 449.3298516666667
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 1163.5123288163054,
+        "decode_tok_per_sec": 69.31081793776781,
+        "ttft_ms": 3522.2799096666663
+      },
+      "vram_idle_gib": 9.45846939086914,
+      "vram_peak_gib": 9.624286651611328,
+      "ram_peak_gib": 10.591754913330078,
+      "server_rss_peak_gib": 8.882720947265625,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 4218.930677,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.5,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.5,
+        "mean_recall": 0.6407407407407407
+      },
+      "stability": {
+        "tasks_completed": 84,
+        "tasks_attempted": 90,
+        "timeout_count": 4,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 2,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": [
+        "provider_quant_variance"
+      ]
+    },
+    {
+      "rank": 8,
+      "model_id": "lmstudio-community/gemma-4-12B-it-Q4_K_M",
+      "publisher": "lmstudio-community",
+      "display_name": "gemma-4-12B-it",
+      "quantization": "Q4_K_M",
+      "architecture": "gemma4",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 11907350576,
+      "params_b": 11.907350576,
+      "total_size_bytes": 7381382944,
+      "size_gib": 6.8744485676288605,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 44.94,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 4.0486486486486495,
+      "weighted_pct": 80.972972972973,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.6,
+          "normalized_pct": 72.0,
+          "weighted_contribution": 2.16,
+          "pre_checks_passed": 39,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 4.919999999999999,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.9,
+          "normalized_pct": 78.0,
+          "weighted_contribution": 5.85,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.5,
+          "normalized_pct": 90.0,
+          "weighted_contribution": 5.3999999999999995,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.75,
+          "normalized_pct": 95.0,
+          "weighted_contribution": 7.125,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.8,
+          "normalized_pct": 76.0,
+          "weighted_contribution": 4.56,
+          "pre_checks_passed": 31,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 6.2250000000000005,
+          "pre_checks_passed": 33,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.6,
+          "normalized_pct": 72.0,
+          "weighted_contribution": 4.32,
+          "pre_checks_passed": 34,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.65,
+          "normalized_pct": 73.0,
+          "weighted_contribution": 4.38,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 771.8124025247122,
+        "decode_tok_per_sec": 47.036849404626565,
+        "ttft_ms": 664.4149286666667
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 755.0105485683122,
+        "decode_tok_per_sec": 45.21137680632702,
+        "ttft_ms": 5427.906404333334
+      },
+      "vram_idle_gib": 9.672271728515625,
+      "vram_peak_gib": 9.804367065429688,
+      "ram_peak_gib": 15.935237884521484,
+      "server_rss_peak_gib": 11.693519592285156,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 2407.717428,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9740740740740742
+      },
+      "stability": {
+        "tasks_completed": 84,
+        "tasks_attempted": 90,
+        "timeout_count": 6,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 0,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 9,
+      "model_id": "unsloth/gemma-4-E4B-it-UD-Q4_K_XL",
+      "publisher": "unsloth",
+      "display_name": "gemma-4-E4B-it",
+      "quantization": "UD-Q4_K_XL",
+      "architecture": "gemma4",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 7518069290,
+      "params_b": 7.51806929,
+      "total_size_bytes": 5126306944,
+      "size_gib": 4.774245381355286,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 44.39999999999999,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 4.0,
+      "weighted_pct": 80.0,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.0,
+          "normalized_pct": 60.0,
+          "weighted_contribution": 1.7999999999999998,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.6,
+          "normalized_pct": 92.0,
+          "weighted_contribution": 5.52,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.85,
+          "normalized_pct": 77.0,
+          "weighted_contribution": 5.775,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.05,
+          "normalized_pct": 81.0,
+          "weighted_contribution": 4.859999999999999,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.55,
+          "normalized_pct": 71.0,
+          "weighted_contribution": 5.324999999999999,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 4.6,
+          "normalized_pct": 92.0,
+          "weighted_contribution": 5.52,
+          "pre_checks_passed": 33,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.2,
+          "normalized_pct": 84.00000000000001,
+          "weighted_contribution": 6.300000000000001,
+          "pre_checks_passed": 37,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.6,
+          "normalized_pct": 72.0,
+          "weighted_contribution": 4.32,
+          "pre_checks_passed": 34,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 4.98,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 2899.6291700053566,
+        "decode_tok_per_sec": 94.39162889078938,
+        "ttft_ms": 177.40003233333334
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 3050.7118199675388,
+        "decode_tok_per_sec": 91.16724762496297,
+        "ttft_ms": 1344.3430793333334
+      },
+      "vram_idle_gib": 4.349445343017578,
+      "vram_peak_gib": 4.632854461669922,
+      "ram_peak_gib": 8.742256164550781,
+      "server_rss_peak_gib": 9.113571166992188,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 4022.076125,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9740740740740742
+      },
+      "stability": {
+        "tasks_completed": 86,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 4,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 10,
+      "model_id": "unsloth/Qwen3.5-4B-Q4_K_S",
+      "publisher": "unsloth",
+      "display_name": "Qwen3.5-4B",
+      "quantization": "Q4_K_S",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 4205751296,
+      "params_b": 4.205751296,
+      "total_size_bytes": 2590430368,
+      "size_gib": 2.4125262796878815,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 43.335,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.904054054054055,
+      "weighted_pct": 78.08108108108111,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 2.01,
+          "pre_checks_passed": 39,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 4.919999999999999,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.1,
+          "normalized_pct": 62.0,
+          "weighted_contribution": 4.65,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.65,
+          "normalized_pct": 93.0,
+          "weighted_contribution": 5.58,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 6.1499999999999995,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.8,
+          "normalized_pct": 76.0,
+          "weighted_contribution": 4.56,
+          "pre_checks_passed": 29,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 5.925000000000001,
+          "pre_checks_passed": 34,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.75,
+          "normalized_pct": 75.0,
+          "weighted_contribution": 4.5,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.2,
+          "normalized_pct": 84.00000000000001,
+          "weighted_contribution": 5.04,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 2159.1811661914107,
+        "decode_tok_per_sec": 121.62493299639874,
+        "ttft_ms": 237.79221933333335
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 2191.831755885714,
+        "decode_tok_per_sec": 116.92663007247917,
+        "ttft_ms": 1869.7380316666668
+      },
+      "vram_idle_gib": 7.081272125244141,
+      "vram_peak_gib": 7.245471954345703,
+      "ram_peak_gib": 10.561084747314453,
+      "server_rss_peak_gib": 8.799797058105469,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 2211.5935000000004,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.5,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.5,
+        "mean_recall": 0.6407407407407407
+      },
+      "stability": {
+        "tasks_completed": 87,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 1,
+        "max_turns_reached_count": 2,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 11,
+      "model_id": "unsloth/LFM2.5-24B-A2B-UD-Q3_K_XL",
+      "publisher": "unsloth",
+      "display_name": "LFM2.5-24B-A2B",
+      "quantization": "UD-Q3_K_XL",
+      "architecture": "lfm2moe",
+      "is_moe": true,
+      "expert_count": 64,
+      "expert_used_count": 4,
+      "exact_param_count": 23971587712,
+      "params_b": 23.971587712,
+      "total_size_bytes": 10947100928,
+      "size_gib": 10.195282220840454,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 43.30499999999999,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.9013513513513516,
+      "weighted_pct": 78.02702702702703,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.45,
+          "normalized_pct": 69.0,
+          "weighted_contribution": 2.07,
+          "pre_checks_passed": 42,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.25,
+          "normalized_pct": 85.0,
+          "weighted_contribution": 5.1,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 2.9,
+          "normalized_pct": 57.99999999999999,
+          "weighted_contribution": 4.35,
+          "pre_checks_passed": 18,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.3,
+          "normalized_pct": 86.0,
+          "weighted_contribution": 5.159999999999999,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.0,
+          "normalized_pct": 80.0,
+          "weighted_contribution": 6.0,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.85,
+          "normalized_pct": 77.0,
+          "weighted_contribution": 4.62,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 6.2250000000000005,
+          "pre_checks_passed": 37,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.05,
+          "normalized_pct": 81.0,
+          "weighted_contribution": 4.859999999999999,
+          "pre_checks_passed": 35,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 4.919999999999999,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1995.139523291631,
+        "decode_tok_per_sec": 172.6851976941858,
+        "ttft_ms": 257.04394733333334
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 2298.3913840782166,
+        "decode_tok_per_sec": 167.23532764792776,
+        "ttft_ms": 1782.8755003333333
+      },
+      "vram_idle_gib": 11.774848937988281,
+      "vram_peak_gib": 11.881458282470703,
+      "ram_peak_gib": 6.337581634521484,
+      "server_rss_peak_gib": 4.955776214599609,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 8838.438748,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.3861111111111111,
+        "recall_32k": 0.3736111111111111,
+        "mean_recall": 0.586574074074074
+      },
+      "stability": {
+        "tasks_completed": 82,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 1,
+        "max_turns_reached_count": 7,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 12,
+      "model_id": "unsloth/LFM2.5-24B-A2B-UD-Q2_K_XL",
+      "publisher": "unsloth",
+      "display_name": "LFM2.5-24B-A2B",
+      "quantization": "UD-Q2_K_XL",
+      "architecture": "lfm2moe",
+      "is_moe": true,
+      "expert_count": 64,
+      "expert_used_count": 4,
+      "exact_param_count": 23971587712,
+      "params_b": 23.971587712,
+      "total_size_bytes": 8042561760,
+      "size_gib": 7.490219324827194,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 43.29,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.900000000000001,
+      "weighted_pct": 78.00000000000001,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 2.8,
+          "normalized_pct": 55.99999999999999,
+          "weighted_contribution": 1.68,
+          "pre_checks_passed": 40,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.8,
+          "normalized_pct": 76.0,
+          "weighted_contribution": 4.56,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.65,
+          "normalized_pct": 73.0,
+          "weighted_contribution": 5.475,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 4.74,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.9,
+          "normalized_pct": 78.0,
+          "weighted_contribution": 5.85,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.8,
+          "normalized_pct": 76.0,
+          "weighted_contribution": 4.56,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 6.2250000000000005,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.35,
+          "normalized_pct": 86.99999999999999,
+          "weighted_contribution": 5.22,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 4.98,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1781.07583212738,
+        "decode_tok_per_sec": 202.0337062132609,
+        "ttft_ms": 287.9342296666667
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 2006.836832982063,
+        "decode_tok_per_sec": 192.49631779056662,
+        "ttft_ms": 2041.9054666666668
+      },
+      "vram_idle_gib": 9.070232391357422,
+      "vram_peak_gib": 9.177349090576172,
+      "ram_peak_gib": 6.538974761962891,
+      "server_rss_peak_gib": 5.062469482421875,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 8229.61247,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.34861111111111115,
+        "recall_32k": 1.0,
+        "mean_recall": 0.7828703703703704
+      },
+      "stability": {
+        "tasks_completed": 82,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 1,
+        "max_turns_reached_count": 7,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 13,
+      "model_id": "lmstudio-community/Qwen3.5-9B-Q4_K_M",
+      "publisher": "lmstudio-community",
+      "display_name": "Qwen3.5-9B",
+      "quantization": "Q4_K_M",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 8953803264,
+      "params_b": 8.953803264,
+      "total_size_bytes": 5627044256,
+      "size_gib": 5.24059334397316,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 43.28999999999999,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.9,
+      "weighted_pct": 78.0,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 2.37,
+          "pre_checks_passed": 41,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.6,
+          "normalized_pct": 92.0,
+          "weighted_contribution": 5.52,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 5.025,
+          "pre_checks_passed": 20,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.7,
+          "normalized_pct": 94.0,
+          "weighted_contribution": 5.64,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.65,
+          "normalized_pct": 73.0,
+          "weighted_contribution": 5.475,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 2.65,
+          "normalized_pct": 53.0,
+          "weighted_contribution": 3.1799999999999997,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.0,
+          "normalized_pct": 80.0,
+          "weighted_contribution": 6.0,
+          "pre_checks_passed": 35,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.2,
+          "normalized_pct": 84.00000000000001,
+          "weighted_contribution": 5.04,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 4.2,
+          "normalized_pct": 84.00000000000001,
+          "weighted_contribution": 5.04,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1155.5303295047086,
+        "decode_tok_per_sec": 72.5899989428669,
+        "ttft_ms": 443.68432
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 1178.7613017360961,
+        "decode_tok_per_sec": 70.34928814053613,
+        "ttft_ms": 3476.218265333333
+      },
+      "vram_idle_gib": 9.40866470336914,
+      "vram_peak_gib": 9.686866760253906,
+      "ram_peak_gib": 10.461193084716797,
+      "server_rss_peak_gib": 8.653213500976562,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 13054.279765000001,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.8714285714285714,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.5,
+        "mean_recall": 0.7645502645502645
+      },
+      "stability": {
+        "tasks_completed": 84,
+        "tasks_attempted": 90,
+        "timeout_count": 2,
+        "loop_interruption_count": 4,
+        "max_turns_reached_count": 0,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": [
+        "provider_quant_variance"
+      ]
+    },
+    {
+      "rank": 14,
+      "model_id": "lmstudio-community/gemma-4-E4B-it-Q4_K_M",
+      "publisher": "lmstudio-community",
+      "display_name": "gemma-4-E4B-it",
+      "quantization": "Q4_K_M",
+      "architecture": "gemma4",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 7518069290,
+      "params_b": 7.51806929,
+      "total_size_bytes": 5335291936,
+      "size_gib": 4.968877822160721,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 41.955000000000005,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.779729729729731,
+      "weighted_pct": 75.59459459459462,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.45,
+          "normalized_pct": 69.0,
+          "weighted_contribution": 2.07,
+          "pre_checks_passed": 40,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.3,
+          "normalized_pct": 65.99999999999999,
+          "weighted_contribution": 3.9599999999999995,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.4,
+          "normalized_pct": 68.0,
+          "weighted_contribution": 5.1,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 3.2,
+          "normalized_pct": 64.0,
+          "weighted_contribution": 3.84,
+          "pre_checks_passed": 20,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 5.925000000000001,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 4.45,
+          "normalized_pct": 89.0,
+          "weighted_contribution": 5.34,
+          "pre_checks_passed": 33,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.4,
+          "normalized_pct": 88.00000000000001,
+          "weighted_contribution": 6.6000000000000005,
+          "pre_checks_passed": 37,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.65,
+          "normalized_pct": 73.0,
+          "weighted_contribution": 4.38,
+          "pre_checks_passed": 34,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 4.74,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 2973.415328289631,
+        "decode_tok_per_sec": 96.96206350046764,
+        "ttft_ms": 172.768914
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 3199.7280212470246,
+        "decode_tok_per_sec": 94.32589423790228,
+        "ttft_ms": 1281.1934296666666
+      },
+      "vram_idle_gib": 4.195442199707031,
+      "vram_peak_gib": 4.362525939941406,
+      "ram_peak_gib": 11.847286224365234,
+      "server_rss_peak_gib": 9.040374755859375,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 4622.529999,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9740740740740742
+      },
+      "stability": {
+        "tasks_completed": 87,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 3,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 15,
+      "model_id": "unsloth/Qwen3.5-4B-Q4_K_M",
+      "publisher": "unsloth",
+      "display_name": "Qwen3.5-4B",
+      "quantization": "Q4_K_M",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 4205751296,
+      "params_b": 4.205751296,
+      "total_size_bytes": 2740937888,
+      "size_gib": 2.552697330713272,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 41.46,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.735135135135136,
+      "weighted_pct": 74.70270270270272,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.65,
+          "normalized_pct": 73.0,
+          "weighted_contribution": 2.19,
+          "pre_checks_passed": 41,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.8,
+          "normalized_pct": 76.0,
+          "weighted_contribution": 4.56,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 2.75,
+          "normalized_pct": 55.00000000000001,
+          "weighted_contribution": 4.125,
+          "pre_checks_passed": 19,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.3,
+          "normalized_pct": 86.0,
+          "weighted_contribution": 5.159999999999999,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.4,
+          "normalized_pct": 88.00000000000001,
+          "weighted_contribution": 6.6000000000000005,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.75,
+          "normalized_pct": 75.0,
+          "weighted_contribution": 4.5,
+          "pre_checks_passed": 30,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 5.025,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.0,
+          "normalized_pct": 80.0,
+          "weighted_contribution": 4.8,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.75,
+          "normalized_pct": 75.0,
+          "weighted_contribution": 4.5,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 2035.9375709324474,
+        "decode_tok_per_sec": 116.41256362960117,
+        "ttft_ms": 252.12103366666665
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 2069.666067514509,
+        "decode_tok_per_sec": 112.63067066668263,
+        "ttft_ms": 1980.291278
+      },
+      "vram_idle_gib": 7.221446990966797,
+      "vram_peak_gib": 7.385646820068359,
+      "ram_peak_gib": 10.659004211425781,
+      "server_rss_peak_gib": 7.9867401123046875,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 2412.32976,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.8714285714285714,
+        "recall_16k": 0.4222222222222222,
+        "recall_32k": 0.5,
+        "mean_recall": 0.5978835978835979
+      },
+      "stability": {
+        "tasks_completed": 83,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 5,
+        "max_turns_reached_count": 2,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 16,
+      "model_id": "ibm-granite/granite-4.2-8b-Q4_K_M",
+      "publisher": "ibm-granite",
+      "display_name": "granite-4.2-8b",
+      "quantization": "Q4_K_M",
+      "architecture": "granite",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 8791592960,
+      "params_b": 8.79159296,
+      "total_size_bytes": 5347917952,
+      "size_gib": 4.980636715888977,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 41.04,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.6972972972972977,
+      "weighted_pct": 73.94594594594597,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.4,
+          "normalized_pct": 68.0,
+          "weighted_contribution": 2.04,
+          "pre_checks_passed": 34,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.2,
+          "normalized_pct": 84.00000000000001,
+          "weighted_contribution": 5.04,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 2.9,
+          "normalized_pct": 57.99999999999999,
+          "weighted_contribution": 4.35,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.2,
+          "normalized_pct": 84.00000000000001,
+          "weighted_contribution": 5.04,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 6.1499999999999995,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.9,
+          "normalized_pct": 78.0,
+          "weighted_contribution": 4.68,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.2,
+          "normalized_pct": 64.0,
+          "weighted_contribution": 4.800000000000001,
+          "pre_checks_passed": 33,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.85,
+          "normalized_pct": 77.0,
+          "weighted_contribution": 4.62,
+          "pre_checks_passed": 32,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.6,
+          "normalized_pct": 72.0,
+          "weighted_contribution": 4.32,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1096.604275952837,
+        "decode_tok_per_sec": 73.44232053899259,
+        "ttft_ms": 467.680669
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 969.3313966900449,
+        "decode_tok_per_sec": 67.81879744251313,
+        "ttft_ms": 4227.682263
+      },
+      "vram_idle_gib": 15.669998168945312,
+      "vram_peak_gib": 15.850093841552734,
+      "ram_peak_gib": 13.939079284667969,
+      "server_rss_peak_gib": 8.433723449707031,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 13459.800144,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.7357142857142858,
+        "recall_16k": 0.7347222222222223,
+        "recall_32k": 0.3736111111111111,
+        "mean_recall": 0.6146825396825397
+      },
+      "stability": {
+        "tasks_completed": 72,
+        "tasks_attempted": 90,
+        "timeout_count": 7,
+        "loop_interruption_count": 6,
+        "max_turns_reached_count": 5,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 1
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 17,
+      "model_id": "unsloth/gpt-oss-20b-Q4_K_M",
+      "publisher": "unsloth",
+      "display_name": "gpt-oss-20b",
+      "quantization": "Q4_K_M",
+      "architecture": "gpt-oss",
+      "is_moe": true,
+      "expert_count": 32,
+      "expert_used_count": 4,
+      "exact_param_count": 20914757184,
+      "params_b": 20.914757184,
+      "total_size_bytes": 11624759488,
+      "size_gib": 10.826400935649872,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 39.135,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.525675675675676,
+      "weighted_pct": 70.51351351351353,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 2.01,
+          "pre_checks_passed": 40,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.5,
+          "normalized_pct": 70.0,
+          "weighted_contribution": 4.2,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.75,
+          "normalized_pct": 75.0,
+          "weighted_contribution": 5.625,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 2.65,
+          "normalized_pct": 53.0,
+          "weighted_contribution": 3.1799999999999997,
+          "pre_checks_passed": 17,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.15,
+          "normalized_pct": 63.0,
+          "weighted_contribution": 4.725,
+          "pre_checks_passed": 20,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.75,
+          "normalized_pct": 75.0,
+          "weighted_contribution": 4.5,
+          "pre_checks_passed": 31,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.05,
+          "normalized_pct": 81.0,
+          "weighted_contribution": 6.074999999999999,
+          "pre_checks_passed": 35,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.6,
+          "normalized_pct": 72.0,
+          "weighted_contribution": 4.32,
+          "pre_checks_passed": 32,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.75,
+          "normalized_pct": 75.0,
+          "weighted_contribution": 4.5,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1940.1903292592972,
+        "decode_tok_per_sec": 145.76791097420605,
+        "ttft_ms": 264.26253866666667
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 2046.375207965619,
+        "decode_tok_per_sec": 141.04786331604737,
+        "ttft_ms": 2002.3836923333336
+      },
+      "vram_idle_gib": 12.31103515625,
+      "vram_peak_gib": 12.416229248046875,
+      "ram_peak_gib": 7.366825103759766,
+      "server_rss_peak_gib": 5.946807861328125,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 9431.449379,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.48571428571428565,
+        "recall_16k": 0.3861111111111111,
+        "recall_32k": 0.2611111111111111,
+        "mean_recall": 0.3776455026455026
+      },
+      "stability": {
+        "tasks_completed": 82,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 6,
+        "max_turns_reached_count": 2,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 18,
+      "model_id": "empero-ai/Qwen3.8-4B-Q4_K_M",
+      "publisher": "empero-ai",
+      "display_name": "Qwen3.8-4B",
+      "quantization": "Q4_K_M",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 4326350848,
+      "params_b": 4.326350848,
+      "total_size_bytes": 2783446304,
+      "size_gib": 2.592286378145218,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 37.919999999999995,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.4162162162162164,
+      "weighted_pct": 68.32432432432434,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 2.25,
+          "normalized_pct": 45.0,
+          "weighted_contribution": 1.3499999999999999,
+          "pre_checks_passed": 34,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.6,
+          "normalized_pct": 72.0,
+          "weighted_contribution": 4.32,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.05,
+          "normalized_pct": 61.0,
+          "weighted_contribution": 4.574999999999999,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 4.98,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 6.1499999999999995,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 4.02,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.55,
+          "normalized_pct": 71.0,
+          "weighted_contribution": 5.324999999999999,
+          "pre_checks_passed": 32,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 2.8,
+          "normalized_pct": 55.99999999999999,
+          "weighted_contribution": 3.36,
+          "pre_checks_passed": 31,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.2,
+          "normalized_pct": 64.0,
+          "weighted_contribution": 3.84,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 2110.5409735884045,
+        "decode_tok_per_sec": 118.57683115012503,
+        "ttft_ms": 243.214458
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 2150.822707495929,
+        "decode_tok_per_sec": 114.66194580097319,
+        "ttft_ms": 1905.7119016666666
+      },
+      "vram_idle_gib": 7.191520690917969,
+      "vram_peak_gib": 7.456268310546875,
+      "ram_peak_gib": 16.251663208007812,
+      "server_rss_peak_gib": 8.789325714111328,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 1208.511573,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.8714285714285714,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.8875,
+        "mean_recall": 0.8937169312169312
+      },
+      "stability": {
+        "tasks_completed": 85,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 4,
+        "server_error_count": 1,
+        "malformed_tool_call_count": 1
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 19,
+      "model_id": "unsloth/Qwen3.8-27B-UD-IQ2_S",
+      "publisher": "unsloth",
+      "display_name": "Qwen3.8-27B",
+      "quantization": "UD-IQ2_S",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 26895998464,
+      "params_b": 26.895998464,
+      "total_size_bytes": 8422719488,
+      "size_gib": 7.844268798828125,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 37.53000000000001,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.3810810810810823,
+      "weighted_pct": 67.62162162162166,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 1.35,
+          "normalized_pct": 27.0,
+          "weighted_contribution": 0.81,
+          "pre_checks_passed": 10,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 4.74,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.05,
+          "normalized_pct": 61.0,
+          "weighted_contribution": 4.574999999999999,
+          "pre_checks_passed": 17,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.0,
+          "normalized_pct": 80.0,
+          "weighted_contribution": 4.8,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.4,
+          "normalized_pct": 88.00000000000001,
+          "weighted_contribution": 6.6000000000000005,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.45,
+          "normalized_pct": 69.0,
+          "weighted_contribution": 4.14,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 2.95,
+          "normalized_pct": 59.00000000000001,
+          "weighted_contribution": 4.425000000000001,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 2.9,
+          "normalized_pct": 57.99999999999999,
+          "weighted_contribution": 3.48,
+          "pre_checks_passed": 21,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.3,
+          "normalized_pct": 65.99999999999999,
+          "weighted_contribution": 3.9599999999999995,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 40.61763638696783,
+        "decode_tok_per_sec": 12.636989951479501,
+        "ttft_ms": 12606.363865666666
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 40.919223116030246,
+        "decode_tok_per_sec": null,
+        "ttft_ms": 100099.82751666666
+      },
+      "vram_idle_gib": 15.61691665649414,
+      "vram_peak_gib": 15.747825622558594,
+      "ram_peak_gib": 12.448101043701172,
+      "server_rss_peak_gib": 9.388751983642578,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 8633.272767999999,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.0,
+        "recall_32k": 0.0,
+        "mean_recall": 0.3333333333333333
+      },
+      "stability": {
+        "tasks_completed": 59,
+        "tasks_attempted": 90,
+        "timeout_count": 31,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 0,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 11
+      },
+      "note_ids": [
+        "vram_spillover_27b"
+      ]
+    },
+    {
+      "rank": 20,
+      "model_id": "empero-ai/Qwen3.8-9B-Q4_K_M",
+      "publisher": "empero-ai",
+      "display_name": "Qwen3.8-9B",
+      "quantization": "Q4_K_M",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 9197093888,
+      "params_b": 9.197093888,
+      "total_size_bytes": 5780090176,
+      "size_gib": 5.383128464221954,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 37.515,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.3797297297297306,
+      "weighted_pct": 67.59459459459461,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.5,
+          "normalized_pct": 70.0,
+          "weighted_contribution": 2.1,
+          "pre_checks_passed": 39,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.85,
+          "normalized_pct": 77.0,
+          "weighted_contribution": 4.62,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.25,
+          "normalized_pct": 65.0,
+          "weighted_contribution": 4.875,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.5,
+          "normalized_pct": 90.0,
+          "weighted_contribution": 5.3999999999999995,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 2.05,
+          "normalized_pct": 41.0,
+          "weighted_contribution": 3.0749999999999997,
+          "pre_checks_passed": 20,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 2.85,
+          "normalized_pct": 57.00000000000001,
+          "weighted_contribution": 3.42,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 5.925000000000001,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.7,
+          "normalized_pct": 74.0,
+          "weighted_contribution": 4.44,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.05,
+          "normalized_pct": 61.0,
+          "weighted_contribution": 3.6599999999999997,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1166.362318611442,
+        "decode_tok_per_sec": 72.3381711792248,
+        "ttft_ms": 439.83714366666663
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 1194.3019350140169,
+        "decode_tok_per_sec": 70.8568336093664,
+        "ttft_ms": 3431.3862373333336
+      },
+      "vram_idle_gib": 9.410587310791016,
+      "vram_peak_gib": 9.576408386230469,
+      "ram_peak_gib": 13.756244659423828,
+      "server_rss_peak_gib": 9.018547058105469,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 4217.506123,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.7571428571428571,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.8875,
+        "mean_recall": 0.8556216931216931
+      },
+      "stability": {
+        "tasks_completed": 86,
+        "tasks_attempted": 90,
+        "timeout_count": 1,
+        "loop_interruption_count": 2,
+        "max_turns_reached_count": 1,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 21,
+      "model_id": "lmstudio-community/gemma-4-E2B-it-Q4_K_M",
+      "publisher": "lmstudio-community",
+      "display_name": "gemma-4-E2B-it",
+      "quantization": "Q4_K_M",
+      "architecture": "gemma4",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 4647450147,
+      "params_b": 4.647450147,
+      "total_size_bytes": 3427880384,
+      "size_gib": 3.192462384700775,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 36.57,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.2945945945945954,
+      "weighted_pct": 65.8918918918919,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.15,
+          "normalized_pct": 63.0,
+          "weighted_contribution": 1.89,
+          "pre_checks_passed": 37,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.5,
+          "normalized_pct": 70.0,
+          "weighted_contribution": 4.2,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 5.025,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 2.45,
+          "normalized_pct": 49.00000000000001,
+          "weighted_contribution": 2.94,
+          "pre_checks_passed": 19,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 5.025,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.7,
+          "normalized_pct": 74.0,
+          "weighted_contribution": 4.44,
+          "pre_checks_passed": 31,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.3,
+          "normalized_pct": 86.0,
+          "weighted_contribution": 6.449999999999999,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 2.4,
+          "normalized_pct": 48.0,
+          "weighted_contribution": 2.88,
+          "pre_checks_passed": 31,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.1,
+          "normalized_pct": 62.0,
+          "weighted_contribution": 3.7199999999999998,
+          "pre_checks_passed": 19,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 8028.666636790698,
+        "decode_tok_per_sec": 167.66028094616968,
+        "ttft_ms": 64.144974
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 9003.097889311846,
+        "decode_tok_per_sec": 158.04135883834877,
+        "ttft_ms": 455.7626573333334
+      },
+      "vram_idle_gib": 2.0612945556640625,
+      "vram_peak_gib": 2.1521339416503906,
+      "ram_peak_gib": 5.873939514160156,
+      "server_rss_peak_gib": 5.55865478515625,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 3014.695839,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9740740740740742
+      },
+      "stability": {
+        "tasks_completed": 90,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 0,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 22,
+      "model_id": "ibm-granite/granite-4.2-3b-Q4_K_M",
+      "publisher": "ibm-granite",
+      "display_name": "granite-4.2-3b",
+      "quantization": "Q4_K_M",
+      "architecture": "granite",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 3659737600,
+      "params_b": 3.6597376,
+      "total_size_bytes": 2244011552,
+      "size_gib": 2.0898986160755157,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 36.480000000000004,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.2864864864864876,
+      "weighted_pct": 65.72972972972975,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 2.65,
+          "normalized_pct": 53.0,
+          "weighted_contribution": 1.5899999999999999,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.55,
+          "normalized_pct": 71.0,
+          "weighted_contribution": 4.26,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 2.6,
+          "normalized_pct": 52.0,
+          "weighted_contribution": 3.9000000000000004,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 4.74,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.2,
+          "normalized_pct": 64.0,
+          "weighted_contribution": 4.800000000000001,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.7,
+          "normalized_pct": 74.0,
+          "weighted_contribution": 4.44,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.1,
+          "normalized_pct": 62.0,
+          "weighted_contribution": 4.65,
+          "pre_checks_passed": 29,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.45,
+          "normalized_pct": 69.0,
+          "weighted_contribution": 4.14,
+          "pre_checks_passed": 34,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.3,
+          "normalized_pct": 65.99999999999999,
+          "weighted_contribution": 3.9599999999999995,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 2529.186312472973,
+        "decode_tok_per_sec": 147.4704382674497,
+        "ttft_ms": 203.24254299999998
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 2122.6896070093735,
+        "decode_tok_per_sec": 131.5934850091409,
+        "ttft_ms": 1931.2133506666667
+      },
+      "vram_idle_gib": 7.507476806640625,
+      "vram_peak_gib": 7.622943878173828,
+      "ram_peak_gib": 10.92850112915039,
+      "server_rss_peak_gib": 8.3385009765625,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 1005.02781,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.9285714285714286,
+        "recall_16k": 0.6527777777777778,
+        "recall_32k": 0.7097222222222221,
+        "mean_recall": 0.7636904761904763
+      },
+      "stability": {
+        "tasks_completed": 68,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 11,
+        "max_turns_reached_count": 11,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    },
+    {
+      "rank": 23,
+      "model_id": "unsloth/Qwen3.8-27B-UD-Q2_K_XL",
+      "publisher": "unsloth",
+      "display_name": "Qwen3.8-27B",
+      "quantization": "UD-Q2_K_XL",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 27320697856,
+      "params_b": 27.320697856,
+      "total_size_bytes": 9948666784,
+      "size_gib": 9.265417963266373,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 36.01499999999999,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.2445945945945946,
+      "weighted_pct": 64.8918918918919,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 1.2,
+          "normalized_pct": 24.0,
+          "weighted_contribution": 0.72,
+          "pre_checks_passed": 9,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.5,
+          "normalized_pct": 90.0,
+          "weighted_contribution": 5.3999999999999995,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 2.5,
+          "normalized_pct": 50.0,
+          "weighted_contribution": 3.75,
+          "pre_checks_passed": 16,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 4.74,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.6,
+          "normalized_pct": 72.0,
+          "weighted_contribution": 5.4,
+          "pre_checks_passed": 20,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.85,
+          "normalized_pct": 77.0,
+          "weighted_contribution": 4.62,
+          "pre_checks_passed": 30,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 5.025,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 2.15,
+          "normalized_pct": 43.0,
+          "weighted_contribution": 2.5799999999999996,
+          "pre_checks_passed": 17,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.15,
+          "normalized_pct": 63.0,
+          "weighted_contribution": 3.78,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 42.54759550873334,
+        "decode_tok_per_sec": 11.962612130810738,
+        "ttft_ms": 12034.534092
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 42.78666675600254,
+        "decode_tok_per_sec": 12.109681264550934,
+        "ttft_ms": 95732.78934
+      },
+      "vram_idle_gib": 15.914295196533203,
+      "vram_peak_gib": 15.976573944091797,
+      "ram_peak_gib": 13.442840576171875,
+      "server_rss_peak_gib": 9.658760070800781,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 3691.1928239999997,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.8214285714285714,
+        "recall_16k": 0.0,
+        "recall_32k": 0.0,
+        "mean_recall": 0.2738095238095238
+      },
+      "stability": {
+        "tasks_completed": 57,
+        "tasks_attempted": 90,
+        "timeout_count": 33,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 0,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 8
+      },
+      "note_ids": [
+        "vram_spillover_27b"
+      ]
+    },
+    {
+      "rank": 24,
+      "model_id": "unsloth/Qwen3.5-9B-UD-Q2_K_XL",
+      "publisher": "unsloth",
+      "display_name": "Qwen3.5-9B",
+      "quantization": "UD-Q2_K_XL",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 8953803264,
+      "params_b": 8.953803264,
+      "total_size_bytes": 4121781472,
+      "size_gib": 3.838708132505417,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 35.93999999999999,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.2378378378378376,
+      "weighted_pct": 64.75675675675676,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 2.7,
+          "normalized_pct": 54.0,
+          "weighted_contribution": 1.62,
+          "pre_checks_passed": 39,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.8,
+          "normalized_pct": 76.0,
+          "weighted_contribution": 4.56,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 2.3,
+          "normalized_pct": 46.0,
+          "weighted_contribution": 3.4499999999999997,
+          "pre_checks_passed": 20,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 3.85,
+          "normalized_pct": 77.0,
+          "weighted_contribution": 4.62,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 2.8,
+          "normalized_pct": 55.99999999999999,
+          "weighted_contribution": 4.199999999999999,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.15,
+          "normalized_pct": 63.0,
+          "weighted_contribution": 3.78,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.3,
+          "normalized_pct": 65.99999999999999,
+          "weighted_contribution": 4.949999999999999,
+          "pre_checks_passed": 31,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.1,
+          "normalized_pct": 82.0,
+          "weighted_contribution": 4.919999999999999,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.2,
+          "normalized_pct": 64.0,
+          "weighted_contribution": 3.84,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 836.2300234171926,
+        "decode_tok_per_sec": 89.91038430308443,
+        "ttft_ms": 612.8700183333334
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 851.4275284767673,
+        "decode_tok_per_sec": 87.91704090465886,
+        "ttft_ms": 4812.24579
+      },
+      "vram_idle_gib": 8.007251739501953,
+      "vram_peak_gib": 8.173561096191406,
+      "ram_peak_gib": 10.76845932006836,
+      "server_rss_peak_gib": 9.091041564941406,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 3817.614402,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.5,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.7625,
+        "mean_recall": 0.7282407407407407
+      },
+      "stability": {
+        "tasks_completed": 75,
+        "tasks_attempted": 90,
+        "timeout_count": 5,
+        "loop_interruption_count": 5,
+        "max_turns_reached_count": 5,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": [
+        "q2_dense_degradation"
+      ]
+    },
+    {
+      "rank": 25,
+      "model_id": "unsloth/gemma-4-E4B-it-UD-Q2_K_XL",
+      "publisher": "unsloth",
+      "display_name": "gemma-4-E4B-it",
+      "quantization": "UD-Q2_K_XL",
+      "architecture": "gemma4",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 7518069290,
+      "params_b": 7.51806929,
+      "total_size_bytes": 3757419648,
+      "size_gib": 3.499369740486145,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 35.73,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.218918918918919,
+      "weighted_pct": 64.37837837837839,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 1.8,
+          "normalized_pct": 36.0,
+          "weighted_contribution": 1.08,
+          "pre_checks_passed": 31,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.4,
+          "normalized_pct": 68.0,
+          "weighted_contribution": 4.08,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.2,
+          "normalized_pct": 64.0,
+          "weighted_contribution": 4.800000000000001,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 2.95,
+          "normalized_pct": 59.00000000000001,
+          "weighted_contribution": 3.54,
+          "pre_checks_passed": 21,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.45,
+          "normalized_pct": 69.0,
+          "weighted_contribution": 5.175000000000001,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.85,
+          "normalized_pct": 77.0,
+          "weighted_contribution": 4.62,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.85,
+          "normalized_pct": 77.0,
+          "weighted_contribution": 5.775,
+          "pre_checks_passed": 33,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 1.85,
+          "normalized_pct": 37.0,
+          "weighted_contribution": 2.22,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.7,
+          "normalized_pct": 74.0,
+          "weighted_contribution": 4.44,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 2262.923728003912,
+        "decode_tok_per_sec": 111.62231964460427,
+        "ttft_ms": 226.85524433333333
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 2339.427130229258,
+        "decode_tok_per_sec": 107.60243133416753,
+        "ttft_ms": 1751.876384
+      },
+      "vram_idle_gib": 3.4025955200195312,
+      "vram_peak_gib": 3.632396697998047,
+      "ram_peak_gib": 24.13979721069336,
+      "server_rss_peak_gib": 8.254798889160156,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 2613.9878850000005,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9740740740740742
+      },
+      "stability": {
+        "tasks_completed": 86,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 2,
+        "max_turns_reached_count": 2,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": [
+        "q2_dense_degradation"
+      ]
+    },
+    {
+      "rank": 26,
+      "model_id": "unsloth/Qwen3.6-27B-UD-IQ2_M",
+      "publisher": "unsloth",
+      "display_name": "Qwen3.6-27B",
+      "quantization": "UD-IQ2_M",
+      "architecture": "qwen35",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 26895998464,
+      "params_b": 26.895998464,
+      "total_size_bytes": 10846136544,
+      "size_gib": 10.101251810789108,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 34.5,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.108108108108109,
+      "weighted_pct": 62.16216216216218,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 2.8,
+          "normalized_pct": 55.99999999999999,
+          "weighted_contribution": 1.68,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.65,
+          "normalized_pct": 73.0,
+          "weighted_contribution": 4.38,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 1.5,
+          "normalized_pct": 30.0,
+          "weighted_contribution": 2.25,
+          "pre_checks_passed": 13,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.15,
+          "normalized_pct": 83.0,
+          "weighted_contribution": 4.98,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.75,
+          "normalized_pct": 75.0,
+          "weighted_contribution": 5.625,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.4,
+          "normalized_pct": 68.0,
+          "weighted_contribution": 4.08,
+          "pre_checks_passed": 29,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 2.95,
+          "normalized_pct": 59.00000000000001,
+          "weighted_contribution": 4.425000000000001,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 1.95,
+          "normalized_pct": 39.0,
+          "weighted_contribution": 2.34,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.95,
+          "normalized_pct": 79.0,
+          "weighted_contribution": 4.74,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 73.82892029903483,
+        "decode_tok_per_sec": 11.90826698682657,
+        "ttft_ms": 6936.177369333333
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 74.18948494800755,
+        "decode_tok_per_sec": 11.520322179300864,
+        "ttft_ms": 55211.656064999996
+      },
+      "vram_idle_gib": 15.894180297851562,
+      "vram_peak_gib": 15.974384307861328,
+      "ram_peak_gib": 15.087657928466797,
+      "server_rss_peak_gib": 9.594364166259766,
+      "ctx_declared": 262144,
+      "ctx_loaded": 262144,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 10443.372774,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.0,
+        "recall_32k": 0.0,
+        "mean_recall": 0.3333333333333333
+      },
+      "stability": {
+        "tasks_completed": 57,
+        "tasks_attempted": 90,
+        "timeout_count": 33,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 0,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 9
+      },
+      "note_ids": [
+        "vram_spillover_27b"
+      ]
+    },
+    {
+      "rank": 27,
+      "model_id": "LiquidAI/LFM2.5-8B-A1B-Q4_K_M",
+      "publisher": "LiquidAI",
+      "display_name": "LFM2.5-8B-A1B",
+      "quantization": "Q4_K_M",
+      "architecture": "lfm2moe",
+      "is_moe": true,
+      "expert_count": 32,
+      "expert_used_count": 4,
+      "exact_param_count": 8467856832,
+      "params_b": 8.467856832,
+      "total_size_bytes": 5155564768,
+      "size_gib": 4.801493853330612,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 24.510000000000005,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 2.208108108108109,
+      "weighted_pct": 44.16216216216218,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 1.0,
+          "normalized_pct": 20.0,
+          "weighted_contribution": 0.6,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 0.9,
+          "normalized_pct": 18.0,
+          "weighted_contribution": 1.08,
+          "pre_checks_passed": 13,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 2.7,
+          "normalized_pct": 54.0,
+          "weighted_contribution": 4.050000000000001,
+          "pre_checks_passed": 20,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 2.3,
+          "normalized_pct": 46.0,
+          "weighted_contribution": 2.76,
+          "pre_checks_passed": 21,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 2.7,
+          "normalized_pct": 54.0,
+          "weighted_contribution": 4.050000000000001,
+          "pre_checks_passed": 19,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 2.2,
+          "normalized_pct": 44.00000000000001,
+          "weighted_contribution": 2.64,
+          "pre_checks_passed": 16,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 2.1,
+          "normalized_pct": 42.00000000000001,
+          "weighted_contribution": 3.1500000000000004,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 2.75,
+          "normalized_pct": 55.00000000000001,
+          "weighted_contribution": 3.3,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 2.4,
+          "normalized_pct": 48.0,
+          "weighted_contribution": 2.88,
+          "pre_checks_passed": 21,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 4148.567082000459,
+        "decode_tok_per_sec": 274.16169878324905,
+        "ttft_ms": 123.758781
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 4453.817255465571,
+        "decode_tok_per_sec": 269.7552377238292,
+        "ttft_ms": 920.6505470000001
+      },
+      "vram_idle_gib": 5.800819396972656,
+      "vram_peak_gib": 5.8906402587890625,
+      "ram_peak_gib": 8.063446044921875,
+      "server_rss_peak_gib": 3.0883750915527344,
+      "ctx_declared": 128000,
+      "ctx_loaded": 128000,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 4014.6557219999995,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.0.0-dev (build 12359, commit b1b770d90d)",
+      "context_recall": {
+        "recall_8k": 0.7571428571428571,
+        "recall_16k": 0.6527777777777778,
+        "recall_32k": 0.15000000000000002,
+        "mean_recall": 0.5199735449735449
+      },
+      "stability": {
+        "tasks_completed": 87,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 2,
+        "max_turns_reached_count": 1,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": []
+    }
+  ],
+  "special_notes": [
+    {
+      "id": "vram_spillover_27b",
+      "severity": "warning",
+      "title": "27B Dense VRAM Spillover on 16 GB Host",
+      "summary": "At 256K context with q8_0 KV cache, 27B dense GGUFs fill the 16 GB VRAM envelope and spill buffers into system GTT/RAM (~12 tok/s decode, 55–96s TTFT at 4K), triggering 31–33 task timeouts per model. Rankings reflect consumer 16 GB usability rather than pure model intelligence; higher-VRAM hardware (24+ GB) removes this bottleneck.",
+      "affected_models": [
+        "unsloth/Qwen3.8-27B-UD-IQ2_S",
+        "unsloth/Qwen3.8-27B-UD-Q2_K_XL",
+        "unsloth/Qwen3.6-27B-UD-IQ2_M"
+      ]
+    },
+    {
+      "id": "newer_llama_cpp_engine",
+      "severity": "info",
+      "title": "Requires Newer llama.cpp Architecture Support",
+      "summary": "Executed using a newer `llama-server` build because the baseline host binary (version: 1.0.0-dev (build 12359, commit b1b770d90d)) did not yet recognize the model architecture (e.g., `inkling2_loop`). All suite tasks, prompts, timeouts, and sandbox conditions remained identical.",
+      "affected_models": [
+        "unsloth/Inkling-2-Mini-UD-Q2_K_XL",
+        "unsloth/Inkling-2-Mini-UD-IQ3_XXS"
+      ]
+    },
+    {
+      "id": "q2_dense_degradation",
+      "severity": "info",
+      "title": "Sub-3-Bit Quantization Sensitivity on Compact Dense Models",
+      "summary": "Compressing 7B–9B dense weights to Q2 (`UD-Q2_K_XL`) saves ~30–40% VRAM compared to Q4_K_M, but incurs a sharp ~15–16% capability drop on multi-step tool use and instruction adherence. By contrast, 24B–35B sparse MoE models retain strong capability even at IQ2/Q2.",
+      "affected_models": [
+        "unsloth/Qwen3.5-9B-UD-Q2_K_XL",
+        "unsloth/gemma-4-E4B-it-UD-Q2_K_XL"
+      ]
+    },
+    {
+      "id": "provider_quant_variance",
+      "severity": "info",
+      "title": "Same Quantization Across Different GGUF Publishers",
+      "summary": "Entries sharing the same base model and nominal quant label (e.g., `Q4_K_M` from `unsloth` vs `lmstudio-community`) can still differ noticeably in GGUF tensor mix, importance-matrix (imatrix) calibration, and chat-template formatting, producing measurable score differences.",
+      "affected_models": [
+        "unsloth/Qwen3.5-9B-Q4_K_M",
+        "lmstudio-community/Qwen3.5-9B-Q4_K_M"
+      ]
+    }
+  ]
+}

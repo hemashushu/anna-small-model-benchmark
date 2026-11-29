@@ -56,8 +56,8 @@ This document tracks the concrete tasks derived from [README.md](README.md). Tas
 
 ## Phase 6: Data Export & Interactive Leaderboard Frontend
 
-- [ ] Export a clean, self-contained leaderboard data file (JSON) merging weighted capability scores, category breakdowns, 8K/16K/32K context recall, micro-benchmark speeds, memory/load metrics, and runtime metadata for every model and quantization variant.
-- [ ] Build a static HTML/CSS/JS leaderboard web page consuming the exported data file:
+- [x] Export a clean, self-contained leaderboard data file (JSON) merging weighted capability scores, category breakdowns, 8K/16K/32K context recall, micro-benchmark speeds, memory/load metrics, and runtime metadata for every model and quantization variant (`docs/data/leaderboard.json` via `lsmb export-leaderboard`).
+- [x] Build a static HTML/CSS/JS leaderboard web page (`docs/`) consuming the exported data file:
   - Default ranking by total weighted capability score across all models and quantization variants.
-  - Independent, clickable column sorting for all non-score metrics (file size, load time, VRAM/RAM, prefill/TTFT/decode speed, context length, 8K/16K/32K recall, native tool-call support, thinking mode, timeout/failure stats).
-  - Optional filtering and live category-weight preview without mutating saved data.
+  - Independent, clickable column sorting for all metrics (with active column highlighting), fixed-size square heatmap tiles for categories, and collapsible per-row VRAM/RAM/recall/stability details.
+  - Optional filtering (`≤ 8 GB VRAM`, `≤ 12 GB VRAM`, `MoE`, `Dense`), speed toggle (`512p`/`4Kp`), and live category-weight preview without mutating saved data.

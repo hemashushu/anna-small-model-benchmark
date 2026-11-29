@@ -14,12 +14,15 @@
 //! Phase 5 implements the grading score table (`data/scores.ason`),
 //! configurable weighted score aggregator, and blind BYOA grading packet
 //! export / batch grade import.
+//! Phase 6 merges scores with runtime/speed/memory/context telemetry into
+//! `docs/data/leaderboard.json` for the static GitHub Pages leaderboard.
 
 pub mod browser;
 pub mod cli_suite;
 pub mod config;
 pub mod context_probe;
 pub mod discovery;
+pub mod export;
 pub mod gguf;
 pub mod grading;
 pub mod llama_client;

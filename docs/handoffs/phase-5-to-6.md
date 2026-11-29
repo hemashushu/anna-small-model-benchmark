@@ -21,22 +21,22 @@
 - **Integration Tests & Documentation ([tests/phase5_scoring_integration.rs](file:///home/yang/projects/local-small-model-benchmark/tests/phase5_scoring_integration.rs), [CLI.md](file:///home/yang/projects/local-small-model-benchmark/CLI.md), [BENCHMARK.md](file:///home/yang/projects/local-small-model-benchmark/BENCHMARK.md), [PLAN.md](file:///home/yang/projects/local-small-model-benchmark/PLAN.md))**:
   - Verified unseeded init, pre-check seeding, `set-score` persistence across `init-scores` merges, dynamic weight recalculation, ASON round-tripping, blind packet export/zero-leakage, `ScriptedMultiTurn` response capture, and batch un-blinding/resume.
 
-## 2. Generated Baseline Score Table (`data/scores.ason`)
+## 2. Finalized Blind Rubric-Reviewed Score Table (`data/scores.ason`)
 
-Generated across all **27 models** (90 tasks each, 9 categories, `max_weighted_score = 55.50`) using `lsmb init-scores --config config.ason --seed-from-prechecks` (`GradeSource::PreCheckBaseline`; individual tasks can be reviewed/adjusted anytime with `inspect-task` and `set-score`):
+All **27 models × 90 tasks = 2,430 entries** (`100.0%` coverage, `0` pending) completed blind BYOA rubric grading via `GRADING.md` (`GradeSource::RubricReviewed`, `max_weighted_score = 55.50`):
 
-- **Top 5 (`PreCheckBaseline`)**:
-  1. `unsloth/gemma-4-26B-A4B-it-UD-Q2_K_XL` — `53.49 / 55.50` (`96.4%`, avg `4.82/5`)
-  2. `unsloth/Qwen3.5-35B-A3B-UD-IQ2_M` — `53.22 / 55.50` (`95.9%`, avg `4.79/5`)
-  3. `unsloth/Qwen3.6-35B-A3B-UD-IQ2_M` — `52.20 / 55.50` (`94.1%`, avg `4.70/5`)
-  4. `unsloth/Qwen3.5-4B-Q4_K_S` — `51.49 / 55.50` (`92.8%`, avg `4.64/5`)
-  5. `unsloth/Inkling-2-Mini-UD-IQ3_XXS` — `51.31 / 55.50` (`92.5%`, avg `4.62/5`)
-- **Bottom 4 (`PreCheckBaseline`)**:
-  - `unsloth/Qwen3.8-27B-UD-IQ2_S` (`38.70`, `69.7%`), `unsloth/Qwen3.8-27B-UD-Q2_K_XL` (`37.66`, `67.9%`), `LiquidAI/LFM2.5-8B-A1B-Q4_K_M` (`37.21`, `67.1%`), `unsloth/Qwen3.6-27B-UD-IQ2_M` (`36.86`, `66.4%`) — the three 27B dense models suffered Vulkan GTT spillover (~12 tok/s) and 31–33 task timeouts.
+- **Top 5 (Blind `RubricReviewed`)**:
+  1. `unsloth/gemma-4-26B-A4B-it-UD-Q2_K_XL` — `48.96 / 55.50` (`88.2%`, avg `4.41/5`)
+  2. `unsloth/Inkling-2-Mini-UD-Q2_K_XL` — `48.72 / 55.50` (`87.8%`, avg `4.39/5`)
+  3. `unsloth/Inkling-2-Mini-UD-IQ3_XXS` — `48.48 / 55.50` (`87.4%`, avg `4.37/5`)
+  4. `unsloth/Qwen3.5-35B-A3B-UD-IQ2_M` — `48.27 / 55.50` (`87.0%`, avg `4.35/5`)
+  5. `unsloth/Qwen3.6-35B-A3B-UD-IQ2_M` — `47.37 / 55.50` (`85.4%`, avg `4.27/5`)
+- **Bottom 4 (Blind `RubricReviewed`)**:
+  - `unsloth/Qwen3.5-9B-UD-Q2_K_XL` (`35.94`, `64.8%`), `unsloth/gemma-4-E4B-it-UD-Q2_K_XL` (`35.73`, `64.4%`), `unsloth/Qwen3.6-27B-UD-IQ2_M` (`34.50`, `62.2%`), `LiquidAI/LFM2.5-8B-A1B-Q4_K_M` (`24.51`, `44.2%`).
 
 ## 3. Data & Rust Contracts Handed Off to Phase 6 (Data Export & Interactive Leaderboard Frontend)
 
-Phase 6 should merge capability scores with runtime/efficiency/context telemetry and export `config.paths.leaderboard_data_file` (`data/leaderboard.json`, the sole JSON artifact consumed by the static web page):
+Phase 6 merges capability scores with runtime/efficiency/context telemetry and exports `config.paths.leaderboard_data_file` (`docs/data/leaderboard.json`, the sole JSON artifact consumed by the static web page):
 
 1. **Score Table Input (`data/scores.ason`)**:
    - Load via `scoring::read_score_table_ason(Path::new(&cfg.paths.scores_file))`.

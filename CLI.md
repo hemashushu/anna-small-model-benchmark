@@ -281,6 +281,24 @@ lsmb grading-status [--config <PATH>] [--scores <PATH>] [--verbose]
 
 ---
 
+### 14. `export-leaderboard`
+
+Merges `data/scores.ason`, `suite/benchmark_suite.ason`, `config.ason`, and Phase 4 telemetry from `data/runs/*.ason` (micro-benchmarks, VRAM/RAM peaks, 8K/16K/32K effective recall, and stability counters) into `docs/data/leaderboard.json` for the static web leaderboard.
+
+```bash
+lsmb export-leaderboard [--config <PATH>] [--suite <PATH>] [--results-dir <PATH>] [--scores <PATH>] [--output <PATH>]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--suite <PATH>` | `paths.suite_file` | Override benchmark suite ASON path. |
+| `--results-dir <PATH>` | `paths.results_dir` (`data/runs`) | Override Phase 4 reports directory. |
+| `--scores <PATH>` | `paths.scores_file` (`data/scores.ason`) | Override score table path. |
+| `--output <PATH>` | `paths.leaderboard_data_file` (`docs/data/leaderboard.json`) | Override JSON output path. |
+
+---
+
 ## Configuration (`config.ason`)
 
 All repository roots, `llama.cpp` loading policies, runtime guardrails, and scoring weights live in [config.ason](config.ason) using [ASON](https://github.com/hemashushu/ason/blob/main/README.md#5-quick-reference).
@@ -310,7 +328,7 @@ To silently exclude specific model IDs (`<publisher>/<model_stem>`) from discove
 
 ## Output Files
 
-> All persisted benchmark records (`data/models_inventory.ason`, `data/runs/*.ason`, `data/runs/run_manifest.ason`, and Phase 5 `data/scores.ason`) use the ASON format. JSON is used exclusively when exporting the Phase 6 static web leaderboard (`data/leaderboard.json`).
+> All persisted benchmark records (`data/models_inventory.ason`, `data/runs/*.ason`, `data/runs/run_manifest.ason`, and Phase 5 `data/scores.ason`) use the ASON format. JSON is used exclusively when exporting the Phase 6 static web leaderboard (`docs/data/leaderboard.json`).
 
 - **`data/models_inventory.ason`** (from `discover`): `generated_at_unix_secs`, `sources_scanned`, deduplicated `models` (quantization, size, exact parameter count, architecture, declared `context_length`, split shard completeness, associated `mmproj` files, template tool/thinking hints), `exact_duplicates`, `same_quant_overlaps`, `excluded_auxiliary_files`, and `unreadable_files`.
 - **`data/runs/<sanitized_model_id>.ason`** (from `run`, where `/`, `\`, `:` become `__` and spaces become `_`): Full per-model `ModelRunReport` containing static model metadata, `load` attempt history, `runtime` telemetry (effective sampling, thinking state, native vs. fallback tool calling, `pre_load`/`idle_loaded`/`peak` VRAM & RAM), `micro_benchmark` speeds, `context_probes` + `context_recall_summary`, all `tasks` (turn-by-turn transcripts, thinking traces, tool traces, latency, automated `pre_checks`), and `stability` counters.

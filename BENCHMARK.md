@@ -148,6 +148,15 @@ Automated `PreCheckBaseline` scores only verify objective workspace/tool asserti
 2. Instruct the agent to read and execute [GRADING.md](GRADING.md) end-to-end.
 3. Under the hood, the agent exports anonymized per-task packets via `lsmb export-grading-packets`, evaluates every candidate side-by-side without seeing model names (`mapping.ason` stays unread), checkpoints each batch atomically via `lsmb apply-grades`, and verifies `100%` completion via `lsmb grading-status` before refreshing `data/scores.ason`.
 
+### Step 6c: Export & Preview the Static Web Leaderboard
+
+Merge the finalized `data/scores.ason` with Phase 4 speed, VRAM/RAM, context-recall, and stability telemetry into `docs/data/leaderboard.json`, then preview or deploy via GitHub Pages (`main` branch `/docs`):
+
+```bash
+./target/release/lsmb export-leaderboard --config config.ason
+python3 -m http.server 8765 -d docs
+```
+
 ### Step 7: Developer Validation Suite (Optional)
 
 If you modify Rust code or fixtures, run the full repository validation suite on the host:

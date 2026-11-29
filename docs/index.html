@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalDesk Bench — Consumer Local AI Agent Leaderboard</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2318181b'/%3E%3Crect x='6' y='18' width='5' height='8' rx='1.5' fill='%2334d399'/%3E%3Crect x='13.5' y='11' width='5' height='15' rx='1.5' fill='%2360a5fa'/%3E%3Crect x='21' y='6' width='5' height='20' rx='1.5' fill='%23fbbf24'/%3E%3C/svg%3E"
+  />
+  <meta
+    name="description"
+    content="Everyday Local AI Benchmark for consumer desktops and laptops (8–24 GB VRAM, 16–32 GB RAM). Blind rubric-graded across 90 real-world agentic tasks."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-top">
+        <div class="brand-block">
+          <span class="brand-kicker">Consumer Local AI Evaluation</span>
+          <h1 id="site-title">LocalDesk Bench</h1>
+          <p class="subtitle">
+            Everyday Local AI Benchmark for Consumer Desktops &amp; Laptops
+          </p>
+        </div>
+        <div class="header-actions">
+          <a
+            class="btn btn-ghost"
+            href="https://github.com/ggml-org/llama.cpp"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Powered by llama.cpp (GGUF)"
+          >
+            Engine: llama.cpp
+          </a>
+          <a
+            class="btn btn-ghost"
+            href="#methodology"
+            title="Jump to methodology &amp; category definitions"
+          >
+            Methodology
+          </a>
+          <button
+            id="theme-toggle"
+            class="btn btn-icon"
+            type="button"
+            aria-label="Toggle dark mode"
+            title="Toggle light/dark theme"
+          >
+            <span id="theme-icon" aria-hidden="true">☾</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="intro-copy">
+        Evaluates compact open-weight GGUF models acting as everyday local AI assistants on
+        <strong>consumer desktops and laptops (8–24 GB VRAM, 16–32 GB RAM)</strong> across 90
+        sandboxed tasks. Datacenter GPUs and medium-to-large server models (70B+) are intentionally
+        excluded.
+      </p>
+
+      <div id="meta-strip" class="meta-strip" aria-live="polite">
+        <span class="meta-pill">Loading dataset…</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="leaderboard-section" aria-labelledby="leaderboard-heading">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <h2 id="leaderboard-heading">Leaderboard</h2>
+            <span id="result-count" class="result-count"></span>
+          </div>
+          <p class="hint-line">
+            Click any column header to sort · Click any row to expand VRAM, CPU RAM, context recall &amp; stability
+          </p>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <label class="search-box" aria-label="Search models or quantizations">
+              <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M8.5 3a5.5 5.5 0 0 1 4.38 8.82l3.65 3.65a.75.75 0 1 1-1.06 1.06l-3.65-3.65A5.5 5.5 0 1 1 8.5 3Zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"
+                />
+              </svg>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Filter model, publisher, or quant…"
+                autocomplete="off"
+              />
+            </label>
+
+            <div class="filter-chips" role="group" aria-label="Hardware and architecture filters">
+              <button type="button" class="chip is-active" data-filter="all">All</button>
+              <button type="button" class="chip" data-filter="vram8">≤ 8 GB VRAM</button>
+              <button type="button" class="chip" data-filter="vram12">≤ 12 GB VRAM</button>
+              <button type="button" class="chip" data-filter="moe">MoE</button>
+              <button type="button" class="chip" data-filter="dense">Dense</button>
+            </div>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="segmented" role="group" aria-label="Speed micro-benchmark prompt length">
+              <span class="segmented-label">Speed</span>
+              <button type="button" class="seg-btn is-active" data-speed-prompt="512">512p</button>
+              <button type="button" class="seg-btn" data-speed-prompt="4096">4Kp</button>
+            </div>
+
+            <button
+              id="weights-toggle"
+              type="button"
+              class="btn btn-outline"
+              aria-expanded="false"
+              aria-controls="weights-drawer"
+            >
+              Adjust Weights
+              <span id="custom-weights-badge" class="badge-dot" hidden title="Custom weights active"></span>
+            </button>
+          </div>
+        </div>
+
+        <div id="weights-drawer" class="weights-drawer" hidden>
+          <div class="weights-drawer-head">
+            <div>
+              <strong>Live Category Weight Preview</strong>
+              <span class="muted"> — Adjust sliders to test custom weighting client-side without altering saved scores.</span>
+            </div>
+            <button id="weights-reset" type="button" class="btn btn-ghost btn-sm">
+              Reset defaults
+            </button>
+          </div>
+          <div id="weights-grid" class="weights-grid"></div>
+        </div>
+
+        <div id="category-legend" class="category-legend" aria-label="Category color legend"></div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table id="leaderboard-table" class="leaderboard-table">
+              <thead>
+                <tr class="group-row">
+                  <th colspan="3" class="group-cap">Model &amp; Weighted Capability</th>
+                  <th colspan="9" class="group-cats">
+                    Category Mean Scores (0–5)
+                  </th>
+                  <th colspan="4" class="group-runtime group-divider">
+                    Specs &amp; Speed <span class="unweighted-tag">(Unweighted)</span>
+                  </th>
+                </tr>
+                <tr id="table-headers" class="col-headers"></tr>
+              </thead>
+              <tbody id="leaderboard-body">
+                <tr>
+                  <td colspan="16" class="loading-cell">Loading leaderboard data…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="notes-section" class="content-section" aria-labelledby="notes-heading">
+        <div class="section-head">
+          <h2 id="notes-heading">Special Model Notes</h2>
+          <p class="section-sub">
+            Hardware bottlenecks, engine compatibility notes, and quantization behaviors observed during the benchmark.
+          </p>
+        </div>
+        <div id="notes-grid" class="notes-grid"></div>
+      </section>
+
+      <section id="methodology" class="content-section" aria-labelledby="methodology-heading">
+        <div class="section-head">
+          <h2 id="methodology-heading">Evaluation Methodology &amp; Categories</h2>
+          <p class="section-sub">
+            90 tasks across 9 practical categories tailored for everyday consumer local-agent use, weighted toward communication, multi-turn reliability, and safe tool use.
+          </p>
+        </div>
+
+        <div class="method-cards">
+          <article class="info-card">
+            <h3>Sandboxed Agent Environment</h3>
+            <p>
+              Every task runs inside an isolated <code>bwrap</code> workspace with 10 standardized
+              tools (file read/write/edit/delete, deterministic mock HTTP APIs, Python <code>uv</code>,
+              Node.js <code>fnm</code>, cross-platform CLI simulation, and headless Playwright).
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>Blind Rubric Grading (0–5)</h3>
+            <p>
+              All 2,430 model-task outputs were anonymized per task, verified against automated
+              objective pre-checks and full tool traces, and scored <code>0.0–5.0</code> against
+              explicit task rubrics.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>Runtime &amp; Recall Telemetry</h3>
+            <p id="host-summary-copy">
+              Speed micro-benchmarks (512p / 4Kp), VRAM &amp; CPU RAM peaks, and 8K/16K/32K
+              needle-in-haystack recall probes are measured on a single reference desktop host and
+              reported separately from capability scores.
+            </p>
+          </article>
+        </div>
+
+        <div class="cat-table-wrap">
+          <table class="cat-spec-table">
+            <thead>
+              <tr>
+                <th>Badge</th>
+                <th>Category</th>
+                <th class="num">Tasks</th>
+                <th class="num">Default Weight</th>
+                <th>Evaluation Focus</th>
+              </tr>
+            </thead>
+            <tbody id="cat-spec-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="takeaways" class="content-section" aria-labelledby="takeaways-heading">
+        <div class="section-head">
+          <h2 id="takeaways-heading">Practical Takeaways</h2>
+          <p class="section-sub">
+            Key hardware and model-selection insights from evaluating 27 consumer-scale GGUF candidates.
+          </p>
+        </div>
+        <div id="takeaways-grid" class="takeaways-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-left">
+        <strong>LocalDesk Bench</strong>
+        <span class="sep">·</span>
+        <span>Part of the Local Small Model Benchmark (<code>lsmb</code>) project</span>
+      </div>
+      <div class="footer-right">
+        <span id="footer-generated"></span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
