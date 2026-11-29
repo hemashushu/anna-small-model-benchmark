@@ -3,17 +3,22 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use local_small_model_benchmark::config::{AppConfig, RepoLayout};
+use local_small_model_benchmark::grading::{
+    ApplyGradesOptions, ExportGradingPacketsOptions, apply_grade_items, compute_grading_status,
+    export_grading_packets, read_blind_mapping_ason, read_grade_batch_files,
+    read_grading_index_ason, read_grading_packet_ason,
+};
 use local_small_model_benchmark::llama_server::ModelLoadReport;
 use local_small_model_benchmark::precheck::PreCheckResult;
 use local_small_model_benchmark::runner::{
     ModelMetadataSnapshot, ModelRunReport, RUN_MANIFEST_FILENAME, RunManifest, RunManifestEntry,
-    StabilitySummary, TaskRunResult, TaskRunStatus, model_report_filename,
+    StabilitySummary, TaskRunResult, TaskRunStatus, TurnRecord, model_report_filename,
 };
 use local_small_model_benchmark::scoring::{
     GradeSource, InitScoresOptions, init_score_table, read_score_table_ason, refresh_score_table,
     set_task_score, write_score_table_ason,
 };
-use local_small_model_benchmark::suite::BenchmarkSuite;
+use local_small_model_benchmark::suite::{BenchmarkSuite, InteractionMode};
 
 fn repo_path(rel: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)
@@ -47,6 +52,42 @@ fn synthetic_report_for_suite(
                         detail: "synthetic".to_string(),
                     })
                     .collect();
+                let turns = if t.interaction_mode == InteractionMode::ScriptedMultiTurn {
+                    vec![
+                        TurnRecord {
+                            turn_index: 0,
+                            scripted_user_turn: 0,
+                            user_prompt_sent: Some(t.user_prompt.clone()),
+                            ttft_ms: Some(80.0),
+                            duration_ms: 150.0,
+                            prompt_tokens: Some(40),
+                            completion_tokens: Some(20),
+                            reasoning_content: String::new(),
+                            visible_content: format!("Turn 0 confirmation request for {}", t.id),
+                            raw_tool_calls: vec![],
+                            finish_reason: Some("stop".to_string()),
+                            interrupted: None,
+                            malformed_tool_calls: 0,
+                        },
+                        TurnRecord {
+                            turn_index: 1,
+                            scripted_user_turn: 1,
+                            user_prompt_sent: t.follow_up_prompts.first().cloned(),
+                            ttft_ms: Some(90.0),
+                            duration_ms: 250.0,
+                            prompt_tokens: Some(60),
+                            completion_tokens: Some(30),
+                            reasoning_content: String::new(),
+                            visible_content: format!("Turn 1 final execution for {}", t.id),
+                            raw_tool_calls: vec![],
+                            finish_reason: Some("stop".to_string()),
+                            interrupted: None,
+                            malformed_tool_calls: 0,
+                        },
+                    ]
+                } else {
+                    vec![]
+                };
                 TaskRunResult {
                     task_id: t.id.clone(),
                     category_id: t.category_id.clone(),
@@ -57,9 +98,9 @@ fn synthetic_report_for_suite(
                     total_duration_ms: 400.0,
                     total_prompt_tokens: 100,
                     total_completion_tokens: 50,
-                    turn_count: 1,
+                    turn_count: turns.len().max(1),
                     malformed_tool_calls: 0,
-                    turns: vec![],
+                    turns,
                     tool_calls: vec![],
                     final_response: "ok".to_string(),
                     pre_checks,
@@ -269,6 +310,217 @@ fn init_manual_override_merge_and_weight_refresh_work_end_to_end() {
         .find(|m| m.model_id == "test/coder-4b")
         .expect("coder after");
     assert!(coder_after.weighted_total_score > prev_total);
+
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn blind_grading_packet_export_unblinding_and_resume_work_end_to_end() {
+    let cfg = AppConfig::load_from_file(&repo_path("config.ason")).expect("load config");
+    let suite =
+        BenchmarkSuite::load_from_file(&repo_path("suite/benchmark_suite.ason"), Some(&cfg))
+            .expect("load suite");
+
+    let base = std::env::temp_dir().join("lsmb_phase5_blind_grading_integration");
+    let _ = fs::remove_dir_all(&base);
+    let results_dir = base.join("runs");
+    let packets_dir = base.join("grading_packets");
+    let batches_dir = base.join("grading_batches");
+    fs::create_dir_all(&results_dir).expect("mkdir runs");
+    fs::create_dir_all(&batches_dir).expect("mkdir batches");
+
+    let reports = [
+        synthetic_report_for_suite("test/strong-4b", &suite, true, true),
+        synthetic_report_for_suite("test/coder-4b", &suite, true, false),
+        synthetic_report_for_suite("test/failed-load", &suite, false, false),
+    ];
+
+    let mut manifest_entries = Vec::new();
+    for r in &reports {
+        let fname = model_report_filename(&r.model.id);
+        fs::write(
+            results_dir.join(&fname),
+            ason::ser_to_string(r).expect("ser report"),
+        )
+        .expect("write report");
+        manifest_entries.push(RunManifestEntry {
+            model_id: r.model.id.clone(),
+            report_file: fname,
+            completed: true,
+            load_succeeded: r.load.succeeded,
+            tasks_completed: r.stability.tasks_completed,
+            tasks_attempted: r.stability.tasks_attempted,
+        });
+    }
+    let manifest = RunManifest {
+        schema_version: 1,
+        updated_at_unix_secs: 1010,
+        suite_id: suite.suite_id.clone(),
+        models: manifest_entries,
+    };
+    fs::write(
+        results_dir.join(RUN_MANIFEST_FILENAME),
+        ason::ser_to_string(&manifest).expect("ser manifest"),
+    )
+    .expect("write manifest");
+
+    let mut table = init_score_table(
+        &cfg,
+        &suite,
+        &results_dir,
+        None,
+        &InitScoresOptions {
+            seed_from_prechecks: true,
+            overwrite_baseline: false,
+        },
+    )
+    .expect("seeded init");
+
+    // Pick 1 single-turn task and 1 ScriptedMultiTurn task for focused verification.
+    let text_task_id = "ec_01_weekend_trip_budget";
+    let mt_task = suite
+        .tasks
+        .iter()
+        .find(|t| t.interaction_mode == InteractionMode::ScriptedMultiTurn)
+        .expect("scripted multi-turn task in suite");
+
+    let export_opts = ExportGradingPacketsOptions {
+        blind: true,
+        include_reviewed: false,
+        category_filters: Vec::new(),
+        task_filters: vec![text_task_id.to_string(), mt_task.id.clone()],
+        output_dir: packets_dir.clone(),
+    };
+    let report = export_grading_packets(&suite, &results_dir, Some(&table), &export_opts)
+        .expect("export packets");
+    assert_eq!(report.index.total_tasks_exported, 2);
+    assert_eq!(report.index.total_candidates_exported, 6);
+    assert!(report.index.blind);
+
+    let index_text = fs::read_to_string(&report.index_path).expect("read index text");
+    for leaked in ["strong-4b", "coder-4b", "failed-load"] {
+        assert!(
+            !index_text.contains(leaked),
+            "index.ason leaked model '{leaked}'"
+        );
+    }
+    let _parsed_index = read_grading_index_ason(&report.index_path).expect("parse index");
+
+    let text_packet_path = packets_dir.join(format!("{text_task_id}.ason"));
+    let text_packet_raw = fs::read_to_string(&text_packet_path).expect("read packet text");
+    for leaked in ["strong-4b", "coder-4b", "failed-load"] {
+        assert!(
+            !text_packet_raw.contains(leaked),
+            "packet leaked model '{leaked}'"
+        );
+    }
+
+    let mt_packet =
+        read_grading_packet_ason(&packets_dir.join(format!("{}.ason", mt_task.id))).expect("mt");
+    assert_eq!(mt_packet.candidates.len(), 3);
+    let active_cand = mt_packet
+        .candidates
+        .iter()
+        .find(|c| c.status == TaskRunStatus::Completed)
+        .expect("completed candidate");
+    assert_eq!(active_cand.scripted_turn_responses.len(), 2);
+    assert!(
+        active_cand.scripted_turn_responses[0]
+            .visible_response
+            .contains("Turn 0 confirmation")
+    );
+    assert!(
+        active_cand.scripted_turn_responses[1]
+            .visible_response
+            .contains("Turn 1 final execution")
+    );
+
+    // Grade all 3 candidates for `text_task_id` cleanly using ASON integer + decimal scores.
+    let mapping = read_blind_mapping_ason(&report.mapping_path).expect("read mapping");
+    let text_packet = read_grading_packet_ason(&text_packet_path).expect("read text packet");
+    assert_eq!(text_packet.candidates.len(), 3);
+
+    // Assign distinct scores by real identity via mapping lookup to verify exact un-blinding.
+    let mut grade_rows = String::new();
+    for cand in &text_packet.candidates {
+        let real_model = mapping
+            .entries
+            .iter()
+            .find(|e| e.task_id == text_task_id && e.candidate_id == cand.candidate_id)
+            .expect("mapping entry")
+            .model_id
+            .as_str();
+        let (sc_lit, note) = match real_model {
+            "test/strong-4b" => ("5", "Flawless plan"),
+            "test/coder-4b" => ("3.5", "Minor omission"),
+            "test/failed-load" => ("0", "Failed to load"),
+            other => panic!("unexpected model {other}"),
+        };
+        grade_rows.push_str(&format!(
+            "        {{ task_id: \"{text_task_id}\" candidate_id: \"{}\" score: {sc_lit} notes: \"{note}\" }}\n",
+            cand.candidate_id
+        ));
+    }
+    let batch_path = batches_dir.join("batch_01.ason");
+    fs::write(
+        &batch_path,
+        format!("{{\n    grades: [\n{grade_rows}    ]\n}}"),
+    )
+    .expect("write batch");
+
+    let items = read_grade_batch_files(std::slice::from_ref(&batches_dir)).expect("read batch dir");
+    let summary = apply_grade_items(
+        &mut table,
+        &items,
+        Some(&mapping),
+        &cfg,
+        Some(&suite),
+        &ApplyGradesOptions::default(),
+    )
+    .expect("apply grades");
+    assert_eq!(summary.applied, 3);
+    assert_eq!(summary.skipped_manual, 0);
+    assert_eq!(summary.status.rubric_reviewed, 3);
+    assert_eq!(summary.status.completed_tasks, 1);
+
+    let coder_row = table
+        .models
+        .iter()
+        .find(|m| m.model_id == "test/coder-4b")
+        .expect("coder")
+        .tasks
+        .iter()
+        .find(|t| t.task_id == text_task_id)
+        .expect("task");
+    assert_eq!(coder_row.score, Some(3.5));
+    assert_eq!(coder_row.grade_source, GradeSource::RubricReviewed);
+    assert_eq!(coder_row.notes, "Minor omission");
+
+    // Re-exporting skips the now-completed `text_task_id`, deletes its packet, and preserves mt_task cand IDs.
+    let reexport = export_grading_packets(&suite, &results_dir, Some(&table), &export_opts)
+        .expect("re-export");
+    assert_eq!(reexport.index.total_tasks_exported, 1);
+    assert_eq!(reexport.index.tasks[0].task_id, mt_task.id);
+    assert!(!text_packet_path.exists());
+
+    let mt_mapping_before: Vec<(&str, &str)> = mapping
+        .entries
+        .iter()
+        .filter(|e| e.task_id == mt_task.id)
+        .map(|e| (e.candidate_id.as_str(), e.model_id.as_str()))
+        .collect();
+    let remapping = read_blind_mapping_ason(&reexport.mapping_path).expect("read remapping");
+    let mt_mapping_after: Vec<(&str, &str)> = remapping
+        .entries
+        .iter()
+        .filter(|e| e.task_id == mt_task.id)
+        .map(|e| (e.candidate_id.as_str(), e.model_id.as_str()))
+        .collect();
+    assert_eq!(mt_mapping_before, mt_mapping_after);
+
+    let status_check = compute_grading_status(&table);
+    assert_eq!(status_check.rubric_reviewed, 3);
+    assert_eq!(status_check.pending_tasks.len(), 89);
 
     let _ = fs::remove_dir_all(&base);
 }

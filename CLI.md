@@ -224,6 +224,63 @@ lsmb inspect-task --model <QUERY> --task <TASK_ID>
 
 ---
 
+### 11. `export-grading-packets`
+
+Exports compact per-task ASON grading packets (`data/grading_packets/<task_id>.ason`), a safe progress index (`index.ason`), and a separate un-blinding map (`mapping.ason`) for BYOA LLM-as-a-Judge grading (see [GRADING.md](GRADING.md)). By default, candidate identities (`cand_01..cand_NN`) are anonymized and independently shuffled per task, and tasks already marked `Manual` or `RubricReviewed` in `data/scores.ason` are skipped.
+
+```bash
+lsmb export-grading-packets [--output-dir <DIR>] [--category <CAT>] [--task <TASK_SUBSTR>] [--no-blind] [--include-reviewed]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--suite <PATH>` | `paths.suite_file` | Override benchmark suite ASON path. |
+| `--results-dir <PATH>` | `paths.results_dir` (`data/runs`) | Override Phase 4 reports directory. |
+| `--scores <PATH>` | `paths.scores_file` (`data/scores.ason`) | Override score table path used to skip reviewed entries. |
+| `--output-dir <PATH>` | `data/grading_packets` | Directory for `<task_id>.ason`, `index.ason`, and `mapping.ason`. |
+| `--category <CAT>` | *(all categories)* | Restrict export to exact category IDs (repeatable). |
+| `--task <SUBSTR>` | *(all tasks)* | Restrict export to matching task IDs (repeatable). |
+| `--no-blind` | `false` | Disable per-task anonymization/shuffling and use real `model_id` labels. |
+| `--include-reviewed` | `false` | Include entries already graded as `Manual` or `RubricReviewed`. |
+
+---
+
+### 12. `apply-grades`
+
+Validates and batch-applies ASON rubric grade files (`{ grades: [ { task_id, candidate_id, score, notes } ] }`) back into `data/scores.ason`, resolving anonymized `cand_XX` IDs via `mapping.ason`, setting `GradeSource::RubricReviewed`, preserving `GradeSource::Manual` entries unless `--overwrite-manual` is passed, and refreshing weighted rankings atomically.
+
+```bash
+lsmb apply-grades --input <PATH_OR_DIR> [--input ...] [--mapping <PATH>] [--overwrite-manual]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--scores <PATH>` | `paths.scores_file` (`data/scores.ason`) | Override score table path. |
+| `--suite <PATH>` | `paths.suite_file` | Override suite path for validation. |
+| `--mapping <PATH>` | `data/grading_packets/mapping.ason` (if present) | Un-blinding map resolving `cand_XX` to `model_id`. |
+| `--input <PATH>` | *(required, repeatable)* | Batch `.ason` file or directory of `.ason` batch files. |
+| `--overwrite-manual` | `false` | Allow overwriting entries previously marked `GradeSource::Manual`. |
+
+---
+
+### 13. `grading-status`
+
+Reports rubric review coverage across `data/scores.ason` (`RubricReviewed`, `Manual`, `PreCheckBaseline`, `Ungraded`), per-category review percentages, and any remaining pending tasks.
+
+```bash
+lsmb grading-status [--config <PATH>] [--scores <PATH>] [--verbose]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--config <PATH>` | `config.ason` | Path to the ASON configuration file. |
+| `--scores <PATH>` | `paths.scores_file` (`data/scores.ason`) | Override score table path. |
+| `--verbose` | `false` | Print every remaining pending task ID regardless of count. |
+
+---
+
 ## Configuration (`config.ason`)
 
 All repository roots, `llama.cpp` loading policies, runtime guardrails, and scoring weights live in [config.ason](config.ason) using [ASON](https://github.com/hemashushu/ason/blob/main/README.md#5-quick-reference).

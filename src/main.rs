@@ -9,6 +9,11 @@ use local_small_model_benchmark::config::{AppConfig, ExcludedModelsConfig};
 use local_small_model_benchmark::discovery::{
     discover_models_with_exclusions, read_inventory_ason, write_inventory_ason,
 };
+use local_small_model_benchmark::grading::{
+    ApplyGradesOptions, BLIND_MAPPING_FILENAME, DEFAULT_PACKETS_DIR, ExportGradingPacketsOptions,
+    GradingStatusSummary, apply_grade_items, compute_grading_status, export_grading_packets,
+    read_blind_mapping_ason, read_grade_batch_files,
+};
 use local_small_model_benchmark::mock_http::MockHttpServer;
 use local_small_model_benchmark::precheck::evaluate_pre_checks;
 use local_small_model_benchmark::runner::{
@@ -203,6 +208,69 @@ enum Commands {
         /// Exact task ID to inspect.
         #[arg(long)]
         task: String,
+    },
+    /// Export compact per-task ASON grading packets (blind anonymized by default).
+    ExportGradingPackets {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional suite path overriding `paths.suite_file` from config.
+        #[arg(long)]
+        suite: Option<PathBuf>,
+        /// Optional results directory overriding `paths.results_dir` from config.
+        #[arg(long)]
+        results_dir: Option<PathBuf>,
+        /// Optional score table path overriding `paths.scores_file` from config.
+        #[arg(long)]
+        scores: Option<PathBuf>,
+        /// Directory where `<task_id>.ason`, `index.ason`, and `mapping.ason` are written.
+        #[arg(long, default_value = DEFAULT_PACKETS_DIR)]
+        output_dir: PathBuf,
+        /// Restrict export to exact category IDs (repeatable).
+        #[arg(long = "category")]
+        categories: Vec<String>,
+        /// Restrict export to tasks matching exact ID or substring (repeatable).
+        #[arg(long = "task")]
+        tasks: Vec<String>,
+        /// Disable candidate anonymization and shuffling (use real `model_id` labels).
+        #[arg(long)]
+        no_blind: bool,
+        /// Include entries already graded as `Manual` or `RubricReviewed`.
+        #[arg(long)]
+        include_reviewed: bool,
+    },
+    /// Validate and apply batch ASON grade files into `data/scores.ason` and refresh rankings.
+    ApplyGrades {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional score table path overriding `paths.scores_file` from config.
+        #[arg(long)]
+        scores: Option<PathBuf>,
+        /// Optional suite path overriding `paths.suite_file` from config.
+        #[arg(long)]
+        suite: Option<PathBuf>,
+        /// Optional un-blinding mapping path (defaults to `data/grading_packets/mapping.ason` if present).
+        #[arg(long)]
+        mapping: Option<PathBuf>,
+        /// Batch grade ASON file or directory containing `.ason` batch files (repeatable).
+        #[arg(long = "input", required = true)]
+        inputs: Vec<PathBuf>,
+        /// Allow overwriting entries previously marked `GradeSource::Manual`.
+        #[arg(long)]
+        overwrite_manual: bool,
+    },
+    /// Display rubric review completion status across `data/scores.ason`.
+    GradingStatus {
+        /// Path to the ASON configuration file.
+        #[arg(long, default_value = "config.ason")]
+        config: PathBuf,
+        /// Optional score table path overriding `paths.scores_file` from config.
+        #[arg(long)]
+        scores: Option<PathBuf>,
+        /// Print every remaining pending task ID regardless of count.
+        #[arg(long)]
+        verbose: bool,
     },
 }
 
@@ -564,6 +632,207 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             &model,
             &task,
         ),
+        Commands::ExportGradingPackets {
+            config,
+            suite,
+            results_dir,
+            scores,
+            output_dir,
+            categories,
+            tasks,
+            no_blind,
+            include_reviewed,
+        } => {
+            let cfg = AppConfig::load_from_file(&config)?;
+            let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
+            let res_dir = results_dir.unwrap_or_else(|| PathBuf::from(&cfg.paths.results_dir));
+            let scores_path = scores.unwrap_or_else(|| PathBuf::from(&cfg.paths.scores_file));
+
+            let loaded_suite = BenchmarkSuite::load_from_file(&suite_path, Some(&cfg))?;
+            let existing_scores = if scores_path.is_file() {
+                Some(read_score_table_ason(&scores_path)?)
+            } else {
+                None
+            };
+            let opts = ExportGradingPacketsOptions {
+                blind: !no_blind,
+                include_reviewed,
+                category_filters: categories,
+                task_filters: tasks,
+                output_dir,
+            };
+            let report =
+                export_grading_packets(&loaded_suite, &res_dir, existing_scores.as_ref(), &opts)?;
+            println!(
+                "Exported {} grading packet(s) covering {} pending (task, candidate) evaluation(s) [blind={}]:",
+                report.index.total_tasks_exported,
+                report.index.total_candidates_exported,
+                report.index.blind
+            );
+            println!("  Index  : {}", report.index_path.display());
+            println!("  Mapping: {}", report.mapping_path.display());
+            if report.index.total_tasks_exported == 0 {
+                println!("  All matched tasks are already Manual or RubricReviewed.");
+            } else if report.index.blind {
+                println!(
+                    "  IMPORTANT: Do NOT read {} during blind grading; evaluate only {} and <task_id>.ason.",
+                    report.mapping_path.display(),
+                    report.index_path.display()
+                );
+            }
+            Ok(())
+        }
+        Commands::ApplyGrades {
+            config,
+            scores,
+            suite,
+            mapping,
+            inputs,
+            overwrite_manual,
+        } => {
+            let cfg = AppConfig::load_from_file(&config)?;
+            let scores_path = scores.unwrap_or_else(|| PathBuf::from(&cfg.paths.scores_file));
+            let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
+            let loaded_suite = if suite_path.is_file() {
+                Some(BenchmarkSuite::load_from_file(&suite_path, Some(&cfg))?)
+            } else {
+                None
+            };
+            let mapping_path = match mapping {
+                Some(p) => {
+                    if !p.is_file() {
+                        return Err(format!("mapping file not found: {}", p.display()).into());
+                    }
+                    Some(p)
+                }
+                None => {
+                    let default_map = Path::new(DEFAULT_PACKETS_DIR).join(BLIND_MAPPING_FILENAME);
+                    default_map.is_file().then_some(default_map)
+                }
+            };
+            let loaded_mapping = mapping_path
+                .as_deref()
+                .map(read_blind_mapping_ason)
+                .transpose()?;
+
+            let items = read_grade_batch_files(&inputs)?;
+            let mut table = read_score_table_ason(&scores_path)?;
+            let opts = ApplyGradesOptions { overwrite_manual };
+            let summary = apply_grade_items(
+                &mut table,
+                &items,
+                loaded_mapping.as_ref(),
+                &cfg,
+                loaded_suite.as_ref(),
+                &opts,
+            )?;
+            write_score_table_ason(&table, &scores_path)?;
+
+            let reviewed = summary.status.rubric_reviewed + summary.status.manual;
+            let pct = if summary.status.total_entries > 0 {
+                (reviewed as f64 / summary.status.total_entries as f64) * 100.0
+            } else {
+                0.0
+            };
+            println!(
+                "Applied {} grade(s) (skipped_manual={}) to {}",
+                summary.applied,
+                summary.skipped_manual,
+                scores_path.display()
+            );
+            println!(
+                "Progress: {}/{} reviewed ({:.1}%) — RubricReviewed={}, Manual={}, PreCheckBaseline={}, Ungraded={}, Pending tasks={}",
+                reviewed,
+                summary.status.total_entries,
+                pct,
+                summary.status.rubric_reviewed,
+                summary.status.manual,
+                summary.status.precheck_baseline,
+                summary.status.ungraded,
+                summary.status.pending_tasks.len()
+            );
+            println!("Top 5 models:");
+            for (idx, m) in table.models.iter().take(5).enumerate() {
+                println!(
+                    "  {:>2}. {:<44} {:.2}/{:.2} ({:.1}%)",
+                    idx + 1,
+                    m.model_id,
+                    m.weighted_total_score,
+                    m.max_weighted_score,
+                    m.weighted_pct
+                );
+            }
+            Ok(())
+        }
+        Commands::GradingStatus {
+            config,
+            scores,
+            verbose,
+        } => {
+            let cfg = AppConfig::load_from_file(&config)?;
+            let scores_path = scores.unwrap_or_else(|| PathBuf::from(&cfg.paths.scores_file));
+            let table = read_score_table_ason(&scores_path)?;
+            let status = compute_grading_status(&table);
+            print_grading_status(&scores_path, &status, verbose);
+            Ok(())
+        }
+    }
+}
+
+fn print_grading_status(scores_path: &Path, status: &GradingStatusSummary, verbose: bool) {
+    let reviewed = status.rubric_reviewed + status.manual;
+    let pct = if status.total_entries > 0 {
+        (reviewed as f64 / status.total_entries as f64) * 100.0
+    } else {
+        0.0
+    };
+    println!(
+        "Grading Status ({}, {} models, {} tasks, {} entries):",
+        scores_path.display(),
+        status.total_models,
+        status.total_tasks,
+        status.total_entries
+    );
+    println!(
+        "  Reviewed: {}/{} ({:.1}%) [RubricReviewed={}, Manual={}]",
+        reviewed, status.total_entries, pct, status.rubric_reviewed, status.manual
+    );
+    println!(
+        "  Pending : {} [PreCheckBaseline={}, Ungraded={}] across {} task(s) (completed tasks: {}/{})",
+        status.pending_entries,
+        status.precheck_baseline,
+        status.ungraded,
+        status.pending_tasks.len(),
+        status.completed_tasks,
+        status.total_tasks
+    );
+    println!("  By category:");
+    for cat in &status.categories {
+        let cat_pct = if cat.total > 0 {
+            (cat.reviewed as f64 / cat.total as f64) * 100.0
+        } else {
+            0.0
+        };
+        println!(
+            "    - {:<24} {:>4}/{:<4} ({:>5.1}%) reviewed ({} pending)",
+            cat.category_id, cat.reviewed, cat.total, cat_pct, cat.pending
+        );
+    }
+    if status.pending_tasks.is_empty() {
+        println!("  All tasks are 100% reviewed.");
+    } else if verbose || status.pending_tasks.len() <= 15 {
+        println!("  Pending tasks ({}):", status.pending_tasks.len());
+        for pt in &status.pending_tasks {
+            println!(
+                "    - {:<42} [{}] {}/{} pending",
+                pt.task_id, pt.category_id, pt.pending, pt.total
+            );
+        }
+    } else {
+        println!(
+            "  Run with `--verbose` to list all {} pending task IDs.",
+            status.pending_tasks.len()
+        );
     }
 }
 

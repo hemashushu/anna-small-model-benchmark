@@ -13,8 +13,13 @@
   - `lsmb refresh-scores` (`--print-categories`)
   - `lsmb set-score` (`--model`, `--task`, `--score`, `--notes`)
   - `lsmb inspect-task` (prints prompt, follow-up prompts, 0–5 rubric anchors, tool trace, `final_response`, pre-checks, and current score entry)
+  - `lsmb export-grading-packets` (`--no-blind`, `--include-reviewed`, `--category`, `--task`, `--output-dir`) — exports compact per-task ASON packets + separate `mapping.ason` (blind anonymized `cand_01..cand_NN` by default)
+  - `lsmb apply-grades` (`--input`, `--mapping`, `--overwrite-manual`) — validates & un-blinds agent batch ASON files, sets `GradeSource::RubricReviewed`, protects `Manual` grades by default, and refreshes `data/scores.ason`
+  - `lsmb grading-status` (`--verbose`) — reports review completion across `RubricReviewed`, `Manual`, `PreCheckBaseline`, and `Ungraded`
+- **BYOA Blind LLM-as-a-Judge Infrastructure ([src/grading.rs](file:///home/yang/projects/local-small-model-benchmark/src/grading.rs), [GRADING.md](file:///home/yang/projects/local-small-model-benchmark/GRADING.md))**:
+  - Added standalone agent SOP (`GRADING.md`) enabling any strong external coding agent to grade all 27 models × 90 tasks side-by-side against the 0–5 rubrics with zero external API dependencies, resumable batch checkpointing, and deterministic SHA-256 per-task anonymization.
 - **Integration Tests & Documentation ([tests/phase5_scoring_integration.rs](file:///home/yang/projects/local-small-model-benchmark/tests/phase5_scoring_integration.rs), [CLI.md](file:///home/yang/projects/local-small-model-benchmark/CLI.md), [BENCHMARK.md](file:///home/yang/projects/local-small-model-benchmark/BENCHMARK.md), [PLAN.md](file:///home/yang/projects/local-small-model-benchmark/PLAN.md))**:
-  - Verified unseeded init, pre-check seeding, `set-score` persistence across `init-scores` merges, dynamic weight recalculation, and ASON round-tripping.
+  - Verified unseeded init, pre-check seeding, `set-score` persistence across `init-scores` merges, dynamic weight recalculation, ASON round-tripping, blind packet export/zero-leakage, `ScriptedMultiTurn` response capture, and batch un-blinding/resume.
 
 ## 2. Generated Baseline Score Table (`data/scores.ason`)
 

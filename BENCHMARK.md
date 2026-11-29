@@ -140,6 +140,14 @@ After all models finish running under `data/runs/`, initialize the structured sc
 ./target/release/lsmb refresh-scores --config config.ason --print-categories
 ```
 
+### Step 6b: Blind LLM-as-a-Judge Rubric Grading (Optional, Recommended)
+
+Automated `PreCheckBaseline` scores only verify objective workspace/tool assertions; free-form prose, reasoning accuracy, multi-turn tone, and subtle constraint adherence require rubric review. Because `lsmb` does not embed external commercial LLM API clients, you can run **Bring-Your-Own-Agent (BYOA) blind rubric grading** using any strong coding agent (Google Antigravity, Claude Code, Codex, Cursor, etc.):
+
+1. Open a fresh agent session in this repository (so its context is clean and unpolluted by run logs).
+2. Instruct the agent to read and execute [GRADING.md](GRADING.md) end-to-end.
+3. Under the hood, the agent exports anonymized per-task packets via `lsmb export-grading-packets`, evaluates every candidate side-by-side without seeing model names (`mapping.ason` stays unread), checkpoints each batch atomically via `lsmb apply-grades`, and verifies `100%` completion via `lsmb grading-status` before refreshing `data/scores.ason`.
+
 ### Step 7: Developer Validation Suite (Optional)
 
 If you modify Rust code or fixtures, run the full repository validation suite on the host:

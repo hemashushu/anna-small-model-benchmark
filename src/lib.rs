@@ -11,8 +11,9 @@
 //! OOM fallback ladder, VRAM/RAM telemetry, standardized micro-benchmarks,
 //! long-context recall probe runner, native/fallback tool calling, loop guards,
 //! and structured raw output persistence.
-//! Phase 5 implements the grading score table (`data/scores.ason`) and
-//! configurable weighted score aggregator.
+//! Phase 5 implements the grading score table (`data/scores.ason`),
+//! configurable weighted score aggregator, and blind BYOA grading packet
+//! export / batch grade import.
 
 pub mod browser;
 pub mod cli_suite;
@@ -20,6 +21,7 @@ pub mod config;
 pub mod context_probe;
 pub mod discovery;
 pub mod gguf;
+pub mod grading;
 pub mod llama_client;
 pub mod llama_server;
 pub mod loop_guard;
