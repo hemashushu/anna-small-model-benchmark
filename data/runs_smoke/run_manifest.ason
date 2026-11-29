@@ -1,0 +1,15 @@
+{
+    schema_version: 1_u32
+    updated_at_unix_secs: 1795843836_u64
+    suite_id: "lsmb-v1"
+    models: [
+        {
+            model_id: "lmstudio-community/gemma-4-12B-it-Q4_K_M"
+            report_file: "lmstudio-community__gemma-4-12B-it-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 4_u64
+            tasks_attempted: 4_u64
+        }
+    ]
+}

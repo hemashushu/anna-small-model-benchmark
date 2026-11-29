@@ -1,0 +1,223 @@
+{
+    schema_version: 1_u32
+    updated_at_unix_secs: 1795937774_u64
+    suite_id: "lsmb-v1"
+    models: [
+        {
+            model_id: "LiquidAI/LFM2.5-8B-A1B-Q4_K_M"
+            report_file: "LiquidAI__LFM2.5-8B-A1B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 87_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "empero-ai/Qwen3.8-4B-Q4_K_M"
+            report_file: "empero-ai__Qwen3.8-4B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 85_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "empero-ai/Qwen3.8-9B-Q4_K_M"
+            report_file: "empero-ai__Qwen3.8-9B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 86_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "ibm-granite/granite-4.2-3b-Q4_K_M"
+            report_file: "ibm-granite__granite-4.2-3b-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 68_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "ibm-granite/granite-4.2-8b-Q4_K_M"
+            report_file: "ibm-granite__granite-4.2-8b-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 72_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "lmstudio-community/Qwen3.5-9B-Q4_K_M"
+            report_file: "lmstudio-community__Qwen3.5-9B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 84_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "lmstudio-community/gemma-4-12B-it-Q4_K_M"
+            report_file: "lmstudio-community__gemma-4-12B-it-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 84_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "lmstudio-community/gemma-4-E2B-it-Q4_K_M"
+            report_file: "lmstudio-community__gemma-4-E2B-it-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 90_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "lmstudio-community/gemma-4-E4B-it-Q4_K_M"
+            report_file: "lmstudio-community__gemma-4-E4B-it-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 87_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "prism-ml/Ternary-Bonsai-2.5-27B-Q2_0-mtp"
+            report_file: "prism-ml__Ternary-Bonsai-2.5-27B-Q2_0-mtp.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 78_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Inkling-2-Mini-UD-IQ3_XXS"
+            report_file: "unsloth__Inkling-2-Mini-UD-IQ3_XXS.ason"
+            completed: true
+            load_succeeded: false
+            tasks_completed: 0_u64
+            tasks_attempted: 0_u64
+        }
+        {
+            model_id: "unsloth/Inkling-2-Mini-UD-Q2_K_XL"
+            report_file: "unsloth__Inkling-2-Mini-UD-Q2_K_XL.ason"
+            completed: true
+            load_succeeded: false
+            tasks_completed: 0_u64
+            tasks_attempted: 0_u64
+        }
+        {
+            model_id: "unsloth/LFM2.5-24B-A2B-UD-Q2_K_XL"
+            report_file: "unsloth__LFM2.5-24B-A2B-UD-Q2_K_XL.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 82_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/LFM2.5-24B-A2B-UD-Q3_K_XL"
+            report_file: "unsloth__LFM2.5-24B-A2B-UD-Q3_K_XL.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 82_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.5-35B-A3B-UD-IQ2_M"
+            report_file: "unsloth__Qwen3.5-35B-A3B-UD-IQ2_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 88_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.5-4B-Q4_K_M"
+            report_file: "unsloth__Qwen3.5-4B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 83_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.5-4B-Q4_K_S"
+            report_file: "unsloth__Qwen3.5-4B-Q4_K_S.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 87_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.5-9B-Q4_K_M"
+            report_file: "unsloth__Qwen3.5-9B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 84_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.5-9B-UD-Q2_K_XL"
+            report_file: "unsloth__Qwen3.5-9B-UD-Q2_K_XL.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 75_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.6-27B-UD-IQ2_M"
+            report_file: "unsloth__Qwen3.6-27B-UD-IQ2_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 57_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.6-35B-A3B-UD-IQ2_M"
+            report_file: "unsloth__Qwen3.6-35B-A3B-UD-IQ2_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 85_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.8-27B-UD-IQ2_S"
+            report_file: "unsloth__Qwen3.8-27B-UD-IQ2_S.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 59_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.8-27B-UD-Q2_K_XL"
+            report_file: "unsloth__Qwen3.8-27B-UD-Q2_K_XL.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 57_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/gemma-4-26B-A4B-it-UD-Q2_K_XL"
+            report_file: "unsloth__gemma-4-26B-A4B-it-UD-Q2_K_XL.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 88_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/gemma-4-E4B-it-UD-Q2_K_XL"
+            report_file: "unsloth__gemma-4-E4B-it-UD-Q2_K_XL.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 86_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/gemma-4-E4B-it-UD-Q4_K_XL"
+            report_file: "unsloth__gemma-4-E4B-it-UD-Q4_K_XL.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 86_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/gpt-oss-20b-Q4_K_M"
+            report_file: "unsloth__gpt-oss-20b-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 82_u64
+            tasks_attempted: 90_u64
+        }
+    ]
+}

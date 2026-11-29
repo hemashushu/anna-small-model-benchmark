@@ -1,5 +1,5 @@
 {
-    generated_at_unix_secs: 1795786103_u64
+    generated_at_unix_secs: 1795838357_u64
     sources_scanned: [
         {
             name: "lmstudio"
@@ -13,7 +13,7 @@
             resolved_path: "/home/yang/MODELS/huggingface/hub"
             layout: RepoLayout::HuggingFaceHub
             exists: true
-            total_gguf_files: 36_u64
+            total_gguf_files: 39_u64
         }
     ]
     models: [
@@ -498,6 +498,106 @@
                 block_count: Some(65_u64)
                 expert_count: None
                 expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Inkling-2-Mini-UD-IQ3_XXS"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Inkling-2-Mini-GGUF"
+            model_stem: "Inkling-2-Mini-UD-IQ3_XXS"
+            normalized_model_name: "inkling-2-mini"
+            quantization: "UD-IQ3_XXS"
+            normalized_quant: "UD-IQ3_XXS"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/Inkling-2-Mini-UD-IQ3_XXS.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/Inkling-2-Mini-UD-IQ3_XXS.gguf"
+            ]
+            total_size_bytes: 11663310784_u64
+            exact_param_count: 26070390272_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 744_u64
+                kv_count: 63_u64
+                exact_param_count: 26070390272_u64
+                architecture: Some("inkling2_loop")
+                model_type: Some("model")
+                name: Some("Inkling-2-Mini")
+                basename: Some("Inkling-2-Mini")
+                size_label: Some("128x1.8B")
+                file_type_id: Some(23_u32)
+                file_type_name: Some("IQ3_XXS")
+                quantization_version: Some(2_u32)
+                context_length: Some(1048576_u64)
+                block_count: Some(24_u64)
+                expert_count: Some(128_u64)
+                expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Inkling-2-Mini-UD-Q2_K_XL"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Inkling-2-Mini-GGUF"
+            model_stem: "Inkling-2-Mini-UD-Q2_K_XL"
+            normalized_model_name: "inkling-2-mini"
+            quantization: "UD-Q2_K_XL"
+            normalized_quant: "UD-Q2_K_XL"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/Inkling-2-Mini-UD-Q2_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/b42841608ea380ddde5a3f1125081357128a3c71b80d006246de4e31292fc6c1"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/Inkling-2-Mini-UD-Q2_K_XL.gguf"
+            ]
+            total_size_bytes: 9138716608_u64
+            exact_param_count: 26070390272_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 744_u64
+                kv_count: 63_u64
+                exact_param_count: 26070390272_u64
+                architecture: Some("inkling2_loop")
+                model_type: Some("model")
+                name: Some("Inkling-2-Mini")
+                basename: Some("Inkling-2-Mini")
+                size_label: Some("128x1.8B")
+                file_type_id: Some(10_u32)
+                file_type_name: Some("Q2_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(1048576_u64)
+                block_count: Some(24_u64)
+                expert_count: Some(128_u64)
+                expert_used_count: Some(8_u64)
                 split_no: None
                 split_count: None
                 split_tensors_count: None
@@ -1359,6 +1459,12 @@
             source_name: "huggingface"
             repo_key: "prism-ml/Ternary-Bonsai-27B-gguf"
             path: "/home/yang/MODELS/huggingface/hub/models--prism-ml--Ternary-Bonsai-27B-gguf/snapshots/5472ded1e18beb4bf2b9adfa4db9deafe93a4f1f/Ternary-Bonsai-27B-mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Inkling-2-Mini-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/mmproj-BF16.gguf"
             reason: "filename_mmproj"
         }
         {

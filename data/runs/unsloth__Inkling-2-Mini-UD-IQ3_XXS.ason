@@ -1,0 +1,230 @@
+{
+    schema_version: 1_u32
+    run_started_at_unix_secs: 1795860687_u64
+    run_finished_at_unix_secs: 1795860692_u64
+    completed: true
+    suite_id: "lsmb-v1"
+    model: {
+        id: "unsloth/Inkling-2-Mini-UD-IQ3_XXS"
+        source_name: "huggingface"
+        publisher: "unsloth"
+        repo: "Inkling-2-Mini-GGUF"
+        model_stem: "Inkling-2-Mini-UD-IQ3_XXS"
+        normalized_model_name: "inkling-2-mini"
+        quantization: "UD-IQ3_XXS"
+        total_size_bytes: 11663310784_u64
+        exact_param_count: 26070390272_u64
+        architecture: Some("inkling2_loop")
+        declared_context_length: Some(1048576_u64)
+        block_count: Some(24_u64)
+        expert_count: Some(128_u64)
+        expert_used_count: Some(8_u64)
+        primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/Inkling-2-Mini-UD-IQ3_XXS.gguf"
+        part_paths: [
+            "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/Inkling-2-Mini-UD-IQ3_XXS.gguf"
+        ]
+        associated_mmproj: [
+            "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/mmproj-BF16.gguf"
+        ]
+        chat_template_mentions_tools: true
+        chat_template_mentions_thinking: true
+    }
+    load: {
+        succeeded: false
+        load_time_ms: None
+        ctx_loaded: None
+        offload_mode: None
+        gpu_layers_loaded: None
+        kv_cache_type_k: "q8_0"
+        kv_cache_type_v: "q8_0"
+        flash_attn: true
+        attempts: [
+            {
+                ctx_requested: 262144_u32
+                gpu_layers: 999
+                offload_mode: OffloadMode::FullGpu
+                succeeded: false
+                elapsed_ms: 251.132888
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.051.127 I srv  llama_server: initializing ... | 0.00.051.137 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.051.411 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.053.011 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.100.781 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.100.783 E llama_model_load_from_file_impl: failed to load model | 0.00.100.785 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.100.787 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.100.788 I srv    operator(): operator(): cleaning up before exit... | 0.00.101.299 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 131072_u32
+                gpu_layers: 999
+                offload_mode: OffloadMode::FullGpu
+                succeeded: false
+                elapsed_ms: 251.124847
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.038.679 I srv  llama_server: initializing ... | 0.00.038.687 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.038.947 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.040.486 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.084.155 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.084.158 E llama_model_load_from_file_impl: failed to load model | 0.00.084.159 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.084.161 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.084.162 I srv    operator(): operator(): cleaning up before exit... | 0.00.084.752 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 65536_u32
+                gpu_layers: 999
+                offload_mode: OffloadMode::FullGpu
+                succeeded: false
+                elapsed_ms: 250.98835000000003
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.038.795 I srv  llama_server: initializing ... | 0.00.038.804 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.039.067 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.041.140 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.081.123 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.081.125 E llama_model_load_from_file_impl: failed to load model | 0.00.081.128 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.081.128 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.081.130 I srv    operator(): operator(): cleaning up before exit... | 0.00.082.111 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 32768_u32
+                gpu_layers: 999
+                offload_mode: OffloadMode::FullGpu
+                succeeded: false
+                elapsed_ms: 251.17259199999998
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.038.225 I srv  llama_server: initializing ... | 0.00.038.233 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.038.493 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.040.219 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.079.406 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.079.409 E llama_model_load_from_file_impl: failed to load model | 0.00.079.410 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.079.412 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.079.414 I srv    operator(): operator(): cleaning up before exit... | 0.00.079.988 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 16384_u32
+                gpu_layers: 999
+                offload_mode: OffloadMode::FullGpu
+                succeeded: false
+                elapsed_ms: 251.20208
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.044.459 I srv  llama_server: initializing ... | 0.00.044.468 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.044.724 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.046.484 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.088.427 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.088.430 E llama_model_load_from_file_impl: failed to load model | 0.00.088.432 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.088.433 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.088.434 I srv    operator(): operator(): cleaning up before exit... | 0.00.089.448 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 8192_u32
+                gpu_layers: 999
+                offload_mode: OffloadMode::FullGpu
+                succeeded: false
+                elapsed_ms: 251.11477599999998
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.038.519 I srv  llama_server: initializing ... | 0.00.038.531 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.038.795 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.040.525 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.079.839 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.079.841 E llama_model_load_from_file_impl: failed to load model | 0.00.079.843 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.079.844 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.079.845 I srv    operator(): operator(): cleaning up before exit... | 0.00.080.392 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 32768_u32
+                gpu_layers: 18
+                offload_mode: OffloadMode::PartialGpu{
+                    gpu_layers: 18
+                    total_layers: Some(24_u64)
+                }
+                succeeded: false
+                elapsed_ms: 251.15012599999997
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.046.101 I srv  llama_server: initializing ... | 0.00.046.110 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.046.372 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.048.090 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.089.310 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.089.312 E llama_model_load_from_file_impl: failed to load model | 0.00.089.314 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.089.315 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.089.316 I srv    operator(): operator(): cleaning up before exit... | 0.00.089.920 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 16384_u32
+                gpu_layers: 18
+                offload_mode: OffloadMode::PartialGpu{
+                    gpu_layers: 18
+                    total_layers: Some(24_u64)
+                }
+                succeeded: false
+                elapsed_ms: 250.98833100000002
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.044.902 I srv  llama_server: initializing ... | 0.00.044.911 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.045.167 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.046.866 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.087.441 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.087.443 E llama_model_load_from_file_impl: failed to load model | 0.00.087.445 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.087.446 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.087.447 I srv    operator(): operator(): cleaning up before exit... | 0.00.088.157 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 8192_u32
+                gpu_layers: 18
+                offload_mode: OffloadMode::PartialGpu{
+                    gpu_layers: 18
+                    total_layers: Some(24_u64)
+                }
+                succeeded: false
+                elapsed_ms: 251.209839
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.045.331 I srv  llama_server: initializing ... | 0.00.045.339 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.045.660 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.047.061 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.086.033 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.086.036 E llama_model_load_from_file_impl: failed to load model | 0.00.086.038 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.086.039 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.086.040 I srv    operator(): operator(): cleaning up before exit... | 0.00.086.915 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 32768_u32
+                gpu_layers: 12
+                offload_mode: OffloadMode::PartialGpu{
+                    gpu_layers: 12
+                    total_layers: Some(24_u64)
+                }
+                succeeded: false
+                elapsed_ms: 251.013669
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.046.145 I srv  llama_server: initializing ... | 0.00.046.154 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.046.425 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.047.847 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.085.633 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.085.635 E llama_model_load_from_file_impl: failed to load model | 0.00.085.637 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.085.638 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.085.639 I srv    operator(): operator(): cleaning up before exit... | 0.00.086.160 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 16384_u32
+                gpu_layers: 12
+                offload_mode: OffloadMode::PartialGpu{
+                    gpu_layers: 12
+                    total_layers: Some(24_u64)
+                }
+                succeeded: false
+                elapsed_ms: 251.11851499999997
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.038.223 I srv  llama_server: initializing ... | 0.00.038.232 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.038.490 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.040.115 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.079.228 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.079.230 E llama_model_load_from_file_impl: failed to load model | 0.00.079.232 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.079.233 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.079.234 I srv    operator(): operator(): cleaning up before exit... | 0.00.079.785 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 8192_u32
+                gpu_layers: 12
+                offload_mode: OffloadMode::PartialGpu{
+                    gpu_layers: 12
+                    total_layers: Some(24_u64)
+                }
+                succeeded: false
+                elapsed_ms: 251.05496399999998
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.043.033 I srv  llama_server: initializing ... | 0.00.043.042 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.043.298 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.045.109 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.088.430 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.088.432 E llama_model_load_from_file_impl: failed to load model | 0.00.088.434 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.088.435 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.088.436 I srv    operator(): operator(): cleaning up before exit... | 0.00.089.070 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 32768_u32
+                gpu_layers: 6
+                offload_mode: OffloadMode::PartialGpu{
+                    gpu_layers: 6
+                    total_layers: Some(24_u64)
+                }
+                succeeded: false
+                elapsed_ms: 251.243861
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.038.207 I srv  llama_server: initializing ... | 0.00.038.219 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.038.472 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.040.107 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.082.812 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.082.814 E llama_model_load_from_file_impl: failed to load model | 0.00.082.815 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.082.817 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.082.818 I srv    operator(): operator(): cleaning up before exit... | 0.00.083.854 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 16384_u32
+                gpu_layers: 6
+                offload_mode: OffloadMode::PartialGpu{
+                    gpu_layers: 6
+                    total_layers: Some(24_u64)
+                }
+                succeeded: false
+                elapsed_ms: 251.15527100000003
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.045.634 I srv  llama_server: initializing ... | 0.00.045.642 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.045.871 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.047.293 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.085.181 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.085.183 E llama_model_load_from_file_impl: failed to load model | 0.00.085.185 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.085.186 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.085.187 I srv    operator(): operator(): cleaning up before exit... | 0.00.085.884 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 8192_u32
+                gpu_layers: 6
+                offload_mode: OffloadMode::PartialGpu{
+                    gpu_layers: 6
+                    total_layers: Some(24_u64)
+                }
+                succeeded: false
+                elapsed_ms: 251.373784
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.045.531 I srv  llama_server: initializing ... | 0.00.045.539 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.045.795 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.047.388 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.087.056 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.087.059 E llama_model_load_from_file_impl: failed to load model | 0.00.087.061 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.087.062 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.087.063 I srv    operator(): operator(): cleaning up before exit... | 0.00.087.740 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 32768_u32
+                gpu_layers: 0
+                offload_mode: OffloadMode::CpuOnly
+                succeeded: false
+                elapsed_ms: 251.077799
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.044.490 I srv  llama_server: initializing ... | 0.00.044.499 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.044.754 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.046.447 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.090.423 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.090.426 E llama_model_load_from_file_impl: failed to load model | 0.00.090.428 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.090.429 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.090.430 I srv    operator(): operator(): cleaning up before exit... | 0.00.091.033 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 16384_u32
+                gpu_layers: 0
+                offload_mode: OffloadMode::CpuOnly
+                succeeded: false
+                elapsed_ms: 251.13351900000004
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.037.980 I srv  llama_server: initializing ... | 0.00.037.989 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.038.298 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.039.711 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.078.483 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.078.485 E llama_model_load_from_file_impl: failed to load model | 0.00.078.487 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.078.487 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.078.489 I srv    operator(): operator(): cleaning up before exit... | 0.00.079.548 E srv  server_run_i: exiting due to model loading error")
+            }
+            {
+                ctx_requested: 8192_u32
+                gpu_layers: 0
+                offload_mode: OffloadMode::CpuOnly
+                succeeded: false
+                elapsed_ms: 251.30388599999998
+                error_summary: Some("llama-server exited (exit status: 1): 0.00.044.318 I srv  llama_server: initializing ... | 0.00.044.327 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.044.630 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.046.352 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.091.476 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.091.478 E llama_model_load_from_file_impl: failed to load model | 0.00.091.481 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.091.482 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.091.483 I srv    operator(): operator(): cleaning up before exit... | 0.00.092.579 E srv  server_run_i: exiting due to model loading error")
+            }
+        ]
+        error: Some("llama-server exited (exit status: 1): 0.00.044.318 I srv  llama_server: initializing ... | 0.00.044.327 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg) | 0.00.044.630 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655) | 0.00.046.352 I srv    load_model: loading model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.091.476 E llama_model_load: error loading model: unknown model architecture: 'inkling2_loop' | 0.00.091.478 E llama_model_load_from_file_impl: failed to load model | 0.00.091.481 E cmn  common_init_: failed to load model '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.091.482 E srv    load_model: failed to load model, '/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/blobs/fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657' | 0.00.091.483 I srv    operator(): operator(): cleaning up before exit... | 0.00.092.579 E srv  server_run_i: exiting due to model loading error")
+    }
+    runtime: None
+    micro_benchmark: None
+    context_probes: []
+    context_recall_summary: []
+    tasks: []
+    stability: {
+        tasks_attempted: 0_u64
+        tasks_completed: 0_u64
+        timeout_count: 0_u64
+        loop_interruption_count: 0_u64
+        max_turns_reached_count: 0_u64
+        server_error_count: 0_u64
+        malformed_tool_call_count: 0_u32
+    }
+}
