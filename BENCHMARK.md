@@ -145,7 +145,7 @@ cargo test --workspace
 ### 2. Large models (`10+ GiB`) fail at 256K context or fall back to smaller context / partial offload
 - **Symptom**: Load logs show multiple attempts before succeeding at `ctx=32768`, `PartialGpu`, or `CpuOnly`, or `load.succeeded: false`.
 - **Cause**: At `262144` context with `q8_0` KV-cache, even small weights consume substantial VRAM (e.g., a 4B `Q4_K_M` model uses ~7.7 GB VRAM at 256K context). Larger 20B–35B models exceed the 16 GB VRAM envelope at large contexts.
-- **Resolution**: This is expected benchmark behavior captured in `load.attempts`. Check `load.attempts` in the model's JSON report to see which context/layer steps failed and why. To constrain maximum context or adjust fallback behavior globally, edit `llama_cpp.max_context_cap`, `context_fallback_steps`, `kv_cache_type_k`/`v`, or `allow_partial_offload_fallback` in `config.ason`.
+- **Resolution**: This is expected benchmark behavior captured in `load.attempts`. Check `load.attempts` in the model's ASON report to see which context/layer steps failed and why. To constrain maximum context or adjust fallback behavior globally, edit `llama_cpp.max_context_cap`, `context_fallback_steps`, `kv_cache_type_k`/`v`, or `allow_partial_offload_fallback` in `config.ason`.
 
 ### 3. `bwrap: Creating new namespace failed: Function not implemented` (or Chrome crash)
 - **Symptom**: `sandbox-smoke`, `cargo test`, or tool-using tasks fail with `bwrap: Creating new namespace failed` or `/opt/google/chrome/google-chrome: No such file or directory`.
@@ -175,7 +175,7 @@ cargo test --workspace
 ### 7. Excessive thinking time, timeouts, or repetition loops
 - **Symptom**: Tasks end with `TimedOut` or `LoopInterrupted`, or `context_probes` hit `max_tokens` inside `<think>`.
 - **Resolution**:
-  - Check `turns[].reasoning_content` and `turns[].interrupted` in the model's JSON report to see whether the model looped or stalled.
+  - Check `turns[].reasoning_content` and `turns[].interrupted` in the model's ASON report to see whether the model looped or stalled.
   - Adjust `runtime.turn_timeout_secs`, `runtime.task_timeout_secs`, `runtime.thinking_max_tokens_per_turn`, `loop_repeat_window_chars`, or `loop_repeat_threshold` in `config.ason`.
   - For models with unstable default sampling (e.g., greedy loops at default temperature), add a targeted `SamplingOverride` entry in `config.ason` under `runtime.sampling_overrides`.
 
@@ -191,3 +191,18 @@ cargo test --workspace
   pgrep -a llama-server
   pkill -f llama-server
   ```
+
+### 10. Model fails to load with `unknown model architecture` (outdated `llama.cpp`)
+- **Symptom**: `load.succeeded: false` with `tasks_attempted: 0`, and `load.attempts[].error_summary` in `data/runs/<sanitized_model_id>.ason` reports `error loading model: unknown model architecture: '<arch>'` (for example, `inkling2_loop` failing on `llama-server` build `12359` while loading cleanly on newer builds such as `b12776+`).
+- **Cause**: Newly released model architectures require a newer `llama.cpp` build than the system `/usr/bin/llama-server`. Because the failure happens immediately while parsing model architecture metadata, every step on the OOM fallback ladder fails identically and the runner marks the report `completed: true` with `load_succeeded: false`.
+- **Resolution**:
+  1. Upgrade your system `llama.cpp`, **or** temporarily point `llama_cpp.server_bin` in `config.ason` to a newer `llama-server` binary (such as a local build or one bundled with Unsloth Studio / LM Studio).
+  2. Re-run **only** the affected model(s) without `--resume` so the failed `.ason` report is overwritten:
+     ```bash
+     ./target/release/lsmb run --config config.ason --model <model_substring>
+     ```
+  3. Restore `llama_cpp.server_bin` in `config.ason` (if changed temporarily) and run `--resume` once across the full inventory to refresh `data/runs/run_manifest.ason` with all models in ~1 second:
+     ```bash
+     ./target/release/lsmb run --config config.ason --resume
+     ```
+  (`--resume` automatically skips every model whose `.ason` report already has `completed: true` and rebuilds `run_manifest.ason` containing the complete model list.)

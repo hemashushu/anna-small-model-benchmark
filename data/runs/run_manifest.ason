@@ -1,6 +1,6 @@
 {
     schema_version: 1_u32
-    updated_at_unix_secs: 1795937774_u64
+    updated_at_unix_secs: 1795966474_u64
     suite_id: "lsmb-v1"
     models: [
         {
@@ -87,17 +87,17 @@
             model_id: "unsloth/Inkling-2-Mini-UD-IQ3_XXS"
             report_file: "unsloth__Inkling-2-Mini-UD-IQ3_XXS.ason"
             completed: true
-            load_succeeded: false
-            tasks_completed: 0_u64
-            tasks_attempted: 0_u64
+            load_succeeded: true
+            tasks_completed: 83_u64
+            tasks_attempted: 90_u64
         }
         {
             model_id: "unsloth/Inkling-2-Mini-UD-Q2_K_XL"
             report_file: "unsloth__Inkling-2-Mini-UD-Q2_K_XL.ason"
             completed: true
-            load_succeeded: false
-            tasks_completed: 0_u64
-            tasks_attempted: 0_u64
+            load_succeeded: true
+            tasks_completed: 81_u64
+            tasks_attempted: 90_u64
         }
         {
             model_id: "unsloth/LFM2.5-24B-A2B-UD-Q2_K_XL"

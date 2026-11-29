@@ -14,7 +14,8 @@
     ]
 
     llama_cpp: {
-        server_bin: "/usr/bin/llama-server"
+        // server_bin: "/usr/bin/llama-server"
+        server_bin: "/home/yang/.unsloth/llama.cpp/build/bin/llama-server"
         cli_bin: "/usr/bin/llama-cli"
         bench_bin: "/usr/bin/llama-bench"
         host: "127.0.0.1"

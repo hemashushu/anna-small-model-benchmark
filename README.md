@@ -1,4 +1,4 @@
-# Local Small Model Benchmark
+# Local Small Model Benchmark (LSMB)
 
 An evaluation framework and interactive leaderboard for benchmarking compact, locally hosted GGUF language models—primarily in the **4B–9B** parameter range, alongside selected **12B** and **27B** models—using [`llama.cpp`](https://github.com/ggml-org/llama.cpp) for everyday local-agent use on consumer hardware.
 
@@ -74,7 +74,7 @@ Tracked alongside capability scores without affecting the primary weighted bench
 - **Discovery & Deduplication**: Scans two local repository layouts:
   - `~/MODELS/lmstudio/models` — two-level nested directory hierarchy
   - `~/MODELS/huggingface/hub` — flat directory structure
-  
+
   Every quantization variant (including multi-part split GGUF files) is enumerated as a distinct candidate, with pre-run deduplication across repositories.
 
 ### Loading, Sampling & Tool-Calling Policy
