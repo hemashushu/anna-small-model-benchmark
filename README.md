@@ -31,7 +31,7 @@
 
 ---
 
-A reproducible Rust benchmark runner and interactive leaderboard evaluating compact open-weight **GGUF** models via [`llama.cpp`](https://github.com/ggml-org/llama.cpp) on **consumer desktops and laptops (8–24 GB VRAM, 16–32 GB RAM)** across **90 sandboxed everyday assistant tasks** in **9 weighted categories**. Datacenter GPUs and medium-to-large server models (70B+) are intentionally excluded.
+A reproducible Rust benchmark runner and interactive leaderboard evaluating compact open-weight **GGUF** models via [`llama.cpp`](https://github.com/ggml-org/llama.cpp) on **consumer desktops and laptops (8–16 GB VRAM, 16–32 GB RAM)** across **90 sandboxed everyday assistant tasks** in **9 weighted categories**. Datacenter GPUs and medium-to-large server models (70B+) are intentionally excluded.
 
 ## Interactive Leaderboard
 

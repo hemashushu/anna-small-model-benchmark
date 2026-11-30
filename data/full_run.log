@@ -1,0 +1,33 @@
+[1/31] Skipping completed model (resume): IFM/K2-Horizon-7B-Q4_K_M
+[2/31] Skipping completed model (resume): LiquidAI/LFM2.5-2.6B-Q4_K_M
+[3/31] Skipping completed model (resume): LiquidAI/LFM2.5-8B-A1B-Q4_K_M
+[4/31] Skipping completed model (resume): empero-ai/Qwen3.8-4B-Q4_K_M
+[5/31] Skipping completed model (resume): empero-ai/Qwen3.8-9B-Q4_K_M
+[6/31] Skipping completed model (resume): ibm-granite/granite-4.2-3b-Q4_K_M
+[7/31] Skipping completed model (resume): ibm-granite/granite-4.2-8b-Q4_K_M
+[8/31] Skipping completed model (resume): inclusionAI/Ling-3.0-tiny-Q4_K_M
+[9/31] Skipping completed model (resume): lmstudio-community/Qwen3.5-9B-Q4_K_M
+[10/31] Skipping completed model (resume): lmstudio-community/gemma-4-12B-it-Q4_K_M
+[11/31] Skipping completed model (resume): lmstudio-community/gemma-4-E2B-it-Q4_K_M
+[12/31] Skipping completed model (resume): lmstudio-community/gemma-4-E4B-it-Q4_K_M
+[13/31] Skipping completed model (resume): prism-ml/Ternary-Bonsai-2.5-27B-Q2_0-mtp
+[14/31] Skipping completed model (resume): unsloth/Inkling-2-Mini-UD-IQ3_XXS
+[15/31] Skipping completed model (resume): unsloth/Inkling-2-Mini-UD-Q2_K_XL
+[16/31] Skipping completed model (resume): unsloth/LFM2.5-24B-A2B-UD-Q2_K_XL
+[17/31] Skipping completed model (resume): unsloth/LFM2.5-24B-A2B-UD-Q3_K_XL
+[18/31] Skipping completed model (resume): unsloth/Qwen3.5-35B-A3B-UD-IQ2_M
+[19/31] Skipping completed model (resume): unsloth/Qwen3.5-4B-Q4_K_M
+[20/31] Skipping completed model (resume): unsloth/Qwen3.5-4B-Q4_K_S
+[21/31] Skipping completed model (resume): unsloth/Qwen3.5-9B-Q4_K_M
+[22/31] Skipping completed model (resume): unsloth/Qwen3.5-9B-UD-Q2_K_XL
+[23/31] Skipping completed model (resume): unsloth/Qwen3.6-27B-UD-IQ2_M
+[24/31] Skipping completed model (resume): unsloth/Qwen3.6-35B-A3B-UD-IQ2_M
+[25/31] Skipping completed model (resume): unsloth/Qwen3.8-27B-UD-IQ2_S
+[26/31] Skipping completed model (resume): unsloth/Qwen3.8-27B-UD-Q2_K_XL
+[27/31] Skipping completed model (resume): unsloth/dspark-Inkling-2-Mini-Q8_0_Old
+[28/31] Skipping completed model (resume): unsloth/gemma-4-26B-A4B-it-UD-Q2_K_XL
+[29/31] Skipping completed model (resume): unsloth/gemma-4-E4B-it-UD-Q2_K_XL
+[30/31] Skipping completed model (resume): unsloth/gemma-4-E4B-it-UD-Q4_K_XL
+[31/31] Skipping completed model (resume): unsloth/gpt-oss-20b-Q4_K_M
+
+Run finished: 31 model(s) recorded in data/runs/run_manifest.ason

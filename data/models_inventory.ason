@@ -1,5 +1,5 @@
 {
-    generated_at_unix_secs: 1795838357_u64
+    generated_at_unix_secs: 1796036174_u64
     sources_scanned: [
         {
             name: "lmstudio"
@@ -13,10 +13,106 @@
             resolved_path: "/home/yang/MODELS/huggingface/hub"
             layout: RepoLayout::HuggingFaceHub
             exists: true
-            total_gguf_files: 39_u64
+            total_gguf_files: 43_u64
         }
     ]
     models: [
+        {
+            id: "IFM/K2-Horizon-7B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "IFM"
+            repo: "K2-Horizon-7B-GGUF"
+            model_stem: "K2-Horizon-7B-Q4_K_M"
+            normalized_model_name: "k2-horizon-7b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--IFM--K2-Horizon-7B-GGUF/snapshots/05cd6d1d29c54911841d136f9c52bad708d3cf81/K2-Horizon-7B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--IFM--K2-Horizon-7B-GGUF/blobs/eb89c15a0ae9712be2ee462bf43802de14200f20f93b73da6eb68c2ebdd28e4e"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--IFM--K2-Horizon-7B-GGUF/snapshots/05cd6d1d29c54911841d136f9c52bad708d3cf81/K2-Horizon-7B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 5592217984_u64
+            exact_param_count: 8999178240_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 327_u64
+                kv_count: 31_u64
+                exact_param_count: 8999178240_u64
+                architecture: Some("k2-horizon")
+                model_type: Some("model")
+                name: Some("Checkpoint_0002500")
+                basename: None
+                size_label: Some("9.0B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(524288_u64)
+                block_count: Some(36_u64)
+                expert_count: Some(0_u64)
+                expert_used_count: Some(0_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "LiquidAI/LFM2.5-2.6B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "LiquidAI"
+            repo: "LFM2.5-2.6B-GGUF"
+            model_stem: "LFM2.5-2.6B-Q4_K_M"
+            normalized_model_name: "lfm2.5-2.6b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--LiquidAI--LFM2.5-2.6B-GGUF/snapshots/985448f701ae46de72f63dfb09457944bd3a941e/LFM2.5-2.6B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--LiquidAI--LFM2.5-2.6B-GGUF/blobs/02a8b7e17487d326e46d68ce0ba24211e1b80a14c4cd0597fa73c1cd697f52ed"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--LiquidAI--LFM2.5-2.6B-GGUF/snapshots/985448f701ae46de72f63dfb09457944bd3a941e/LFM2.5-2.6B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 1674455040_u64
+            exact_param_count: 2697198592_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 266_u64
+                kv_count: 36_u64
+                exact_param_count: 2697198592_u64
+                architecture: Some("lfm2")
+                model_type: Some("model")
+                name: Some("Ab00687315Bc1298E9D54E9C4B611Dde9867Ccc2")
+                basename: None
+                size_label: Some("2.7B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(30_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
         {
             id: "LiquidAI/LFM2.5-8B-A1B-Q4_K_M"
             source_name: "lmstudio"
@@ -248,6 +344,54 @@
                 block_count: Some(40_u64)
                 expert_count: None
                 expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "inclusionAI/Ling-3.0-tiny-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "inclusionAI"
+            repo: "Ling-3.0-tiny-GGUF"
+            model_stem: "Ling-3.0-tiny-Q4_K_M"
+            normalized_model_name: "ling-3.0-tiny"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--inclusionAI--Ling-3.0-tiny-GGUF/snapshots/85894d8058b46477ef0002d8e5827300a0ff6611/Ling-3.0-tiny-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--inclusionAI--Ling-3.0-tiny-GGUF/blobs/246d67d45f5b0c7447ca0ce0bdb8b46b8a47b593c5068635dc16422c051d7be9"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--inclusionAI--Ling-3.0-tiny-GGUF/snapshots/85894d8058b46477ef0002d8e5827300a0ff6611/Ling-3.0-tiny-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 4823894944_u64
+            exact_param_count: 7893392800_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 526_u64
+                kv_count: 53_u64
+                exact_param_count: 7893392800_u64
+                architecture: Some("bailingmoe3")
+                model_type: Some("model")
+                name: Some("Ling-3.0-tiny")
+                basename: None
+                size_label: Some("128x1.0B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(24_u64)
+                expert_count: Some(128_u64)
+                expert_used_count: Some(8_u64)
                 split_no: None
                 split_count: None
                 split_tensors_count: None

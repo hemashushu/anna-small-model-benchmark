@@ -10,7 +10,7 @@ End-to-end guide to preparing the host environment, compiling `ldb`, verifying t
 
 ### Reference Host Profile
 - **OS**: `x86_64` Linux (tested on Arch Linux)
-- **GPU**: Consumer GPU with 8–24 GB VRAM (calibrated for **AMD Radeon RX 6800, 16 GB VRAM** via Vulkan/RADV)
+- **GPU**: Consumer GPU with 8–16 GB VRAM (calibrated for **AMD Radeon RX 6800, 16 GB VRAM** via Vulkan/RADV)
 - **System RAM**: 16 GB – 32 GB (tested host: 32 GB RAM)
 
 ### Required Host Software

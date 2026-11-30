@@ -1,8 +1,24 @@
 {
     schema_version: 1_u32
-    updated_at_unix_secs: 1795966474_u64
+    updated_at_unix_secs: 1796036235_u64
     suite_id: "lsmb-v1"
     models: [
+        {
+            model_id: "IFM/K2-Horizon-7B-Q4_K_M"
+            report_file: "IFM__K2-Horizon-7B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 77_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "LiquidAI/LFM2.5-2.6B-Q4_K_M"
+            report_file: "LiquidAI__LFM2.5-2.6B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 78_u64
+            tasks_attempted: 90_u64
+        }
         {
             model_id: "LiquidAI/LFM2.5-8B-A1B-Q4_K_M"
             report_file: "LiquidAI__LFM2.5-8B-A1B-Q4_K_M.ason"
@@ -41,6 +57,14 @@
             completed: true
             load_succeeded: true
             tasks_completed: 72_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "inclusionAI/Ling-3.0-tiny-Q4_K_M"
+            report_file: "inclusionAI__Ling-3.0-tiny-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 80_u64
             tasks_attempted: 90_u64
         }
         {

@@ -4,6 +4,7 @@
     excluded_model_ids: [
         "unsloth/gpt-oss-20b-Q2_K"
         "unsloth/Qwen3.6-35B-A3B-UD-IQ2_XXS"
+        "unsloth/dspark-Inkling-2-Mini-Q8_0_Old"
         "prism-ml/Ternary-Bonsai-2-4B-Q2_0"
         "prism-ml/Ternary-Bonsai-2-9B-Q2_0"
         "prism-ml/Ternary-Bonsai-27B-Q2_0"

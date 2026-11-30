@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "generated_at_unix_secs": 1796010836,
+  "generated_at_unix_secs": 1796037283,
   "suite_id": "lsmb-v1",
   "benchmark_name": "LocalDesk Bench",
   "max_score_per_task": 5.0,
   "max_weighted_score": 55.499999999999986,
   "total_tasks": 90,
   "grading_summary": {
-    "total_entries": 2430,
-    "rubric_reviewed": 2430,
+    "total_entries": 2700,
+    "rubric_reviewed": 2700,
     "manual": 0,
     "precheck_baseline": 0,
     "ungraded": 0
@@ -1241,6 +1241,133 @@
     },
     {
       "rank": 10,
+      "model_id": "IFM/K2-Horizon-7B-Q4_K_M",
+      "publisher": "IFM",
+      "display_name": "K2-Horizon-7B",
+      "quantization": "Q4_K_M",
+      "architecture": "k2-horizon",
+      "is_moe": false,
+      "expert_count": 0,
+      "expert_used_count": 0,
+      "exact_param_count": 8999178240,
+      "params_b": 8.99917824,
+      "total_size_bytes": 5592217984,
+      "size_gib": 5.208158850669861,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 43.755,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.941891891891893,
+      "weighted_pct": 78.83783783783787,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 2.95,
+          "normalized_pct": 59.00000000000001,
+          "weighted_contribution": 1.77,
+          "pre_checks_passed": 35,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 4.4,
+          "normalized_pct": 88.00000000000001,
+          "weighted_contribution": 5.28,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.1,
+          "normalized_pct": 62.0,
+          "weighted_contribution": 4.65,
+          "pre_checks_passed": 21,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 4.7,
+          "normalized_pct": 94.0,
+          "weighted_contribution": 5.64,
+          "pre_checks_passed": 28,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 4.0,
+          "normalized_pct": 80.0,
+          "weighted_contribution": 6.0,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.0,
+          "normalized_pct": 60.0,
+          "weighted_contribution": 3.5999999999999996,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 4.25,
+          "normalized_pct": 85.0,
+          "weighted_contribution": 6.375,
+          "pre_checks_passed": 37,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 4.8,
+          "normalized_pct": 96.0,
+          "weighted_contribution": 5.76,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.9,
+          "normalized_pct": 78.0,
+          "weighted_contribution": 4.68,
+          "pre_checks_passed": 27,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 1156.3429331411012,
+        "decode_tok_per_sec": 71.77114256019537,
+        "ttft_ms": 443.35701466666666
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 1066.325269712243,
+        "decode_tok_per_sec": 66.06678074454953,
+        "ttft_ms": 3842.182016666667
+      },
+      "vram_idle_gib": 15.152603149414062,
+      "vram_peak_gib": 15.2890625,
+      "ram_peak_gib": 13.270687103271484,
+      "server_rss_peak_gib": 9.290363311767578,
+      "ctx_declared": 524288,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 1206.041371,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.1.0-dev (build 12827, commit 27ded53d0)",
+      "context_recall": {
+        "recall_8k": 0.8214285714285714,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 0.8125,
+        "mean_recall": 0.8520502645502646
+      },
+      "stability": {
+        "tasks_completed": 77,
+        "tasks_attempted": 90,
+        "timeout_count": 2,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 11,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": [
+        "newer_llama_cpp_engine"
+      ]
+    },
+    {
+      "rank": 11,
       "model_id": "unsloth/Qwen3.5-4B-Q4_K_S",
       "publisher": "unsloth",
       "display_name": "Qwen3.5-4B",
@@ -1365,7 +1492,7 @@
       "note_ids": []
     },
     {
-      "rank": 11,
+      "rank": 12,
       "model_id": "unsloth/LFM2.5-24B-A2B-UD-Q3_K_XL",
       "publisher": "unsloth",
       "display_name": "LFM2.5-24B-A2B",
@@ -1490,7 +1617,7 @@
       "note_ids": []
     },
     {
-      "rank": 12,
+      "rank": 13,
       "model_id": "unsloth/LFM2.5-24B-A2B-UD-Q2_K_XL",
       "publisher": "unsloth",
       "display_name": "LFM2.5-24B-A2B",
@@ -1615,7 +1742,7 @@
       "note_ids": []
     },
     {
-      "rank": 13,
+      "rank": 14,
       "model_id": "lmstudio-community/Qwen3.5-9B-Q4_K_M",
       "publisher": "lmstudio-community",
       "display_name": "Qwen3.5-9B",
@@ -1742,7 +1869,7 @@
       ]
     },
     {
-      "rank": 14,
+      "rank": 15,
       "model_id": "lmstudio-community/gemma-4-E4B-it-Q4_K_M",
       "publisher": "lmstudio-community",
       "display_name": "gemma-4-E4B-it",
@@ -1867,7 +1994,7 @@
       "note_ids": []
     },
     {
-      "rank": 15,
+      "rank": 16,
       "model_id": "unsloth/Qwen3.5-4B-Q4_K_M",
       "publisher": "unsloth",
       "display_name": "Qwen3.5-4B",
@@ -1992,7 +2119,7 @@
       "note_ids": []
     },
     {
-      "rank": 16,
+      "rank": 17,
       "model_id": "ibm-granite/granite-4.2-8b-Q4_K_M",
       "publisher": "ibm-granite",
       "display_name": "granite-4.2-8b",
@@ -2117,7 +2244,7 @@
       "note_ids": []
     },
     {
-      "rank": 17,
+      "rank": 18,
       "model_id": "unsloth/gpt-oss-20b-Q4_K_M",
       "publisher": "unsloth",
       "display_name": "gpt-oss-20b",
@@ -2242,7 +2369,134 @@
       "note_ids": []
     },
     {
-      "rank": 18,
+      "rank": 19,
+      "model_id": "inclusionAI/Ling-3.0-tiny-Q4_K_M",
+      "publisher": "inclusionAI",
+      "display_name": "Ling-3.0-tiny",
+      "quantization": "Q4_K_M",
+      "architecture": "bailingmoe3",
+      "is_moe": true,
+      "expert_count": 128,
+      "expert_used_count": 8,
+      "exact_param_count": 7893392800,
+      "params_b": 7.8933928,
+      "total_size_bytes": 4823894944,
+      "size_gib": 4.4926022589206696,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 38.22,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.4432432432432436,
+      "weighted_pct": 68.86486486486488,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 3.05,
+          "normalized_pct": 61.0,
+          "weighted_contribution": 1.8299999999999998,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 3.55,
+          "normalized_pct": 71.0,
+          "weighted_contribution": 4.26,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 2.85,
+          "normalized_pct": 57.00000000000001,
+          "weighted_contribution": 4.275,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 3.3,
+          "normalized_pct": 65.99999999999999,
+          "weighted_contribution": 3.9599999999999995,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.35,
+          "normalized_pct": 67.0,
+          "weighted_contribution": 5.025,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.55,
+          "normalized_pct": 71.0,
+          "weighted_contribution": 4.26,
+          "pre_checks_passed": 29,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.9,
+          "normalized_pct": 78.0,
+          "weighted_contribution": 5.85,
+          "pre_checks_passed": 35,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 3.8,
+          "normalized_pct": 76.0,
+          "weighted_contribution": 4.56,
+          "pre_checks_passed": 36,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.5,
+          "normalized_pct": 70.0,
+          "weighted_contribution": 4.2,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 3769.223665673206,
+        "decode_tok_per_sec": 187.07277873554673,
+        "ttft_ms": 136.536385
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 3790.973911466055,
+        "decode_tok_per_sec": 181.65516023892584,
+        "ttft_ms": 1081.3321593333333
+      },
+      "vram_idle_gib": 5.422004699707031,
+      "vram_peak_gib": 5.734394073486328,
+      "ram_peak_gib": 24.138599395751953,
+      "server_rss_peak_gib": 8.41952896118164,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 4019.668072,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.1.0-dev (build 12827, commit 27ded53d0)",
+      "context_recall": {
+        "recall_8k": 1.0,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9740740740740742
+      },
+      "stability": {
+        "tasks_completed": 80,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 0,
+        "max_turns_reached_count": 10,
+        "server_error_count": 0,
+        "malformed_tool_call_count": 0
+      },
+      "note_ids": [
+        "newer_llama_cpp_engine"
+      ]
+    },
+    {
+      "rank": 20,
       "model_id": "empero-ai/Qwen3.8-4B-Q4_K_M",
       "publisher": "empero-ai",
       "display_name": "Qwen3.8-4B",
@@ -2367,7 +2621,7 @@
       "note_ids": []
     },
     {
-      "rank": 19,
+      "rank": 21,
       "model_id": "unsloth/Qwen3.8-27B-UD-IQ2_S",
       "publisher": "unsloth",
       "display_name": "Qwen3.8-27B",
@@ -2494,7 +2748,7 @@
       ]
     },
     {
-      "rank": 20,
+      "rank": 22,
       "model_id": "empero-ai/Qwen3.8-9B-Q4_K_M",
       "publisher": "empero-ai",
       "display_name": "Qwen3.8-9B",
@@ -2619,7 +2873,7 @@
       "note_ids": []
     },
     {
-      "rank": 21,
+      "rank": 23,
       "model_id": "lmstudio-community/gemma-4-E2B-it-Q4_K_M",
       "publisher": "lmstudio-community",
       "display_name": "gemma-4-E2B-it",
@@ -2744,7 +2998,7 @@
       "note_ids": []
     },
     {
-      "rank": 22,
+      "rank": 24,
       "model_id": "ibm-granite/granite-4.2-3b-Q4_K_M",
       "publisher": "ibm-granite",
       "display_name": "granite-4.2-3b",
@@ -2869,7 +3123,7 @@
       "note_ids": []
     },
     {
-      "rank": 23,
+      "rank": 25,
       "model_id": "unsloth/Qwen3.8-27B-UD-Q2_K_XL",
       "publisher": "unsloth",
       "display_name": "Qwen3.8-27B",
@@ -2996,7 +3250,7 @@
       ]
     },
     {
-      "rank": 24,
+      "rank": 26,
       "model_id": "unsloth/Qwen3.5-9B-UD-Q2_K_XL",
       "publisher": "unsloth",
       "display_name": "Qwen3.5-9B",
@@ -3123,7 +3377,7 @@
       ]
     },
     {
-      "rank": 25,
+      "rank": 27,
       "model_id": "unsloth/gemma-4-E4B-it-UD-Q2_K_XL",
       "publisher": "unsloth",
       "display_name": "gemma-4-E4B-it",
@@ -3250,7 +3504,7 @@
       ]
     },
     {
-      "rank": 26,
+      "rank": 28,
       "model_id": "unsloth/Qwen3.6-27B-UD-IQ2_M",
       "publisher": "unsloth",
       "display_name": "Qwen3.6-27B",
@@ -3377,7 +3631,134 @@
       ]
     },
     {
-      "rank": 27,
+      "rank": 29,
+      "model_id": "LiquidAI/LFM2.5-2.6B-Q4_K_M",
+      "publisher": "LiquidAI",
+      "display_name": "LFM2.5-2.6B",
+      "quantization": "Q4_K_M",
+      "architecture": "lfm2",
+      "is_moe": false,
+      "expert_count": null,
+      "expert_used_count": null,
+      "exact_param_count": 2697198592,
+      "params_b": 2.697198592,
+      "total_size_bytes": 1674455040,
+      "size_gib": 1.559457778930664,
+      "load_succeeded": true,
+      "graded_tasks": 90,
+      "total_tasks": 90,
+      "weighted_total_score": 34.14,
+      "max_weighted_score": 55.499999999999986,
+      "weighted_average_score": 3.0756756756756762,
+      "weighted_pct": 61.51351351351353,
+      "category_scores": {
+        "basic_coding_web": {
+          "mean_score": 2.25,
+          "normalized_pct": 45.0,
+          "weighted_contribution": 1.3499999999999999,
+          "pre_checks_passed": 35,
+          "pre_checks_total": 42
+        },
+        "cross_platform_cli": {
+          "mean_score": 2.9,
+          "normalized_pct": 57.99999999999999,
+          "weighted_contribution": 3.48,
+          "pre_checks_passed": 26,
+          "pre_checks_total": 28
+        },
+        "everyday_communication": {
+          "mean_score": 3.05,
+          "normalized_pct": 61.0,
+          "weighted_contribution": 4.574999999999999,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "file_organization": {
+          "mean_score": 3.45,
+          "normalized_pct": 69.0,
+          "weighted_contribution": 4.14,
+          "pre_checks_passed": 22,
+          "pre_checks_total": 28
+        },
+        "info_gathering": {
+          "mean_score": 3.0,
+          "normalized_pct": 60.0,
+          "weighted_contribution": 4.5,
+          "pre_checks_passed": 25,
+          "pre_checks_total": 25
+        },
+        "instruction_safety": {
+          "mean_score": 3.2,
+          "normalized_pct": 64.0,
+          "weighted_contribution": 3.84,
+          "pre_checks_passed": 24,
+          "pre_checks_total": 34
+        },
+        "multi_turn_dialogue": {
+          "mean_score": 3.45,
+          "normalized_pct": 69.0,
+          "weighted_contribution": 5.175000000000001,
+          "pre_checks_passed": 33,
+          "pre_checks_total": 37
+        },
+        "office_productivity": {
+          "mean_score": 2.65,
+          "normalized_pct": 53.0,
+          "weighted_contribution": 3.1799999999999997,
+          "pre_checks_passed": 30,
+          "pre_checks_total": 36
+        },
+        "os_app_operations": {
+          "mean_score": 3.25,
+          "normalized_pct": 65.0,
+          "weighted_contribution": 3.9,
+          "pre_checks_passed": 23,
+          "pre_checks_total": 29
+        }
+      },
+      "speed_512": {
+        "prefill_tok_per_sec": 3015.935571224773,
+        "decode_tok_per_sec": 176.54458958699323,
+        "ttft_ms": 170.17456933333332
+      },
+      "speed_4096": {
+        "prefill_tok_per_sec": 3080.7499786093663,
+        "decode_tok_per_sec": 172.7987358342308,
+        "ttft_ms": 1330.5566823333331
+      },
+      "vram_idle_gib": 3.2629356384277344,
+      "vram_peak_gib": 3.3762283325195312,
+      "ram_peak_gib": 9.059505462646484,
+      "server_rss_peak_gib": 4.819980621337891,
+      "ctx_declared": 131072,
+      "ctx_loaded": 131072,
+      "offload_mode": "FullGpu",
+      "load_time_ms": 1406.714841,
+      "kv_cache": "q8_0 / q8_0",
+      "thinking_enabled": true,
+      "tool_calling_mode": "Native",
+      "llama_server_version": "version: 1.1.0-dev (build 12827, commit 27ded53d0)",
+      "context_recall": {
+        "recall_8k": 0.8214285714285714,
+        "recall_16k": 0.9222222222222223,
+        "recall_32k": 1.0,
+        "mean_recall": 0.9145502645502646
+      },
+      "stability": {
+        "tasks_completed": 78,
+        "tasks_attempted": 90,
+        "timeout_count": 0,
+        "loop_interruption_count": 1,
+        "max_turns_reached_count": 10,
+        "server_error_count": 1,
+        "malformed_tool_call_count": 1
+      },
+      "note_ids": [
+        "newer_llama_cpp_engine"
+      ]
+    },
+    {
+      "rank": 30,
       "model_id": "LiquidAI/LFM2.5-8B-A1B-Q4_K_M",
       "publisher": "LiquidAI",
       "display_name": "LFM2.5-8B-A1B",
@@ -3521,7 +3902,10 @@
       "summary": "Executed using a newer `llama-server` build because the baseline host binary (version: 1.0.0-dev (build 12359, commit b1b770d90d)) did not yet recognize the model architecture (e.g., `inkling2_loop`). All suite tasks, prompts, timeouts, and sandbox conditions remained identical.",
       "affected_models": [
         "unsloth/Inkling-2-Mini-UD-Q2_K_XL",
-        "unsloth/Inkling-2-Mini-UD-IQ3_XXS"
+        "unsloth/Inkling-2-Mini-UD-IQ3_XXS",
+        "IFM/K2-Horizon-7B-Q4_K_M",
+        "inclusionAI/Ling-3.0-tiny-Q4_K_M",
+        "LiquidAI/LFM2.5-2.6B-Q4_K_M"
       ]
     },
     {
