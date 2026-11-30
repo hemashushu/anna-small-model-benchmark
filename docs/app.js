@@ -624,7 +624,7 @@
         >
           <td class="cell-rank ${sortCol === "rank" ? "is-sorted" : ""}">
             <span class="rank-wrap">
-              <span class="chev" aria-hidden="true">▸</span>
+              <img class="chev" src="./assets/triangle-right.svg" width="12" height="12" alt="" aria-hidden="true" />
               <span class="rank-num ${m.liveRank <= 3 ? `rank-${m.liveRank}` : ""}">${m.liveRank}</span>
             </span>
           </td>

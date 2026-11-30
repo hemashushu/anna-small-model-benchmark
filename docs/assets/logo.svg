@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="LocalDesk Bench logo">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#27272a" />
+      <stop offset="100%" stop-color="#141417" />
+    </linearGradient>
+    <linearGradient id="screen-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e2430" />
+      <stop offset="100%" stop-color="#151922" />
+    </linearGradient>
+  </defs>
+  <!-- Rounded square badge -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg-grad)" />
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.5" />
+
+  <!-- Desktop monitor bezel -->
+  <rect x="22" y="25" width="84" height="58" rx="9" fill="url(#screen-grad)" stroke="#f4f4f5" stroke-width="4.5" />
+
+  <!-- Three leaderboard podium bars inside the desktop screen -->
+  <rect x="35" y="51" width="14" height="23" rx="3.5" fill="#60a5fa" />
+  <rect x="57" y="38" width="14" height="36" rx="3.5" fill="#34d399" />
+  <rect x="79" y="57" width="14" height="17" rx="3.5" fill="#fbbf24" />
+
+  <!-- Monitor stand & desk base -->
+  <path d="M58 84 L58 95 M70 84 L70 95" stroke="#e4e4e7" stroke-width="4.5" stroke-linecap="round" />
+  <rect x="42" y="95" width="44" height="6" rx="3" fill="#f4f4f5" />
+</svg>
