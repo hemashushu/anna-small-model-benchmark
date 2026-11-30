@@ -48,7 +48,7 @@ pub enum GradeSource {
     Ungraded,
     /// Score was seeded automatically from objective Phase 3/4 pre-check outcomes.
     PreCheckBaseline,
-    /// Score was explicitly assigned via `lsmb set-score` or manual edit.
+    /// Score was explicitly assigned via `ldb set-score` or manual edit.
     Manual,
     /// Score was reviewed against the task's `GradingRubric`.
     RubricReviewed,

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_unix_secs": 1795974997,
+  "generated_at_unix_secs": 1796010836,
   "suite_id": "lsmb-v1",
   "benchmark_name": "LocalDesk Bench",
   "max_score_per_task": 5.0,
@@ -15,7 +15,7 @@
   },
   "host_profile": {
     "vram_total_gib": 15.984375,
-    "ram_total_gib": 31.14342498779297,
+    "ram_total_gib": 31.143421173095703,
     "kv_cache_type_k": "q8_0",
     "kv_cache_type_v": "q8_0",
     "max_context_cap": 262144,

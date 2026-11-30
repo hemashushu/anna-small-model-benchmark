@@ -820,7 +820,7 @@ mod tests {
         )
         .expect("load suite");
 
-        let base = std::env::temp_dir().join("lsmb_phase6_unit_export");
+        let base = std::env::temp_dir().join("ldb_phase6_unit_export");
         let _ = fs::remove_dir_all(&base);
         let runs_dir = base.join("runs");
         fs::create_dir_all(&runs_dir).expect("mkdir runs");

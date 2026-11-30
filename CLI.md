@@ -1,26 +1,25 @@
-# `lsmb` CLI Reference
+# `ldb` CLI Reference
 
-Reference documentation for the **`lsmb`** (`local-small-model-benchmark`) command-line interface, configuration schema, and generated output files.
+Reference documentation for the **`ldb`** (`local-desk-bench`) command-line interface, configuration schema, and generated output files.
 
 > For step-by-step environment setup, reproducible benchmark execution, and troubleshooting, see [BENCHMARK.md](BENCHMARK.md).
 
 ## Current Implementation Scope
 
-- **Implemented (Phases 1–5)**: `validate-config`, `discover`, `validate-suite`, `validate-fixtures`, `sandbox-smoke`, `run`, `init-scores`, `refresh-scores`, `set-score`, and `inspect-task`.
-- **Upcoming (Phase 6)**: Interactive static leaderboard export (`data/leaderboard.json`) and HTML/CSS/JS frontend.
+- **Implemented Subcommands (14 total)**: `validate-config`, `discover`, `validate-suite`, `validate-fixtures`, `sandbox-smoke`, `run`, `init-scores`, `refresh-scores`, `set-score`, `inspect-task`, `export-grading-packets`, `apply-grades`, `grading-status`, and `export-leaderboard`.
 
 ## Invocation & Global Options
 
-Run `lsmb` either via Cargo or directly from the compiled binary (`target/debug/lsmb` or `target/release/lsmb`):
+Run `ldb` either via Cargo or directly from the compiled binary (`target/debug/ldb` or `target/release/ldb`):
 
 ```bash
-lsmb [GLOBAL_OPTIONS] <COMMAND> [COMMAND_OPTIONS]
-cargo run --release --bin lsmb -- <COMMAND> [COMMAND_OPTIONS]
+ldb [GLOBAL_OPTIONS] <COMMAND> [COMMAND_OPTIONS]
+cargo run --release --bin ldb -- <COMMAND> [COMMAND_OPTIONS]
 ```
 
 Global options:
 - `-h`, `--help`: Print help information (works globally and on every subcommand).
-- `-V`, `--version`: Print the `lsmb` binary version.
+- `-V`, `--version`: Print the `ldb` binary version.
 
 ## Subcommands
 
@@ -29,7 +28,7 @@ Global options:
 Loads and validates the ASON configuration file syntax and semantic invariants (non-empty `model_sources`, unique source names and category IDs, positive weights, strictly descending `context_fallback_steps`, positive timeouts/limits), then prints a summary.
 
 ```bash
-lsmb validate-config [--config <PATH>]
+ldb validate-config [--config <PATH>]
 ```
 
 | Option | Default | Description |
@@ -43,7 +42,7 @@ lsmb validate-config [--config <PATH>]
 Scans all configured local GGUF repositories (`TwoLevel` and `HuggingFaceHub` layouts), parses GGUF v2/v3 headers and tensor tables, excludes auxiliary files (`mmproj-*`, `mtp-*`, metadata-marked projectors) and any model IDs listed in `excluded_models.ason` (silently, before deduplication/overlap reporting), groups multi-part split shards, deduplicates identical symlink targets and SHA-256-identical files, flags cross-publisher same-quant overlaps, prints a summary table, and writes the inventory ASON file.
 
 ```bash
-lsmb discover [--config <PATH>] [--output <PATH>] [--excluded-models <PATH>]
+ldb discover [--config <PATH>] [--output <PATH>] [--excluded-models <PATH>]
 ```
 
 | Option | Default | Description |
@@ -59,7 +58,7 @@ lsmb discover [--config <PATH>] [--output <PATH>] [--excluded-models <PATH>]
 Loads and validates the benchmark suite ASON against configuration invariants (9 categories matching `scoring.category_weights`, at least 10 tasks per category, canonical 10-tool catalog, workspace-relative paths, `http://mock.local/...`-only URLs, complete 0–5 rubrics, and `8192`/`16384`/`32768` context probes) and prints coverage statistics.
 
 ```bash
-lsmb validate-suite [--config <PATH>] [--suite <PATH>]
+ldb validate-suite [--config <PATH>] [--suite <PATH>]
 ```
 
 | Option | Default | Description |
@@ -74,7 +73,7 @@ lsmb validate-suite [--config <PATH>] [--suite <PATH>]
 Verifies that every `fixture_id` (62 templates) and `mock_endpoints` URL (14 endpoints) referenced in the benchmark suite exists under `fixtures/` and returns the expected HTTP status in `MockHttpServer` (including `503` for `/api/weather-broken` and `404` for `/api/prices/item-b`).
 
 ```bash
-lsmb validate-fixtures [--config <PATH>] [--suite <PATH>] [--fixtures-dir <PATH>]
+ldb validate-fixtures [--config <PATH>] [--suite <PATH>] [--fixtures-dir <PATH>]
 ```
 
 | Option | Default | Description |
@@ -90,7 +89,7 @@ lsmb validate-fixtures [--config <PATH>] [--suite <PATH>] [--fixtures-dir <PATH>
 Runs an end-to-end verification across `TaskWorkspace` cloning, `bubblewrap` (`bwrap`) isolation, all 10 canonical tools (`read_file`, `write_file`, `list_dir`, `move_file`, `delete_file`, `run_cli` across `bash`/`zsh`/`powershell`, `http_get`, `run_python`, `run_node`, `browser_action`), unseen custom CLIs (`notebox`), `MockHttpServer`, Playwright + Google Chrome, and `evaluate_pre_checks`.
 
 ```bash
-lsmb sandbox-smoke [--fixtures-dir <PATH>]
+ldb sandbox-smoke [--fixtures-dir <PATH>]
 ```
 
 | Option | Default | Description |
@@ -110,7 +109,7 @@ Sequentially benchmarks ready models from the discovered inventory via `llama-se
 6. Runs capability tasks (including `ScriptedMultiTurn` follow-ups) inside isolated per-task sandboxes with timeouts and repetition-loop guards, then runs objective pre-checks and persists JSON reports atomically.
 
 ```bash
-lsmb run [OPTIONS]
+ldb run [OPTIONS]
 ```
 
 | Option | Default | Description |
@@ -135,17 +134,17 @@ lsmb run [OPTIONS]
 
 ```bash
 # Dry-run across all discovered models
-lsmb run --dry-run
+ldb run --dry-run
 
 # Debug one 4B model on one probe and two tasks
-lsmb run \
+ldb run \
   --model empero-ai/Qwen3.8-4B-Q4_K_M \
   --probe ctx_8k_multi_needle_en \
   --task ec_01_weekend_trip_budget \
   --task cli_05_unseen_cli_notebox_basics
 
 # Run all models and resume past any completed reports
-lsmb run --config config.ason --resume
+ldb run --config config.ason --resume
 ```
 
 ---
@@ -155,7 +154,7 @@ lsmb run --config config.ason --resume
 Builds or merges the Phase 5 grading score table (`data/scores.ason`) from `data/runs/run_manifest.ason` and per-model `.ason` reports, combining automated objective pre-check summaries with `0..=5` grading slots. Preserves existing `Manual` and `RubricReviewed` scores and notes on merge.
 
 ```bash
-lsmb init-scores [OPTIONS]
+ldb init-scores [OPTIONS]
 ```
 
 | Option | Default | Description |
@@ -174,7 +173,7 @@ lsmb init-scores [OPTIONS]
 Reloads `data/scores.ason`, validates all score invariants, recalculates per-category averages, weighted total scores, and model rankings using the current `scoring.category_weights` in `config.ason`, saves atomically, and prints the ranked summary table.
 
 ```bash
-lsmb refresh-scores [--config <PATH>] [--scores <PATH>] [--suite <PATH>] [--print-categories]
+ldb refresh-scores [--config <PATH>] [--scores <PATH>] [--suite <PATH>] [--print-categories]
 ```
 
 | Option | Default | Description |
@@ -191,7 +190,7 @@ lsmb refresh-scores [--config <PATH>] [--scores <PATH>] [--suite <PATH>] [--prin
 Assigns or updates a `0.0..=max_score_per_task` grade (`GradeSource::Manual`) for a single `(model, task)` pair in `data/scores.ason` and immediately refreshes weighted totals.
 
 ```bash
-lsmb set-score --model <QUERY> --task <TASK_ID> --score <0..5> [--notes <TEXT>]
+ldb set-score --model <QUERY> --task <TASK_ID> --score <0..5> [--notes <TEXT>]
 ```
 
 | Option | Default | Description |
@@ -210,7 +209,7 @@ lsmb set-score --model <QUERY> --task <TASK_ID> --score <0..5> [--notes <TEXT>]
 Displays a task's user/follow-up prompts, explicit `0–5` grading rubric anchors, the model's `final_response`, tool execution trace, automated pre-check pass/fail details, and current `data/scores.ason` entry for fast post-run review.
 
 ```bash
-lsmb inspect-task --model <QUERY> --task <TASK_ID>
+ldb inspect-task --model <QUERY> --task <TASK_ID>
 ```
 
 | Option | Default | Description |
@@ -229,7 +228,7 @@ lsmb inspect-task --model <QUERY> --task <TASK_ID>
 Exports compact per-task ASON grading packets (`data/grading_packets/<task_id>.ason`), a safe progress index (`index.ason`), and a separate un-blinding map (`mapping.ason`) for BYOA LLM-as-a-Judge grading (see [GRADING.md](GRADING.md)). By default, candidate identities (`cand_01..cand_NN`) are anonymized and independently shuffled per task, and tasks already marked `Manual` or `RubricReviewed` in `data/scores.ason` are skipped.
 
 ```bash
-lsmb export-grading-packets [--output-dir <DIR>] [--category <CAT>] [--task <TASK_SUBSTR>] [--no-blind] [--include-reviewed]
+ldb export-grading-packets [--output-dir <DIR>] [--category <CAT>] [--task <TASK_SUBSTR>] [--no-blind] [--include-reviewed]
 ```
 
 | Option | Default | Description |
@@ -251,7 +250,7 @@ lsmb export-grading-packets [--output-dir <DIR>] [--category <CAT>] [--task <TAS
 Validates and batch-applies ASON rubric grade files (`{ grades: [ { task_id, candidate_id, score, notes } ] }`) back into `data/scores.ason`, resolving anonymized `cand_XX` IDs via `mapping.ason`, setting `GradeSource::RubricReviewed`, preserving `GradeSource::Manual` entries unless `--overwrite-manual` is passed, and refreshing weighted rankings atomically.
 
 ```bash
-lsmb apply-grades --input <PATH_OR_DIR> [--input ...] [--mapping <PATH>] [--overwrite-manual]
+ldb apply-grades --input <PATH_OR_DIR> [--input ...] [--mapping <PATH>] [--overwrite-manual]
 ```
 
 | Option | Default | Description |
@@ -270,7 +269,7 @@ lsmb apply-grades --input <PATH_OR_DIR> [--input ...] [--mapping <PATH>] [--over
 Reports rubric review coverage across `data/scores.ason` (`RubricReviewed`, `Manual`, `PreCheckBaseline`, `Ungraded`), per-category review percentages, and any remaining pending tasks.
 
 ```bash
-lsmb grading-status [--config <PATH>] [--scores <PATH>] [--verbose]
+ldb grading-status [--config <PATH>] [--scores <PATH>] [--verbose]
 ```
 
 | Option | Default | Description |
@@ -286,7 +285,7 @@ lsmb grading-status [--config <PATH>] [--scores <PATH>] [--verbose]
 Merges `data/scores.ason`, `suite/benchmark_suite.ason`, `config.ason`, and Phase 4 telemetry from `data/runs/*.ason` (micro-benchmarks, VRAM/RAM peaks, 8K/16K/32K effective recall, and stability counters) into `docs/data/leaderboard.json` for the static web leaderboard.
 
 ```bash
-lsmb export-leaderboard [--config <PATH>] [--suite <PATH>] [--results-dir <PATH>] [--scores <PATH>] [--output <PATH>]
+ldb export-leaderboard [--config <PATH>] [--suite <PATH>] [--results-dir <PATH>] [--scores <PATH>] [--output <PATH>]
 ```
 
 | Option | Default | Description |
@@ -333,4 +332,5 @@ To silently exclude specific model IDs (`<publisher>/<model_stem>`) from discove
 - **`data/models_inventory.ason`** (from `discover`): `generated_at_unix_secs`, `sources_scanned`, deduplicated `models` (quantization, size, exact parameter count, architecture, declared `context_length`, split shard completeness, associated `mmproj` files, template tool/thinking hints), `exact_duplicates`, `same_quant_overlaps`, `excluded_auxiliary_files`, and `unreadable_files`.
 - **`data/runs/<sanitized_model_id>.ason`** (from `run`, where `/`, `\`, `:` become `__` and spaces become `_`): Full per-model `ModelRunReport` containing static model metadata, `load` attempt history, `runtime` telemetry (effective sampling, thinking state, native vs. fallback tool calling, `pre_load`/`idle_loaded`/`peak` VRAM & RAM), `micro_benchmark` speeds, `context_probes` + `context_recall_summary`, all `tasks` (turn-by-turn transcripts, thinking traces, tool traces, latency, automated `pre_checks`), and `stability` counters.
 - **`data/runs/run_manifest.ason`** (from `run`): Index of all processed or resumed model reports (`model_id`, `report_file`, `completed`, `load_succeeded`, `tasks_completed`, `tasks_attempted`).
-- **`data/scores.ason`** (from `init-scores` / `refresh-scores` / `set-score`): Structured `ScoreTable` containing `category_weights` snapshot, ranked `models` (`weighted_total_score`, `max_weighted_score`, `weighted_average_score`, `weighted_pct`, `category_scores`), and per-task rows (`pre_check_summary`, `suggested_score`, `score`, `grade_source`, `notes`).
+- **`data/scores.ason`** (from `init-scores` / `refresh-scores` / `set-score` / `apply-grades`): Structured `ScoreTable` containing `category_weights` snapshot, ranked `models` (`weighted_total_score`, `max_weighted_score`, `weighted_average_score`, `weighted_pct`, `category_scores`), and per-task rows (`pre_check_summary`, `suggested_score`, `score`, `grade_source`, `notes`).
+- **`docs/data/leaderboard.json`** (from `export-leaderboard`): Self-contained JSON export consumed by the GitHub Pages frontend (`docs/index.html`), merging capability scores with micro-benchmark speeds, VRAM/RAM peaks, 8K/16K/32K effective recall, stability counters, and automated telemetry notes.

@@ -864,7 +864,7 @@
       els.leaderboardBody.innerHTML = `
         <tr>
           <td colspan="16" class="empty-cell">
-            Failed to load leaderboard data (${escapeHtml(err.message)}). Run <code>./target/release/lsmb export-leaderboard</code> first.
+            Failed to load leaderboard data (${escapeHtml(err.message)}). Run <code>./target/release/ldb export-leaderboard</code> first.
           </td>
         </tr>
       `;

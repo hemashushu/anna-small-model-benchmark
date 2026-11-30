@@ -1,12 +1,12 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use local_small_model_benchmark::config::AppConfig;
-use local_small_model_benchmark::export::{
+use local_desk_bench::config::AppConfig;
+use local_desk_bench::export::{
     LeaderboardExport, build_leaderboard_export, write_leaderboard_json,
 };
-use local_small_model_benchmark::scoring::read_score_table_ason;
-use local_small_model_benchmark::suite::BenchmarkSuite;
+use local_desk_bench::scoring::read_score_table_ason;
+use local_desk_bench::suite::BenchmarkSuite;
 
 fn repo_path(rel: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)
@@ -54,7 +54,7 @@ fn real_dataset_leaderboard_export_preserves_all_27_models_and_telemetry() {
         "expected newer llama.cpp engine note for Inkling-2-Mini"
     );
 
-    let tmp_json = std::env::temp_dir().join("lsmb_phase6_real_export_test.json");
+    let tmp_json = std::env::temp_dir().join("ldb_phase6_real_export_test.json");
     write_leaderboard_json(&export, &tmp_json).expect("write temp leaderboard.json");
     let parsed: LeaderboardExport =
         serde_json::from_str(&fs::read_to_string(&tmp_json).expect("read temp json"))

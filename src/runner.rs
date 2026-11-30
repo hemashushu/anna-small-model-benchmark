@@ -60,7 +60,7 @@ pub enum RunnerError {
     Validation(String),
 }
 
-/// Options controlling a `lsmb run` invocation.
+/// Options controlling an `ldb run` invocation.
 #[derive(Debug, Clone)]
 pub struct RunOptions {
     /// Substring/ID filters restricting which discovered models are run (empty = all ready).

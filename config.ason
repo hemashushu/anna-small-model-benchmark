@@ -1,4 +1,4 @@
-// Local Small Model Benchmark configuration (ASON format)
+// LocalDesk Bench configuration (ASON format)
 {
     model_sources: [
         {

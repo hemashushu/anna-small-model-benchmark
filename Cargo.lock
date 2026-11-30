@@ -351,7 +351,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "local-small-model-benchmark"
+name = "local-desk-bench"
 version = "0.1.0"
 dependencies = [
  "ason",

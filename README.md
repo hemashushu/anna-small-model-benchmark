@@ -1,21 +1,49 @@
-# LocalDesk Bench (`lsmb`)
+<div align="center">
+  <img src="docs/assets/logo-128.png" width="84" height="84" alt="LocalDesk Bench logo" />
+  <h1>LocalDesk Bench (<code>ldb</code>)</h1>
+  <p><strong>Everyday Local AI Benchmark for Consumer Desktops &amp; Laptops</strong></p>
 
-> **Everyday Local AI Benchmark for Consumer Desktops & Laptops**
+  <p>
+    <a href="https://hemashushu.github.io/local-desk-bench">
+      <img src="https://img.shields.io/badge/Leaderboard-Live%20Site-2563eb?style=flat-square" alt="Live Leaderboard" />
+    </a>
+    <a href="https://github.com/ggml-org/llama.cpp">
+      <img src="https://img.shields.io/badge/Engine-llama.cpp%20(GGUF)-059669?style=flat-square" alt="Engine: llama.cpp" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MPL--2.0-orange?style=flat-square" alt="License: MPL-2.0" />
+    </a>
+    <a href="https://x.com/hemashushu">
+      <img src="https://img.shields.io/badge/X-@hemashushu-18181b?style=flat-square&logo=x&logoColor=white" alt="X @hemashushu" />
+    </a>
+  </p>
 
-A reproducible Rust benchmark runner and interactive static leaderboard ([docs/](docs/)) evaluating compact open-weight **GGUF** models via [`llama.cpp`](https://github.com/ggml-org/llama.cpp) on **consumer desktops and laptops (8–24 GB VRAM, 16–32 GB RAM)** across **90 sandboxed everyday assistant tasks**. Datacenter GPUs and medium-to-large server models (70B+) are intentionally excluded.
+  <p>
+    <strong><a href="https://hemashushu.github.io/local-desk-bench">View Interactive Leaderboard →</a></strong>
+    &nbsp;·&nbsp;
+    <a href="BENCHMARK.md">Reproduce Benchmark</a>
+    &nbsp;·&nbsp;
+    <a href="CLI.md">CLI Reference</a>
+    &nbsp;·&nbsp;
+    <a href="GRADING.md">Rubric Grading</a>
+  </p>
+</div>
 
-## Interactive Leaderboard (GitHub Pages)
+---
 
-The static leaderboard site lives in [`docs/`](docs/) (`docs/index.html` + `docs/data/leaderboard.json`) and is ready to publish directly via **GitHub Settings → Pages → Deploy from `main` / `/docs`**.
+A reproducible Rust benchmark runner and interactive leaderboard evaluating compact open-weight **GGUF** models via [`llama.cpp`](https://github.com/ggml-org/llama.cpp) on **consumer desktops and laptops (8–24 GB VRAM, 16–32 GB RAM)** across **90 sandboxed everyday assistant tasks** in **9 weighted categories**. Datacenter GPUs and medium-to-large server models (70B+) are intentionally excluded.
 
-To preview locally:
+## Interactive Leaderboard
 
-```bash
-./target/release/lsmb export-leaderboard --config config.ason
-python3 -m http.server 8765 -d docs
-```
+Explore full category scores, clickable multi-column sorting, expandable VRAM / CPU RAM / 8K–32K effective recall details, `512p` / `4Kp` speed comparisons, and live weight sliders on the static leaderboard site:
 
-### Current Standings Top 5 (Blind Rubric-Reviewed, 27 Models × 90 Tasks)
+- **GitHub Pages**: **https://hemashushu.github.io/local-desk-bench** *(static assets served from [`docs/`](docs/))*
+- **Local Preview**:
+  ```bash
+  python3 -m http.server 8765 -d docs
+  ```
+
+### Top 5 Standings *(Blind Rubric-Reviewed · 27 Models × 90 Tasks)*
 
 | Rank | Model & Quantization | Score | Pct | Avg |
 | ---: | :--- | ---: | ---: | ---: |
@@ -29,20 +57,25 @@ python3 -m http.server 8765 -d docs
 
 ```bash
 # 1. Build the release binary
-cargo build --release --bin lsmb
+cargo build --release --bin ldb
 
-# 2. Discover local GGUF models & execute the sandboxed suite
-./target/release/lsmb discover --config config.ason
-./target/release/lsmb run --config config.ason --resume
+# 2. Discover local GGUF models & run the sandboxed suite
+./target/release/ldb discover --config config.ason
+./target/release/ldb run --config config.ason --resume
 
-# 3. Initialize scores, run blind LLM-as-a-Judge grading (see GRADING.md), & export site JSON
-./target/release/lsmb init-scores --config config.ason --seed-from-prechecks
-./target/release/lsmb export-leaderboard --config config.ason
+# 3. Initialize scores, run blind LLM-as-a-Judge grading (GRADING.md), & export site JSON
+./target/release/ldb init-scores --config config.ason --seed-from-prechecks
+./target/release/ldb export-leaderboard --config config.ason
 ```
 
 ## Documentation
 
-- [BENCHMARK.md](BENCHMARK.md) — Environment prerequisites, end-to-end reproduction steps, and troubleshooting
-- [CLI.md](CLI.md) — Complete `lsmb` CLI command reference, ASON configuration schema, and output files
-- [GRADING.md](GRADING.md) — Autonomous blind LLM-as-a-Judge rubric grading guide (`export-grading-packets` / `apply-grades`)
-- [PLAN.md](PLAN.md) — Implementation checklist across Phases 1–6
+| Document | Purpose |
+| :--- | :--- |
+| [BENCHMARK.md](BENCHMARK.md) | Environment setup, step-by-step reproduction guide, and troubleshooting |
+| [CLI.md](CLI.md) | Complete `ldb` subcommands, ASON configuration schema, and output files |
+| [GRADING.md](GRADING.md) | Autonomous blind LLM-as-a-Judge rubric grading SOP (`export-grading-packets` / `apply-grades`) |
+
+## License
+
+Licensed under the **Mozilla Public License 2.0 (`MPL-2.0`)** together with the additional terms in [`LICENSE.additional`](LICENSE.additional). See [`LICENSE`](LICENSE) and [`LICENSE.additional`](LICENSE.additional) for full terms.

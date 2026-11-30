@@ -1,12 +1,12 @@
 [package]
-name = "local-small-model-benchmark"
+name = "local-desk-bench"
 version = "0.1.0"
 edition = "2024"
-description = "Evaluation framework and leaderboard for compact local GGUF language models."
+description = "LocalDesk Bench — Evaluation framework and interactive leaderboard for compact local GGUF language models on consumer hardware."
 license = "MIT"
 
 [[bin]]
-name = "lsmb"
+name = "ldb"
 path = "src/main.rs"
 
 [dependencies]

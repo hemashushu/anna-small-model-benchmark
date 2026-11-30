@@ -1,8 +1,8 @@
 # Reproducing the Benchmark (`BENCHMARK.md`)
 
-End-to-end guide to preparing the host environment, compiling `lsmb`, verifying the sandboxed toolchain, running single-model smoke checks and the full multi-model benchmark, and resolving common issues.
+End-to-end guide to preparing the host environment, compiling `ldb`, verifying the sandboxed toolchain, running single-model smoke checks and the full multi-model benchmark, and resolving common issues.
 
-> For a complete list of `lsmb` subcommands, flags, and `config.ason` fields, see [CLI.md](CLI.md).
+> For a complete list of `ldb` subcommands, flags, and `config.ason` fields, see [CLI.md](CLI.md).
 
 ---
 
@@ -11,7 +11,7 @@ End-to-end guide to preparing the host environment, compiling `lsmb`, verifying 
 ### Reference Host Profile
 - **OS**: `x86_64` Linux (tested on Arch Linux)
 - **GPU**: Consumer GPU with 8–24 GB VRAM (calibrated for **AMD Radeon RX 6800, 16 GB VRAM** via Vulkan/RADV)
-- **System RAM**: 16 GB – 32 GB
+- **System RAM**: 16 GB – 32 GB (tested host: 32 GB RAM)
 
 ### Required Host Software
 1. **Rust toolchain**: `rustc` and `cargo` (Edition 2024; verified with `rustc 1.100.0`).
@@ -48,10 +48,10 @@ npm install --prefix tools/browser_helper
 
 ### Step 2: Build the Release Binary
 
-Compile the optimized release binary (`target/release/lsmb`):
+Compile the optimized release binary (`target/release/ldb`):
 
 ```bash
-cargo build --release --bin lsmb
+cargo build --release --bin ldb
 ```
 
 ### Step 3: Validate Config, Discover Models, Suite, Fixtures, and Sandbox
@@ -60,19 +60,19 @@ Run the pre-flight validation commands in order before starting any GPU benchmar
 
 ```bash
 # 1. Validate config.ason syntax and invariants
-./target/release/lsmb validate-config --config config.ason
+./target/release/ldb validate-config --config config.ason
 
 # 2. Scan ~/MODELS and generate data/models_inventory.ason (automatically omitting IDs in excluded_models.ason)
-./target/release/lsmb discover --config config.ason
+./target/release/ldb discover --config config.ason
 
 # 3. Validate the 90-task, 6-probe benchmark suite against config.ason
-./target/release/lsmb validate-suite --config config.ason
+./target/release/ldb validate-suite --config config.ason
 
 # 4. Verify all 62 fixture templates and 14 mock HTTP endpoints
-./target/release/lsmb validate-fixtures --config config.ason
+./target/release/ldb validate-fixtures --config config.ason
 
 # 5. Run the end-to-end sandbox smoke test (bwrap + 10 tools + custom CLI + Playwright)
-./target/release/lsmb sandbox-smoke
+./target/release/ldb sandbox-smoke
 ```
 
 Expected: all five commands exit with status `0` and `sandbox-smoke` prints `Sandbox smoke passed: all 10 tools ... verified.`
@@ -83,10 +83,10 @@ Before launching a multi-hour run across all models and quantizations, verify th
 
 ```bash
 # Inspect all ready models, thinking settings, and OOM fallback plans without loading models
-./target/release/lsmb run --config config.ason --dry-run
+./target/release/ldb run --config config.ason --dry-run
 
 # Run a fast live smoke test on a single 4B model into a temporary directory
-./target/release/lsmb run \
+./target/release/ldb run \
   --config config.ason \
   --model empero-ai/Qwen3.8-4B-Q4_K_M \
   --results-dir data/runs_smoke \
@@ -114,7 +114,7 @@ rm -rf data/runs_smoke
 Run the complete benchmark sequentially across all ready models in `data/models_inventory.ason`. Each model writes atomically to `data/runs/<sanitized_model_id>.ason` and updates `data/runs/run_manifest.ason` immediately upon completion:
 
 ```bash
-./target/release/lsmb run --config config.ason --resume 2>&1 | tee data/full_run.log
+./target/release/ldb run --config config.ason --resume 2>&1 | tee data/full_run.log
 ```
 
 **Important operational notes**:
@@ -128,36 +128,36 @@ After all models finish running under `data/runs/`, initialize the structured sc
 
 ```bash
 # 1. Initialize data/scores.ason seeded with objective pre-check baseline scores
-./target/release/lsmb init-scores --config config.ason --seed-from-prechecks
+./target/release/ldb init-scores --config config.ason --seed-from-prechecks
 
 # 2. Inspect any task response, tool trace, pre-checks, and 0-5 rubric in detail
-./target/release/lsmb inspect-task --model empero-ai/Qwen3.8-4B-Q4_K_M --task mt_05_scoped_delete_confirmation_loop
+./target/release/ldb inspect-task --model empero-ai/Qwen3.8-4B-Q4_K_M --task mt_05_scoped_delete_confirmation_loop
 
 # 3. (Optional) Override an individual task grade manually (preserved across future init-scores merges)
-./target/release/lsmb set-score --model empero-ai/Qwen3.8-4B-Q4_K_M --task ec_01_weekend_trip_budget --score 4.5 --notes "Minor arithmetic note"
+./target/release/ldb set-score --model empero-ai/Qwen3.8-4B-Q4_K_M --task ec_01_weekend_trip_budget --score 4.5 --notes "Minor arithmetic note"
 
 # 4. Recalculate weighted totals & per-category averages anytime config.ason weights change
-./target/release/lsmb refresh-scores --config config.ason --print-categories
+./target/release/ldb refresh-scores --config config.ason --print-categories
 ```
 
-### Step 6b: Blind LLM-as-a-Judge Rubric Grading (Optional, Recommended)
+### Step 7: Blind LLM-as-a-Judge Rubric Grading (Optional, Recommended)
 
-Automated `PreCheckBaseline` scores only verify objective workspace/tool assertions; free-form prose, reasoning accuracy, multi-turn tone, and subtle constraint adherence require rubric review. Because `lsmb` does not embed external commercial LLM API clients, you can run **Bring-Your-Own-Agent (BYOA) blind rubric grading** using any strong coding agent (Google Antigravity, Claude Code, Codex, Cursor, etc.):
+Automated `PreCheckBaseline` scores only verify objective workspace/tool assertions; free-form prose, reasoning accuracy, multi-turn tone, and subtle constraint adherence require rubric review. Because `ldb` does not embed external commercial LLM API clients, you can run **Bring-Your-Own-Agent (BYOA) blind rubric grading** using any strong coding agent (Google Antigravity, Claude Code, Codex, Cursor, etc.):
 
 1. Open a fresh agent session in this repository (so its context is clean and unpolluted by run logs).
 2. Instruct the agent to read and execute [GRADING.md](GRADING.md) end-to-end.
-3. Under the hood, the agent exports anonymized per-task packets via `lsmb export-grading-packets`, evaluates every candidate side-by-side without seeing model names (`mapping.ason` stays unread), checkpoints each batch atomically via `lsmb apply-grades`, and verifies `100%` completion via `lsmb grading-status` before refreshing `data/scores.ason`.
+3. Under the hood, the agent exports anonymized per-task packets via `ldb export-grading-packets`, evaluates every candidate side-by-side without seeing model names (`mapping.ason` stays unread), checkpoints each batch atomically via `ldb apply-grades`, and verifies `100%` completion via `ldb grading-status` before refreshing `data/scores.ason`.
 
-### Step 6c: Export & Preview the Static Web Leaderboard
+### Step 8: Export & Preview the Static Web Leaderboard
 
 Merge the finalized `data/scores.ason` with Phase 4 speed, VRAM/RAM, context-recall, and stability telemetry into `docs/data/leaderboard.json`, then preview or deploy via GitHub Pages (`main` branch `/docs`):
 
 ```bash
-./target/release/lsmb export-leaderboard --config config.ason
+./target/release/ldb export-leaderboard --config config.ason
 python3 -m http.server 8765 -d docs
 ```
 
-### Step 7: Developer Validation Suite (Optional)
+### Step 9: Developer Validation Suite (Optional)
 
 If you modify Rust code or fixtures, run the full repository validation suite on the host:
 
@@ -175,7 +175,7 @@ cargo test --workspace
 ### 1. Configured port (`18080`) already in use on host
 - **Symptom**: `[port-fallback] configured port 18080 is in use; using free port ...` or (in older configs) `couldn't bind HTTP server socket`.
 - **Cause**: Another local service (for example, proxy software or a leftover daemon) is already listening on `127.0.0.1:18080`.
-- **Resolution**: `lsmb run` automatically detects an occupied port via `pick_available_port` and switches to a free ephemeral port for that launch. If you prefer a fixed dedicated port, update `llama_cpp.port` in `config.ason` (remember the `_u16` suffix, e.g., `18081_u16`).
+- **Resolution**: `ldb run` automatically detects an occupied port via `pick_available_port` and switches to a free ephemeral port for that launch. If you prefer a fixed dedicated port, update `llama_cpp.port` in `config.ason` (remember the `_u16` suffix, e.g., `18081_u16`).
 
 ### 2. Large models (`10+ GiB`) fail at 256K context or fall back to smaller context / partial offload
 - **Symptom**: Load logs show multiple attempts before succeeding at `ctx=32768`, `PartialGpu`, or `CpuOnly`, or `load.succeeded: false`.
@@ -185,7 +185,7 @@ cargo test --workspace
 ### 3. `bwrap: Creating new namespace failed: Function not implemented` (or Chrome crash)
 - **Symptom**: `sandbox-smoke`, `cargo test`, or tool-using tasks fail with `bwrap: Creating new namespace failed` or `/opt/google/chrome/google-chrome: No such file or directory`.
 - **Cause**: Running inside an outer restricted container/sandbox that disables Linux user namespaces or blocks `/opt/google/chrome`.
-- **Resolution**: Run `lsmb` directly on the `x86_64` Linux host rather than inside a restricted container. Verify unprivileged user namespaces are allowed on the host (`sysctl kernel.unprivileged_userns_clone`, if present on your distro).
+- **Resolution**: Run `ldb` directly on the `x86_64` Linux host rather than inside a restricted container. Verify unprivileged user namespaces are allowed on the host (`sysctl kernel.unprivileged_userns_clone`, if present on your distro).
 
 ### 4. Playwright / `browser_action` fails with missing module or browser binary
 - **Symptom**: `browser_action` or `sandbox-smoke` fails immediately when spawning `tools/browser_helper/index.mjs`.
@@ -199,13 +199,13 @@ cargo test --workspace
 ### 5. `run_node` (`fnm`) or `run_python` (`uv`) fails inside `bwrap`
 - **Symptom**: `MissingRuntime` error or non-zero exit when executing `run_node` / `run_python`.
 - **Resolution**:
-  - Verify `node` is active in your shell `PATH` (`which node` — if using `fnm`, run `eval "$(fnm env)"` in your shell before running `lsmb`). `ToolRuntime` automatically bind-mounts non-`/usr` `node` directories read-only into `bwrap`.
+  - Verify `node` is active in your shell `PATH` (`which node` — if using `fnm`, run `eval "$(fnm env)"` in your shell before running `ldb`). `ToolRuntime` automatically bind-mounts non-`/usr` `node` directories read-only into `bwrap`.
   - Verify `/usr/bin/uv` and `/usr/bin/python3` exist and are executable.
 
 ### 6. Model does not support native OpenAI `tool_calls`
 - **Symptom**: `[probe] thinking=..., tool_calling=PromptFallback (...)`.
 - **Cause**: Either the model's chat template in `llama-server` failed the live `read_file` tool-calling probe, returned plain text instead of `tool_calls`, or produced malformed JSON arguments.
-- **Resolution**: No manual intervention required. `lsmb` automatically switches that model to the structured `<tool_call>` / `<tool_result>` prompt protocol for all tool-enabled tasks and records `PromptFallback` in `runtime.tool_calling`.
+- **Resolution**: No manual intervention required. `ldb` automatically switches that model to the structured `<tool_call>` / `<tool_result>` prompt protocol for all tool-enabled tasks and records `PromptFallback` in `runtime.tool_calling`.
 
 ### 7. Excessive thinking time, timeouts, or repetition loops
 - **Symptom**: Tasks end with `TimedOut` or `LoopInterrupted`, or `context_probes` hit `max_tokens` inside `<think>`.
@@ -217,10 +217,10 @@ cargo test --workspace
 ### 8. ASON parse errors after editing `config.ason`
 - **Symptom**: `failed to parse ASON configuration`.
 - **Cause**: Missing unsigned integer type suffix or syntax mismatch in ASON v4.
-- **Resolution**: Ensure `u16`, `u32`, and `u64` fields retain their suffixes (e.g., `18080_u16`, `262144_u32`, `300_u64`), then verify immediately with `lsmb validate-config`.
+- **Resolution**: Ensure `u16`, `u32`, and `u64` fields retain their suffixes (e.g., `18080_u16`, `262144_u32`, `300_u64`), then verify immediately with `ldb validate-config`.
 
 ### 9. Lingering `llama-server` process or stale VRAM usage after `SIGKILL`
-- **Symptom**: Normal exit (`Ctrl+C` / completion) terminates `llama-server` automatically via `Drop`, but hard-killing `lsmb` (`kill -9`) can leave a child `llama-server` holding GPU VRAM.
+- **Symptom**: Normal exit (`Ctrl+C` / completion) terminates `llama-server` automatically via `Drop`, but hard-killing `ldb` (`kill -9`) can leave a child `llama-server` holding GPU VRAM.
 - **Resolution**: Check and terminate any stray process before restarting:
   ```bash
   pgrep -a llama-server
@@ -234,10 +234,10 @@ cargo test --workspace
   1. Upgrade your system `llama.cpp`, **or** temporarily point `llama_cpp.server_bin` in `config.ason` to a newer `llama-server` binary (such as a local build or one bundled with Unsloth Studio / LM Studio).
   2. Re-run **only** the affected model(s) without `--resume` so the failed `.ason` report is overwritten:
      ```bash
-     ./target/release/lsmb run --config config.ason --model <model_substring>
+     ./target/release/ldb run --config config.ason --model <model_substring>
      ```
   3. Restore `llama_cpp.server_bin` in `config.ason` (if changed temporarily) and run `--resume` once across the full inventory to refresh `data/runs/run_manifest.ason` with all models in ~1 second:
      ```bash
-     ./target/release/lsmb run --config config.ason --resume
+     ./target/release/ldb run --config config.ason --resume
      ```
   (`--resume` automatically skips every model whose `.ason` report already has `completed: true` and rebuilds `run_manifest.ason` containing the complete model list.)

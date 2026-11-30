@@ -697,7 +697,7 @@ mod tests {
     use super::*;
 
     fn temp_gguf_path(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join("lsmb_gguf_tests");
+        let dir = std::env::temp_dir().join("ldb_gguf_tests");
         std::fs::create_dir_all(&dir).unwrap();
         dir.join(name)
     }

@@ -3,13 +3,13 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use local_small_model_benchmark::browser::BrowserConfig;
-use local_small_model_benchmark::cli_suite::parse_csv_rows;
-use local_small_model_benchmark::config::AppConfig;
-use local_small_model_benchmark::mock_http::MockHttpServer;
-use local_small_model_benchmark::sandbox::{SandboxConfig, TaskWorkspace};
-use local_small_model_benchmark::suite::{BenchmarkSuite, PreCheckSpec};
-use local_small_model_benchmark::tools::ToolRuntime;
+use local_desk_bench::browser::BrowserConfig;
+use local_desk_bench::cli_suite::parse_csv_rows;
+use local_desk_bench::config::AppConfig;
+use local_desk_bench::mock_http::MockHttpServer;
+use local_desk_bench::sandbox::{SandboxConfig, TaskWorkspace};
+use local_desk_bench::suite::{BenchmarkSuite, PreCheckSpec};
+use local_desk_bench::tools::ToolRuntime;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
