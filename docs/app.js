@@ -332,7 +332,7 @@
     const cols = [
       { key: "rank", label: "#", cls: "th-rank", title: "Rank under current category weights" },
       { key: "model", label: "Model", cls: "th-model", title: "Model display name & quantization" },
-      { key: "score", label: "Score", cls: "th-num", title: "Weighted capability total (default ranking)" },
+      { key: "score", label: "Score", cls: "th-num", title: "Weighted capability score (0–100 scale; default ranking)" },
       ...state.data.categories.map((cat) => ({
         key: `cat:${cat.id}`,
         code: cat.code,
@@ -644,8 +644,8 @@
           </td>
 
           <td class="cell-score ${sortCol === "score" ? "is-sorted" : ""}">
-            <div class="score-main">${m.liveScore.toFixed(2)}</div>
-            <div class="score-sub">${m.livePct.toFixed(1)}% · ${m.liveAvg.toFixed(2)}/5</div>
+            <div class="score-main">${m.livePct.toFixed(1)}</div>
+            <div class="score-sub">${m.liveScore.toFixed(2)}/${m.liveMax.toFixed(1)} · ${m.liveAvg.toFixed(2)}/5</div>
           </td>
 
           ${catCells}
