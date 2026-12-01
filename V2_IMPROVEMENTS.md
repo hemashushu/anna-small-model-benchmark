@@ -67,6 +67,28 @@
 
 ---
 
+## 四、MTP / 投机解码（Speculative Decoding）加速实测维度
+
+> **设计原则**：90 题全量质量评测与基础 `micro_benchmark` 保持统一关闭外挂投机解码，确保所有模型公平可比；将 MTP / 投机解码作为**独立的速度与显存对比维度**，既展示真实加速收益，又避免工作量翻倍或掩盖显存/上下文权衡。
+
+- [ ] **`discover` 自动识别并关联草稿模型（`associated_draft_models`）**
+  - **现状**：同仓库附带的投机解码草稿模型（如 `dflash-*.gguf`、`dspark-*.gguf`、`eagle-*.gguf`，或 GGUF `general.architecture` 为 `dflash` 等非独立架构）会被当成独立模型扫进 `data/models_inventory.ason`，运行时加载失败后需手动加入 `excluded_models.ason`。
+  - **改进目标**：参考现有 `associated_mmproj` 的关联机制，在 `discover` 阶段自动过滤此类草稿模型，不再作为独立被测模型入库，而是将其路径挂到同目录主模型的 `associated_draft_models` 字段下；同时探测主模型是否内置 MTP 支持。
+
+- [ ] **新增可选的 `speculative_benchmark` 短测阶段**
+  - **触发条件**：当模型内置 MTP 或存在 `associated_draft_models` 时，在主 90 题跑完后，以对应的 `llama-server` 投机解码参数（如 `--model-draft` / MTP 参数）额外运行一次短测（仅跑 `micro_benchmark` 的 512 / 4096 prompt，加可选 1–2 个长生成样本，总耗时控制在数十秒内）。
+  - **采集指标**：
+    - `mode`：`NativeMtp` / `DFlash` / `DraftModel`
+    - `decode_tok_per_sec_speculative` 及相对基线的实际加速比 `speedup_x`
+    - `draft_accept_rate`（草稿 token 平均接受率）
+    - `vram_delta_bytes`（额外显存占用）及 `ctx_loaded_speculative`（是否因额外显存导致上下文长度降级或触发 CPU offload）。
+
+- [ ] **排行榜与数据导出展示**（`export-leaderboard` & `docs/index.html`）
+  - 在 `docs/data/leaderboard.json` 中为支持该特性的模型附加可选 `speculative_benchmark` 对象。
+  - 在前端表格的吞吐量列旁展示轻量角标（例如 `⚡ 1.8× MTP`），悬停或展开可查看开启前后的 `tok/s`、接受率与额外 VRAM 开销，不影响主质量排名。
+
+---
+
 ## 验证步骤
 
 完成上述改动后，执行全量校验确保所有 fixture 与新增 `pre_checks` 均能正常编译与通过测试：

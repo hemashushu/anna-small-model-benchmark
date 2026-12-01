@@ -116,7 +116,7 @@
             <h2 id="leaderboard-heading">Leaderboard</h2>
             <span id="result-count" class="result-count"></span>
           </div>
-          <p class="hint-line">
+          <p id="leaderboard-hint" class="hint-line">
             Click any column header to sort · Click any row to expand VRAM, CPU RAM, context recall &amp; stability
           </p>
         </div>
@@ -140,6 +140,7 @@
 
             <div class="filter-chips" role="group" aria-label="Hardware and architecture filters">
               <button type="button" class="chip is-active" data-filter="all">All</button>
+              <button type="button" class="chip" data-filter="vram4">≤ 4 GB VRAM</button>
               <button type="button" class="chip" data-filter="vram8">≤ 8 GB VRAM</button>
               <button type="button" class="chip" data-filter="vram12">≤ 12 GB VRAM</button>
               <button type="button" class="chip" data-filter="moe">MoE</button>
@@ -148,6 +149,40 @@
           </div>
 
           <div class="toolbar-right">
+            <div class="segmented" role="group" aria-label="Leaderboard view mode">
+              <span class="segmented-label">View</span>
+              <button
+                type="button"
+                class="seg-btn seg-btn-icon is-active"
+                data-view-mode="table"
+                aria-pressed="true"
+                title="Detailed list table view"
+              >
+                <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M2 3.25A.75.75 0 0 1 2.75 2.5h10.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 3.25Zm0 4.75a.75.75 0 0 1 .75-.75h10.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 8Zm0 4.75a.75.75 0 0 1 .75-.75h10.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75Z"
+                  />
+                </svg>
+                <span>List</span>
+              </button>
+              <button
+                type="button"
+                class="seg-btn seg-btn-icon"
+                data-view-mode="tiles"
+                aria-pressed="false"
+                title="Compact Windows-Explorer-style tiles view"
+              >
+                <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M2 3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3Zm7 0a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V3ZM2 9.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9.5Zm7 0a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V9.5Z"
+                  />
+                </svg>
+                <span>Tiles</span>
+              </button>
+            </div>
+
             <div class="segmented" role="group" aria-label="Speed micro-benchmark prompt length">
               <span class="segmented-label">Speed</span>
               <button type="button" class="seg-btn is-active" data-speed-prompt="512">512p</button>
@@ -182,7 +217,7 @@
 
         <div id="category-legend" class="category-legend" aria-label="Category color legend"></div>
 
-        <div class="table-card">
+        <div id="table-view" class="table-card">
           <div class="table-scroll">
             <table id="leaderboard-table" class="leaderboard-table">
               <thead>
@@ -191,7 +226,7 @@
                   <th colspan="9" class="group-cats">
                     Category Mean Scores (0–5)
                   </th>
-                  <th colspan="4" class="group-runtime group-divider">
+                  <th colspan="5" class="group-runtime group-divider">
                     Specs &amp; Speed <span class="unweighted-tag">(Unweighted)</span>
                   </th>
                 </tr>
@@ -199,12 +234,14 @@
               </thead>
               <tbody id="leaderboard-body">
                 <tr>
-                  <td colspan="16" class="loading-cell">Loading leaderboard data…</td>
+                  <td colspan="17" class="loading-cell">Loading leaderboard data…</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
+
+        <div id="tiles-view" class="tiles-grid" hidden aria-label="Leaderboard tile view"></div>
       </section>
 
       <section id="notes-section" class="content-section" aria-labelledby="notes-heading">

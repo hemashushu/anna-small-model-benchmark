@@ -1,6 +1,6 @@
 {
     schema_version: 1_u32
-    updated_at_unix_secs: 1796036235_u64
+    updated_at_unix_secs: 1796091755_u64
     suite_id: "lsmb-v1"
     models: [
         {
@@ -25,6 +25,46 @@
             completed: true
             load_succeeded: true
             tasks_completed: 87_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "LiquidAI/LFM3-1.7B-Q4_K_M"
+            report_file: "LiquidAI__LFM3-1.7B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 76_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "OpenBMB/MiniCPM5-1B-Q4_K_M"
+            report_file: "OpenBMB__MiniCPM5-1B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 77_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "OpenBMB/MiniCPM5-2B-Q4_K_M"
+            report_file: "OpenBMB__MiniCPM5-2B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 79_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "Tesslate/omnicoder-9b-q4_k_m"
+            report_file: "Tesslate__omnicoder-9b-q4_k_m.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 81_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "XHToken/Spark-X2.6-4B-Q4_K_M"
+            report_file: "XHToken__Spark-X2.6-4B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 80_u64
             tasks_attempted: 90_u64
         }
         {
@@ -137,6 +177,22 @@
             completed: true
             load_succeeded: true
             tasks_completed: 82_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q4_K_XL"
+            report_file: "unsloth__NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q4_K_XL.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 88_u64
+            tasks_attempted: 90_u64
+        }
+        {
+            model_id: "unsloth/Qwen3.5-2B-Q4_K_M"
+            report_file: "unsloth__Qwen3.5-2B-Q4_K_M.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 71_u64
             tasks_attempted: 90_u64
         }
         {

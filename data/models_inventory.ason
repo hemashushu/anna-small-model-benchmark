@@ -1,5 +1,5 @@
 {
-    generated_at_unix_secs: 1796036174_u64
+    generated_at_unix_secs: 1796056327_u64
     sources_scanned: [
         {
             name: "lmstudio"
@@ -13,7 +13,7 @@
             resolved_path: "/home/yang/MODELS/huggingface/hub"
             layout: RepoLayout::HuggingFaceHub
             exists: true
-            total_gguf_files: 43_u64
+            total_gguf_files: 53_u64
         }
     ]
     models: [
@@ -152,6 +152,246 @@
                 block_count: Some(24_u64)
                 expert_count: Some(32_u64)
                 expert_used_count: Some(4_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "LiquidAI/LFM3-1.7B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "LiquidAI"
+            repo: "LFM3-1.7B-GGUF"
+            model_stem: "LFM3-1.7B-Q4_K_M"
+            normalized_model_name: "lfm3-1.7b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--LiquidAI--LFM3-1.7B-GGUF/snapshots/851a937b65db6267d9a7ebac77396f7ad6f302fe/LFM3-1.7B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--LiquidAI--LFM3-1.7B-GGUF/blobs/3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--LiquidAI--LFM3-1.7B-GGUF/snapshots/851a937b65db6267d9a7ebac77396f7ad6f302fe/LFM3-1.7B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 1099627808_u64
+            exact_param_count: 1728801600_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 287_u64
+                kv_count: 45_u64
+                exact_param_count: 1728801600_u64
+                architecture: Some("lfm3")
+                model_type: Some("model")
+                name: Some("LFM3 1.7B")
+                basename: Some("LFM3")
+                size_label: Some("1.7B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(24_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "OpenBMB/MiniCPM5-1B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "OpenBMB"
+            repo: "MiniCPM5-1B-GGUF"
+            model_stem: "MiniCPM5-1B-Q4_K_M"
+            normalized_model_name: "minicpm5-1b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-1B-GGUF/snapshots/1a2b8be1617c4569c3ba24fed19756760dcc542f/MiniCPM5-1B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-1B-GGUF/blobs/81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-1B-GGUF/snapshots/1a2b8be1617c4569c3ba24fed19756760dcc542f/MiniCPM5-1B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 688065920_u64
+            exact_param_count: 1080632832_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 219_u64
+                kv_count: 34_u64
+                exact_param_count: 1080632832_u64
+                architecture: Some("llama")
+                model_type: Some("model")
+                name: Some("MiniCPM5 1B")
+                basename: Some("MiniCPM5")
+                size_label: Some("1B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(24_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "OpenBMB/MiniCPM5-2B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "OpenBMB"
+            repo: "MiniCPM5-2B-gguf"
+            model_stem: "MiniCPM5-2B-Q4_K_M"
+            normalized_model_name: "minicpm5-2b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-2B-gguf/snapshots/8cc1178b0a5cee98872ca3f2f88d49b3d3fa6f59/MiniCPM5-2B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-2B-gguf/blobs/ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-2B-gguf/snapshots/8cc1178b0a5cee98872ca3f2f88d49b3d3fa6f59/MiniCPM5-2B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 1561318368_u64
+            exact_param_count: 2516756480_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 381_u64
+                kv_count: 36_u64
+                exact_param_count: 2516756480_u64
+                architecture: Some("llama")
+                model_type: Some("model")
+                name: Some("MiniCPM5 2.6B")
+                basename: Some("MiniCPM5")
+                size_label: Some("2.6B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(42_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "Tesslate/omnicoder-9b-q4_k_m"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "Tesslate"
+            repo: "OmniCoder-9B-GGUF"
+            model_stem: "omnicoder-9b-q4_k_m"
+            normalized_model_name: "omnicoder-9b"
+            quantization: "q4_k_m"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--Tesslate--OmniCoder-9B-GGUF/snapshots/f9956cb17a2c10225e99a71ff5e9a6da90de415e/omnicoder-9b-q4_k_m.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--Tesslate--OmniCoder-9B-GGUF/blobs/550e8f7253c8e07997fbce2570d37259b69b0d21faf77e5ed518d4ee4c73d8b3"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--Tesslate--OmniCoder-9B-GGUF/snapshots/f9956cb17a2c10225e99a71ff5e9a6da90de415e/omnicoder-9b-q4_k_m.gguf"
+            ]
+            total_size_bytes: 5737242944_u64
+            exact_param_count: 8953803264_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 427_u64
+                kv_count: 32_u64
+                exact_param_count: 8953803264_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Model")
+                basename: None
+                size_label: Some("9.0B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "XHToken/Spark-X2.6-4B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "XHToken"
+            repo: "Spark-X2.6-4B-GGUF"
+            model_stem: "Spark-X2.6-4B-Q4_K_M"
+            normalized_model_name: "spark-x2.6-4b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--XHToken--Spark-X2.6-4B-GGUF/snapshots/88d0b59139316dc863a46d357327cf16c02914f2/Spark-X2.6-4B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--XHToken--Spark-X2.6-4B-GGUF/blobs/91cb2811aebb47ac916aa619d27d4cdd7f4143106b7917accb8ead4cd7f5cbd9"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--XHToken--Spark-X2.6-4B-GGUF/snapshots/88d0b59139316dc863a46d357327cf16c02914f2/Spark-X2.6-4B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 3543441312_u64
+            exact_param_count: 4447623680_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 291_u64
+                kv_count: 38_u64
+                exact_param_count: 4447623680_u64
+                architecture: Some("spark2_5")
+                model_type: Some("model")
+                name: Some("Dense F32")
+                basename: None
+                size_label: Some("4.4B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(1048576_u64)
+                block_count: Some(36_u64)
+                expert_count: None
+                expert_used_count: None
                 split_no: None
                 split_count: None
                 split_tensors_count: None
@@ -838,6 +1078,106 @@
                 block_count: Some(40_u64)
                 expert_count: Some(64_u64)
                 expert_used_count: Some(4_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q4_K_XL"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF"
+            model_stem: "NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q4_K_XL"
+            normalized_model_name: "nvidia-nemotron-3.5-bolt-e4b"
+            quantization: "UD-Q4_K_XL"
+            normalized_quant: "UD-Q4_K_XL"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF/snapshots/f0c0c0972ac2c83964d800be7c727c5ed371142e/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q4_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF/blobs/84ff34f5834b929043f5ae74799e8d562d4056998f6a5923ceb44831e8ad84d6"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF/snapshots/f0c0c0972ac2c83964d800be7c727c5ed371142e/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q4_K_XL.gguf"
+            ]
+            total_size_bytes: 5060482240_u64
+            exact_param_count: 7518069290_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF/snapshots/f0c0c0972ac2c83964d800be7c727c5ed371142e/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 720_u64
+                kv_count: 65_u64
+                exact_param_count: 7518069290_u64
+                architecture: Some("gemma4")
+                model_type: Some("model")
+                name: Some("NVIDIA-Nemotron-3.5-Bolt-E4B")
+                basename: None
+                size_label: Some("7.5B")
+                file_type_id: Some(17_u32)
+                file_type_name: Some("Q5_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(42_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-2B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.5-2B-GGUF"
+            model_stem: "Qwen3.5-2B-Q4_K_M"
+            normalized_model_name: "qwen3.5-2b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-2B-GGUF/snapshots/90057e31161eb95cc0bc1413c4f53b44de9b49c8/Qwen3.5-2B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-2B-GGUF/blobs/aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-2B-GGUF/snapshots/90057e31161eb95cc0bc1413c4f53b44de9b49c8/Qwen3.5-2B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 1280835840_u64
+            exact_param_count: 1881825088_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-2B-GGUF/snapshots/90057e31161eb95cc0bc1413c4f53b44de9b49c8/mmproj-BF16.gguf"
+            ]
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 320_u64
+                kv_count: 46_u64
+                exact_param_count: 1881825088_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.5-2B")
+                basename: Some("Qwen3.5-2B")
+                size_label: Some("2B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(24_u64)
+                expert_count: None
+                expert_used_count: None
                 split_no: None
                 split_count: None
                 split_tensors_count: None
@@ -1609,6 +1949,18 @@
             source_name: "huggingface"
             repo_key: "unsloth/Inkling-2-Mini-GGUF"
             path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Inkling-2-Mini-GGUF/snapshots/d8e3a112d62fbe4dd6f43a669ccf7a84f644ac58/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF/snapshots/f0c0c0972ac2c83964d800be7c727c5ed371142e/mmproj-BF16.gguf"
+            reason: "filename_mmproj"
+        }
+        {
+            source_name: "huggingface"
+            repo_key: "unsloth/Qwen3.5-2B-GGUF"
+            path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-2B-GGUF/snapshots/90057e31161eb95cc0bc1413c4f53b44de9b49c8/mmproj-BF16.gguf"
             reason: "filename_mmproj"
         }
         {

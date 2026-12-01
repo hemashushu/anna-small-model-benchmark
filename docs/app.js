@@ -10,6 +10,8 @@
     filterMode: "all",
     search: "",
     speedPrompt: "512",
+    viewMode: "table",
+    lastTileCols: 4,
     weights: {},
     defaultWeights: {},
     expanded: new Set(),
@@ -20,8 +22,10 @@
     themeIcon: document.getElementById("theme-icon"),
     metaStrip: document.getElementById("meta-strip"),
     resultCount: document.getElementById("result-count"),
+    leaderboardHint: document.getElementById("leaderboard-hint"),
     searchInput: document.getElementById("search-input"),
     filterButtons: Array.from(document.querySelectorAll("[data-filter]")),
+    viewButtons: Array.from(document.querySelectorAll("[data-view-mode]")),
     speedButtons: Array.from(document.querySelectorAll("[data-speed-prompt]")),
     weightsToggle: document.getElementById("weights-toggle"),
     weightsDrawer: document.getElementById("weights-drawer"),
@@ -29,6 +33,8 @@
     weightsReset: document.getElementById("weights-reset"),
     customWeightsBadge: document.getElementById("custom-weights-badge"),
     categoryLegend: document.getElementById("category-legend"),
+    tableView: document.getElementById("table-view"),
+    tilesView: document.getElementById("tiles-view"),
     tableHeaders: document.getElementById("table-headers"),
     leaderboardBody: document.getElementById("leaderboard-body"),
     notesGrid: document.getElementById("notes-grid"),
@@ -59,6 +65,33 @@
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
     els.themeIcon.textContent = theme === "dark" ? "☀" : "☾";
+  }
+
+  function initViewMode() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem("localdesk_view_mode");
+    } catch {
+      saved = null;
+    }
+    applyViewMode(saved === "tiles" ? "tiles" : "table");
+  }
+
+  function applyViewMode(mode) {
+    state.viewMode = mode === "tiles" ? "tiles" : "table";
+    els.viewButtons.forEach((btn) => {
+      const active = btn.getAttribute("data-view-mode") === state.viewMode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    if (els.tableView) els.tableView.hidden = state.viewMode !== "table";
+    if (els.tilesView) els.tilesView.hidden = state.viewMode !== "tiles";
+    if (els.leaderboardHint) {
+      els.leaderboardHint.textContent =
+        state.viewMode === "tiles"
+          ? "Click Score or any category badge to sort · Click any tile to expand VRAM, CPU RAM, context recall & stability"
+          : "Click any column header to sort · Click any row to expand VRAM, CPU RAM, context recall & stability";
+    }
   }
 
   function escapeHtml(str) {
@@ -146,7 +179,9 @@
   }
 
   function passesFilter(model) {
-    if (state.filterMode === "vram8") {
+    if (state.filterMode === "vram4") {
+      if (model.vram_peak_gib === null || model.vram_peak_gib > 4.0) return false;
+    } else if (state.filterMode === "vram8") {
       if (model.vram_peak_gib === null || model.vram_peak_gib > 8.0) return false;
     } else if (state.filterMode === "vram12") {
       if (model.vram_peak_gib === null || model.vram_peak_gib > 12.0) return false;
@@ -170,6 +205,7 @@
     if (key === "prefill") return getSpeed(model)?.prefill_tok_per_sec ?? null;
     if (key === "decode") return getSpeed(model)?.decode_tok_per_sec ?? null;
     if (key === "ttft") return getSpeed(model)?.ttft_ms ?? null;
+    if (key === "load_time") return model.load_time_ms ?? null;
     if (key.startsWith("cat:")) {
       const catId = key.slice(4);
       return model.category_scores[catId]?.mean_score ?? null;
@@ -199,7 +235,7 @@
   }
 
   function defaultDirForKey(key) {
-    if (key === "rank" || key === "model" || key === "ttft") return "asc";
+    if (key === "rank" || key === "model" || key === "ttft" || key === "load_time") return "asc";
     return "desc";
   }
 
@@ -220,6 +256,14 @@
     if (score >= 3.2) return "tier-3";
     if (score >= 2.5) return "tier-2";
     return "tier-1";
+  }
+
+  function overallTileTierClass(pct) {
+    if (pct >= 85) return "tile-tier-5";
+    if (pct >= 75) return "tile-tier-4";
+    if (pct >= 65) return "tile-tier-3";
+    if (pct >= 50) return "tile-tier-2";
+    return "tile-tier-1";
   }
 
   function renderMetaStrip() {
@@ -299,26 +343,43 @@
   }
 
   function renderCategoryLegend() {
-    els.categoryLegend.innerHTML = state.data.categories
-      .map((cat) => {
-        const key = `cat:${cat.id}`;
-        const active = state.sortKey === key;
-        const w = Number(state.weights[cat.id] ?? cat.weight);
-        return `
+    const scoreChip =
+      state.viewMode === "tiles"
+        ? `
           <button
             type="button"
-            class="legend-item ${active ? "is-sorted" : ""}"
-            data-legend-sort="${escapeHtml(key)}"
-            title="${escapeHtml(cat.description)}"
+            class="legend-item ${state.sortKey === "score" || state.sortKey === "rank" ? "is-sorted" : ""}"
+            data-legend-sort="score"
+            title="Sort by overall weighted score (0–100)"
           >
-            <span class="cat-swatch" style="background:${escapeHtml(cat.color)}"></span>
-            <span class="legend-code">${escapeHtml(cat.code)}</span>
-            <span>${escapeHtml(cat.display_name)}</span>
-            <span class="legend-weight">(${w.toFixed(1)}×)</span>
+            <span class="legend-code">SCORE</span>
+            <span>Overall</span>
           </button>
-        `;
-      })
-      .join("");
+        `
+        : "";
+
+    els.categoryLegend.innerHTML =
+      scoreChip +
+      state.data.categories
+        .map((cat) => {
+          const key = `cat:${cat.id}`;
+          const active = state.sortKey === key;
+          const w = Number(state.weights[cat.id] ?? cat.weight);
+          return `
+            <button
+              type="button"
+              class="legend-item ${active ? "is-sorted" : ""}"
+              data-legend-sort="${escapeHtml(key)}"
+              title="${escapeHtml(cat.description)}"
+            >
+              <span class="cat-swatch" style="background:${escapeHtml(cat.color)}"></span>
+              <span class="legend-code">${escapeHtml(cat.code)}</span>
+              <span>${escapeHtml(cat.display_name)}</span>
+              <span class="legend-weight">(${w.toFixed(1)}×)</span>
+            </button>
+          `;
+        })
+        .join("");
 
     els.categoryLegend.querySelectorAll("[data-legend-sort]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -364,6 +425,12 @@
         cls: "th-num",
         title: `Time To First Token (${speedLabel} micro-benchmark, ms)`,
       },
+      {
+        key: "load_time",
+        label: "Load",
+        cls: "th-num",
+        title: "Model cold load time into VRAM/RAM (seconds)",
+      },
     ];
 
     els.tableHeaders.innerHTML = cols
@@ -401,7 +468,7 @@
     });
   }
 
-  function renderDetailPanel(model) {
+  function renderDetailCardsHtml(model) {
     const notesMap = new Map(
       (state.data.special_notes || []).map((n) => [n.id, n])
     );
@@ -428,8 +495,6 @@
       .filter(Boolean);
 
     return `
-      <tr class="detail-row">
-        <td colspan="16">
           <div class="detail-grid">
             <div class="detail-card">
               <h4>Memory &amp; Context</h4>
@@ -458,10 +523,6 @@
                 <div class="kv-row">
                   <span class="kv-label">Offload · KV Cache</span>
                   <span class="kv-val">${escapeHtml(model.offload_mode || "—")} · ${escapeHtml(model.kv_cache)}</span>
-                </div>
-                <div class="kv-row">
-                  <span class="kv-label">Load Time</span>
-                  <span class="kv-val">${model.load_time_ms !== null ? `${(model.load_time_ms / 1000).toFixed(1)}s` : "—"}</span>
                 </div>
               </div>
             </div>
@@ -559,6 +620,14 @@
                 .join("")}
             </div>
           </div>
+    `;
+  }
+
+  function renderDetailPanel(model) {
+    return `
+      <tr class="detail-row">
+        <td colspan="17">
+          ${renderDetailCardsHtml(model)}
         </td>
       </tr>
     `;
@@ -573,6 +642,142 @@
     return raw.length > 26 ? `${raw.slice(0, 26)}…` : raw;
   }
 
+  function getTileColumns() {
+    const w = window.innerWidth || 1280;
+    if (w <= 540) return 1;
+    if (w <= 860) return 2;
+    if (w <= 1180) return 3;
+    return 4;
+  }
+
+  function renderTiles(sorted) {
+    if (!els.tilesView) return;
+    if (sorted.length === 0) {
+      els.tilesView.innerHTML = `
+        <div class="tiles-empty">No models match the active search or hardware filter.</div>
+      `;
+      return;
+    }
+
+    const cols = getTileColumns();
+    state.lastTileCols = cols;
+    const activeCat = state.sortKey.startsWith("cat:")
+      ? state.data.categories.find((c) => `cat:${c.id}` === state.sortKey)
+      : null;
+
+    const html = [];
+    for (let start = 0; start < sorted.length; start += cols) {
+      const rowSlice = sorted.slice(start, start + cols);
+      const expandedInRow = [];
+
+      for (const m of rowSlice) {
+        const expanded = state.expanded.has(m.model_id);
+        if (expanded) expandedInRow.push(m);
+        const hasNote = (m.note_ids || []).length > 0;
+        const topCls = m.liveRank <= 3 ? `is-top-${m.liveRank}` : "";
+        const rankCls = m.liveRank <= 3 ? `rank-${m.liveRank}` : "";
+        const tierCls = overallTileTierClass(m.livePct);
+        const pctWidth = Math.min(100, Math.max(0, m.livePct)).toFixed(1);
+        const catVal = activeCat ? (m.category_scores[activeCat.id]?.mean_score ?? 0) : null;
+
+        html.push(`
+          <article
+            class="model-tile ${tierCls} ${expanded ? "is-expanded" : ""} ${topCls}"
+            data-model-id="${escapeHtml(m.model_id)}"
+            role="button"
+            tabindex="0"
+            aria-expanded="${expanded}"
+            title="${escapeHtml(m.model_id)} — Click to expand details"
+          >
+            <div class="tile-rank">
+              <span class="tile-rank-num ${rankCls}">${m.liveRank}</span>
+            </div>
+            <div class="tile-info">
+              <div class="tile-subtop">
+                <span>${escapeHtml(m.publisher)}/</span>
+                ${hasNote ? `<span class="note-indicator" title="See Special Model Notes below">i</span>` : ""}
+              </div>
+              <div class="tile-name">${escapeHtml(m.display_name)}</div>
+              <div class="tile-meta">
+                <span class="quant-pill">${escapeHtml(m.quantization)}</span>
+                <span class="arch-tag">${m.is_moe ? "MoE" : "Dense"}</span>
+              </div>
+            </div>
+            <div class="tile-score">
+              <div class="score-main">${m.livePct.toFixed(1)}</div>
+              <div class="tile-score-bar" aria-hidden="true">
+                <div class="tile-score-fill" style="width:${pctWidth}%"></div>
+              </div>
+              ${activeCat ? `<div class="tile-sort-sub">${escapeHtml(activeCat.code)} ${catVal.toFixed(1)}</div>` : ""}
+            </div>
+          </article>
+        `);
+      }
+
+      for (const m of expandedInRow) {
+        const catPills = state.data.categories
+          .map((cat) => {
+            const val = m.category_scores[cat.id]?.mean_score ?? 0;
+            return `
+              <span class="tile-detail-cat" title="${escapeHtml(cat.display_name)}: ${val.toFixed(2)}/5">
+                <span class="tile-detail-cat-code">${escapeHtml(cat.code)}</span>
+                <span class="cat-box ${scoreTileClass(val)}">${val.toFixed(1)}</span>
+              </span>
+            `;
+          })
+          .join("");
+
+        html.push(`
+          <div class="tile-detail-panel" data-detail-for="${escapeHtml(m.model_id)}">
+            <div class="tile-detail-head">
+              <div class="tile-detail-title">
+                <span class="rank-num ${m.liveRank <= 3 ? `rank-${m.liveRank}` : ""}">#${m.liveRank}</span>
+                <strong>${escapeHtml(m.publisher)}/${escapeHtml(m.display_name)}</strong>
+                <span class="quant-pill">${escapeHtml(m.quantization)}</span>
+                <span class="score-sub">${m.livePct.toFixed(1)}/100 · ${m.liveScore.toFixed(2)}/${m.liveMax.toFixed(1)} (${m.liveAvg.toFixed(2)}/5)</span>
+              </div>
+              <div class="tile-detail-cats">${catPills}</div>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm tile-close-btn"
+                data-close-tile="${escapeHtml(m.model_id)}"
+                aria-label="Close details"
+              >✕</button>
+            </div>
+            ${renderDetailCardsHtml(m)}
+          </div>
+        `);
+      }
+    }
+
+    els.tilesView.innerHTML = html.join("");
+
+    els.tilesView.querySelectorAll(".model-tile").forEach((tile) => {
+      const toggle = () => {
+        const id = tile.getAttribute("data-model-id");
+        if (state.expanded.has(id)) state.expanded.delete(id);
+        else state.expanded.add(id);
+        renderTable();
+      };
+      tile.addEventListener("click", toggle);
+      tile.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggle();
+        }
+      });
+    });
+
+    els.tilesView.querySelectorAll("[data-close-tile]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute("data-close-tile");
+        state.expanded.delete(id);
+        renderTable();
+      });
+    });
+  }
+
   function renderTable() {
     buildHeaders();
     const computed = buildComputedModels();
@@ -584,10 +789,15 @@
         ? `Showing all ${computed.length} models`
         : `Showing ${filtered.length} of ${computed.length} models`;
 
+    if (state.viewMode === "tiles") {
+      renderTiles(sorted);
+      return;
+    }
+
     if (sorted.length === 0) {
       els.leaderboardBody.innerHTML = `
         <tr>
-          <td colspan="16" class="empty-cell">No models match the active search or hardware filter.</td>
+          <td colspan="17" class="empty-cell">No models match the active search or hardware filter.</td>
         </tr>
       `;
       return;
@@ -670,6 +880,12 @@
           <td class="cell-num ${sortCol === "ttft" ? "is-sorted" : ""}">
             ${ttftMs !== null
               ? `<div class="metric-primary ${slowTtft ? "metric-slow" : ""}">${formatInt(ttftMs)}</div><div class="metric-secondary">ms</div>`
+              : `<span class="metric-missing">—</span>`}
+          </td>
+
+          <td class="cell-num ${sortCol === "load_time" ? "is-sorted" : ""}">
+            ${m.load_time_ms !== null && m.load_time_ms !== undefined
+              ? `<div class="metric-primary">${(m.load_time_ms / 1000).toFixed(1)}</div><div class="metric-secondary">sec</div>`
               : `<span class="metric-missing">—</span>`}
           </td>
         </tr>
@@ -811,6 +1027,20 @@
       });
     });
 
+    els.viewButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-view-mode");
+        applyViewMode(mode);
+        try {
+          localStorage.setItem("localdesk_view_mode", state.viewMode);
+        } catch {
+          // ignore storage unavailability
+        }
+        renderCategoryLegend();
+        renderTable();
+      });
+    });
+
     els.speedButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         els.speedButtons.forEach((b) => b.classList.remove("is-active"));
@@ -818,6 +1048,14 @@
         state.speedPrompt = btn.getAttribute("data-speed-prompt");
         renderTable();
       });
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.viewMode === "tiles" && state.expanded.size > 0) {
+        if (getTileColumns() !== state.lastTileCols) {
+          renderTable();
+        }
+      }
     });
 
     els.weightsToggle.addEventListener("click", () => {
@@ -838,6 +1076,7 @@
 
   async function boot() {
     initTheme();
+    initViewMode();
     wireControls();
 
     try {
@@ -861,13 +1100,15 @@
       renderCategorySpecTable();
       renderTakeaways();
     } catch (err) {
+      const errHtml = `Failed to load leaderboard data (${escapeHtml(err.message)}). Run <code>./target/release/ldb export-leaderboard</code> first.`;
       els.leaderboardBody.innerHTML = `
         <tr>
-          <td colspan="16" class="empty-cell">
-            Failed to load leaderboard data (${escapeHtml(err.message)}). Run <code>./target/release/ldb export-leaderboard</code> first.
-          </td>
+          <td colspan="17" class="empty-cell">${errHtml}</td>
         </tr>
       `;
+      if (els.tilesView) {
+        els.tilesView.innerHTML = `<div class="tiles-empty">${errHtml}</div>`;
+      }
     }
   }
 

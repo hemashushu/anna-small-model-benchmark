@@ -43,7 +43,7 @@ Explore full category scores, clickable multi-column sorting, expandable VRAM / 
   python3 -m http.server 8765 -d docs
   ```
 
-### Top 5 Standings *(Blind Rubric-Reviewed · 27 Models × 90 Tasks)*
+### Top 5 Standings *(Blind Rubric-Reviewed · 37 Models × 90 Tasks)*
 
 | Rank | Model & Quantization | Score | Pct | Avg |
 | ---: | :--- | ---: | ---: | ---: |
