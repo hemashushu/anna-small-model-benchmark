@@ -144,7 +144,7 @@ pub struct ScoreTable {
     pub generated_at_unix_secs: u64,
     /// UNIX epoch timestamp of the latest refresh or grade update.
     pub updated_at_unix_secs: u64,
-    /// Benchmark suite identifier (`lsmb-v1`).
+    /// Benchmark suite identifier (`ldb-v2`).
     pub suite_id: String,
     /// Maximum score per task (`5.0`).
     pub max_score_per_task: f64,
@@ -827,7 +827,7 @@ mod tests {
             schema_version: 1,
             generated_at_unix_secs: 100,
             updated_at_unix_secs: 100,
-            suite_id: "lsmb-v1".to_string(),
+            suite_id: "ldb-v2".to_string(),
             max_score_per_task: 5.0,
             category_weights: cfg.scoring.category_weights.clone(),
             models: vec![
@@ -899,7 +899,7 @@ mod tests {
             schema_version: 1,
             generated_at_unix_secs: 1,
             updated_at_unix_secs: 1,
-            suite_id: "lsmb-v1".to_string(),
+            suite_id: "ldb-v2".to_string(),
             max_score_per_task: 5.0,
             category_weights: cfg.scoring.category_weights.clone(),
             models: vec![ModelScoreRecord {

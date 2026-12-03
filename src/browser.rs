@@ -62,7 +62,7 @@ pub struct BrowserConfig {
 impl Default for BrowserConfig {
     fn default() -> Self {
         let node_bin = find_executable("node").unwrap_or_else(|| PathBuf::from("/usr/bin/node"));
-        let chrome_bin = std::env::var_os("LSMB_CHROME_PATH")
+        let chrome_bin = std::env::var_os("LDB_CHROME_PATH")
             .map(PathBuf::from)
             .filter(|p| p.is_file())
             .or_else(|| find_executable("google-chrome-stable"))
@@ -291,9 +291,9 @@ impl BrowserSession {
 
             let mut child = Command::new(&self.config.node_bin)
                 .arg(&self.config.helper_script)
-                .env("LSMB_WORKSPACE_DIR", &self.workspace_root)
-                .env("LSMB_MOCK_BASE_URL", &self.mock_base_url)
-                .env("LSMB_CHROME_PATH", &self.config.chrome_bin)
+                .env("LDB_WORKSPACE_DIR", &self.workspace_root)
+                .env("LDB_MOCK_BASE_URL", &self.mock_base_url)
+                .env("LDB_CHROME_PATH", &self.config.chrome_bin)
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::inherit())

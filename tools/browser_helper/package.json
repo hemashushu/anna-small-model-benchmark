@@ -1,5 +1,5 @@
 {
-  "name": "lsmb-browser-helper",
+  "name": "ldb-browser-helper",
   "private": true,
   "type": "module",
   "dependencies": {

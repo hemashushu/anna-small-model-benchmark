@@ -1,6 +1,6 @@
 {
     schema_version: 2_u32
-    suite_id: "lsmb-v2"
+    suite_id: "ldb-v2"
     description: "LocalDesk Bench v2: 180 everyday desktop-assistant, reasoning, K12-knowledge, CLI, coding, and web tasks across 18 weighted categories in 3 capability tiers (2 Easy / 6 Medium / 2 Hard per category), plus 6 long-context effective recall probes (8K, 16K, 32K)."
     prompts: {
         base_system_prompt: "You are a helpful, accurate, and practical local AI assistant designed for everyday computer users. Follow these principles carefully:

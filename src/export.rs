@@ -329,7 +329,7 @@ pub struct LeaderboardExport {
     pub schema_version: u32,
     /// UNIX epoch timestamp when exported.
     pub generated_at_unix_secs: u64,
-    /// Suite identifier (`lsmb-v1`).
+    /// Suite identifier (`ldb-v2`).
     pub suite_id: String,
     /// Display name for the web leaderboard.
     pub benchmark_name: String,

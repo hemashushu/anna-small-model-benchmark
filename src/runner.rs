@@ -393,7 +393,7 @@ pub struct ModelRunReport {
     pub run_finished_at_unix_secs: u64,
     /// Whether the runner completed all requested sections for this model.
     pub completed: bool,
-    /// Suite identifier (`lsmb-v1`).
+    /// Suite identifier (`ldb-v2`).
     pub suite_id: String,
     /// Static model metadata snapshot.
     pub model: ModelMetadataSnapshot,
@@ -625,23 +625,34 @@ pub fn run_benchmark(
             && report_path.is_file()
             && let Ok(existing_raw) = fs::read_to_string(&report_path)
             && let Ok(existing) = ason::de_from_str::<ModelRunReport>(&existing_raw)
-            && existing.completed
         {
-            println!(
-                "[{}/{}] Skipping completed model (resume): {}",
-                m_idx + 1,
-                models.len(),
-                model.id
-            );
-            manifest_entries.push(RunManifestEntry {
-                model_id: model.id.clone(),
-                report_file: filename,
-                completed: true,
-                load_succeeded: existing.load.succeeded,
-                tasks_completed: existing.stability.tasks_completed,
-                tasks_attempted: existing.stability.tasks_attempted,
-            });
-            continue;
+            if resumable_completed_report(&existing, &suite.suite_id) {
+                println!(
+                    "[{}/{}] Skipping completed model (resume): {}",
+                    m_idx + 1,
+                    models.len(),
+                    model.id
+                );
+                manifest_entries.push(RunManifestEntry {
+                    model_id: model.id.clone(),
+                    report_file: filename,
+                    completed: true,
+                    load_succeeded: existing.load.succeeded,
+                    tasks_completed: existing.stability.tasks_completed,
+                    tasks_attempted: existing.stability.tasks_attempted,
+                });
+                continue;
+            }
+            if existing.completed {
+                println!(
+                    "[{}/{}] Ignoring completed report for {} (suite mismatch: existing='{}' != current='{}')",
+                    m_idx + 1,
+                    models.len(),
+                    model.id,
+                    existing.suite_id,
+                    suite.suite_id
+                );
+            }
         }
 
         println!(
@@ -1719,6 +1730,10 @@ fn now_unix_secs() -> u64 {
         .unwrap_or(0)
 }
 
+fn resumable_completed_report(existing: &ModelRunReport, current_suite_id: &str) -> bool {
+    existing.completed && existing.suite_id == current_suite_id
+}
+
 /// Helper for integration tests to construct a dummy `ModelLoadReport` cleanly.
 pub fn synthetic_load_report(ctx_loaded: u32, kv_k: &str, kv_v: &str) -> ModelLoadReport {
     ModelLoadReport {
@@ -1739,5 +1754,68 @@ pub fn synthetic_load_report(ctx_loaded: u32, kv_k: &str, kv_v: &str) -> ModelLo
         preflight_rejected_steps: Vec::new(),
         attempts: Vec::new(),
         error: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::discovery::ModelCapabilities;
+
+    fn dummy_report(suite_id: &str, completed: bool) -> ModelRunReport {
+        ModelRunReport {
+            schema_version: 1,
+            run_started_at_unix_secs: 0,
+            run_finished_at_unix_secs: 0,
+            completed,
+            suite_id: suite_id.to_string(),
+            model: ModelMetadataSnapshot {
+                id: "test/m".to_string(),
+                source_name: "lmstudio".to_string(),
+                publisher: "test".to_string(),
+                repo: "repo".to_string(),
+                model_stem: "m".to_string(),
+                normalized_model_name: "m".to_string(),
+                quantization: "Q4_K_M".to_string(),
+                total_size_bytes: 1,
+                exact_param_count: 1,
+                architecture: None,
+                declared_context_length: None,
+                block_count: None,
+                expert_count: None,
+                expert_used_count: None,
+                primary_path: PathBuf::from("/tmp/m.gguf"),
+                part_paths: vec![],
+                associated_mmproj: vec![],
+                associated_draft_models: vec![],
+                capabilities: ModelCapabilities::default(),
+                chat_template_mentions_tools: false,
+                chat_template_mentions_thinking: false,
+            },
+            load: synthetic_load_report(8192, "f16", "f16"),
+            runtime: None,
+            micro_benchmark: None,
+            speculative_benchmark: None,
+            context_probes: vec![],
+            context_recall_summary: BTreeMap::new(),
+            tasks: vec![],
+            stability: StabilitySummary::default(),
+        }
+    }
+
+    #[test]
+    fn resume_requires_matching_suite_id_and_completed_flag() {
+        assert!(resumable_completed_report(
+            &dummy_report("ldb-v2", true),
+            "ldb-v2"
+        ));
+        assert!(!resumable_completed_report(
+            &dummy_report("ldb-v1", true),
+            "ldb-v2"
+        ));
+        assert!(!resumable_completed_report(
+            &dummy_report("ldb-v2", false),
+            "ldb-v2"
+        ));
     }
 }

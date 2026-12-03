@@ -4,12 +4,12 @@ import readline from 'node:readline';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
-const WORKSPACE_DIR = process.env.LSMB_WORKSPACE_DIR;
-const MOCK_BASE_URL = process.env.LSMB_MOCK_BASE_URL || '';
-const CHROME_PATH = process.env.LSMB_CHROME_PATH || '/usr/bin/google-chrome-stable';
+const WORKSPACE_DIR = process.env.LDB_WORKSPACE_DIR;
+const MOCK_BASE_URL = process.env.LDB_MOCK_BASE_URL || '';
+const CHROME_PATH = process.env.LDB_CHROME_PATH || '/usr/bin/google-chrome-stable';
 
 if (!WORKSPACE_DIR) {
-  console.error('Missing LSMB_WORKSPACE_DIR');
+  console.error('Missing LDB_WORKSPACE_DIR');
   process.exit(2);
 }
 

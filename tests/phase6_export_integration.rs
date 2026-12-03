@@ -228,7 +228,7 @@ fn synthetic_v2_leaderboard_export_preserves_18_categories_3_tiers_capabilities_
     let mut cfg = AppConfig::load_from_file(&repo_path("config.ason")).expect("load config.ason");
     let suite =
         BenchmarkSuite::load_from_file(&repo_path("suite/benchmark_suite.ason"), Some(&cfg))
-            .expect("load lsmb-v2 suite");
+            .expect("load ldb-v2 suite");
 
     let base = std::env::temp_dir().join("ldb_phase6_v2_export_test");
     let _ = fs::remove_dir_all(&base);
@@ -317,7 +317,7 @@ fn synthetic_v2_leaderboard_export_preserves_18_categories_3_tiers_capabilities_
         .expect("build v2 leaderboard export");
 
     assert_eq!(export.schema_version, 2);
-    assert_eq!(export.suite_id, "lsmb-v2");
+    assert_eq!(export.suite_id, "ldb-v2");
     assert_eq!(export.total_tasks, 180);
     assert_eq!(export.categories.len(), 18);
     assert_eq!(
