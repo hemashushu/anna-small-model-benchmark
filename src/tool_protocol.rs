@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::discovery::DiscoveredModel;
-use crate::llama_client::{LlamaClient, NativeToolCall};
+use crate::llama_client::{ChatCompletionResult, LlamaClient, LlamaClientError, NativeToolCall};
 use crate::suite::{BenchmarkSuite, PromptBundle, ToolDefinition};
 use crate::telemetry::SamplingOverridesToSend;
 
@@ -267,6 +267,82 @@ fn strip_markdown_json_fence(raw: &str) -> &str {
     trimmed
 }
 
+fn send_native_tool_probe(
+    client: &LlamaClient,
+    tools: &[Value],
+    sampling: &SamplingOverridesToSend,
+    max_tokens: u32,
+    disable_thinking: bool,
+    turn_timeout: Duration,
+) -> Result<ChatCompletionResult, LlamaClientError> {
+    let mut req_obj = Map::new();
+    req_obj.insert("stream".to_string(), json!(true));
+    req_obj.insert("max_tokens".to_string(), json!(max_tokens));
+    req_obj.insert(
+        "messages".to_string(),
+        json!([
+            {
+                "role": "system",
+                "content": "Call the read_file tool to inspect the requested file."
+            },
+            {
+                "role": "user",
+                "content": "Read the file 'notes/todo.txt' using the read_file tool."
+            }
+        ]),
+    );
+    req_obj.insert("tools".to_string(), Value::Array(tools.to_vec()));
+    req_obj.insert("tool_choice".to_string(), json!("auto"));
+    if disable_thinking {
+        req_obj.insert(
+            "chat_template_kwargs".to_string(),
+            json!({"enable_thinking": false}),
+        );
+    }
+    sampling.apply_to_request(&mut req_obj);
+
+    let payload = Value::Object(req_obj);
+    client.chat_completion_stream(&payload, turn_timeout, None, Some((128, 4)))
+}
+
+fn evaluate_probe_result(
+    res: ChatCompletionResult,
+    template_mentions_tools: bool,
+) -> ToolCallingSupport {
+    if let Some(interrupt) = res.interrupted {
+        return ToolCallingSupport {
+            mode: ToolCallingMode::PromptFallback,
+            probe_succeeded: false,
+            probe_detail: format!("probe interrupted ({interrupt:?}); using fallback"),
+            template_mentions_tools,
+        };
+    }
+    let (parsed, malformed, errs) = parse_native_tool_calls(&res.tool_calls);
+    if parsed.iter().any(|tc| tc.name == "read_file") && malformed == 0 {
+        ToolCallingSupport {
+            mode: ToolCallingMode::Native,
+            probe_succeeded: true,
+            probe_detail: "native OpenAI tool_calls verified via read_file probe".to_string(),
+            template_mentions_tools,
+        }
+    } else {
+        let detail = if !errs.is_empty() {
+            format!(
+                "malformed native tool call ({}); using fallback",
+                errs.join("; ")
+            )
+        } else {
+            "model returned text without native tool_calls; using fallback".to_string()
+        };
+        ToolCallingSupport {
+            mode: ToolCallingMode::PromptFallback,
+            probe_succeeded: false,
+            probe_detail: detail,
+            template_mentions_tools,
+        }
+    }
+}
+
 /// Probes `llama-server` with a minimal single-tool request to verify native tool calling works.
 pub fn probe_native_tool_calling(
     client: &LlamaClient,
@@ -287,64 +363,26 @@ pub fn probe_native_tool_calling(
         };
     }
 
-    let max_tokens = if thinking_enabled { 2048 } else { 256 };
-    let mut req_obj = Map::new();
-    req_obj.insert("stream".to_string(), json!(true));
-    req_obj.insert("max_tokens".to_string(), json!(max_tokens));
-    req_obj.insert(
-        "messages".to_string(),
-        json!([
-            {
-                "role": "system",
-                "content": "Call the read_file tool to inspect the requested file."
-            },
-            {
-                "role": "user",
-                "content": "Read the file 'notes/todo.txt' using the read_file tool."
-            }
-        ]),
-    );
-    req_obj.insert("tools".to_string(), Value::Array(tools));
-    req_obj.insert("tool_choice".to_string(), json!("auto"));
-    sampling.apply_to_request(&mut req_obj);
-
-    let payload = Value::Object(req_obj);
-    match client.chat_completion_stream(&payload, turn_timeout, None, Some((128, 4))) {
-        Ok(res) => {
-            if let Some(interrupt) = res.interrupted {
-                return ToolCallingSupport {
-                    mode: ToolCallingMode::PromptFallback,
-                    probe_succeeded: false,
-                    probe_detail: format!("probe interrupted ({interrupt:?}); using fallback"),
-                    template_mentions_tools,
-                };
-            }
-            let (parsed, malformed, errs) = parse_native_tool_calls(&res.tool_calls);
-            if parsed.iter().any(|tc| tc.name == "read_file") && malformed == 0 {
-                ToolCallingSupport {
-                    mode: ToolCallingMode::Native,
-                    probe_succeeded: true,
-                    probe_detail: "native OpenAI tool_calls verified via read_file probe"
-                        .to_string(),
-                    template_mentions_tools,
-                }
-            } else {
-                let detail = if !errs.is_empty() {
-                    format!(
-                        "malformed native tool call ({}); using fallback",
-                        errs.join("; ")
-                    )
-                } else {
-                    "model returned text without native tool_calls; using fallback".to_string()
-                };
-                ToolCallingSupport {
-                    mode: ToolCallingMode::PromptFallback,
-                    probe_succeeded: false,
-                    probe_detail: detail,
-                    template_mentions_tools,
-                }
+    if thinking_enabled {
+        if let Ok(res) = send_native_tool_probe(client, &tools, sampling, 512, true, turn_timeout) {
+            let support = evaluate_probe_result(res, template_mentions_tools);
+            if support.probe_succeeded {
+                return support;
             }
         }
+        return match send_native_tool_probe(client, &tools, sampling, 2048, false, turn_timeout) {
+            Ok(res) => evaluate_probe_result(res, template_mentions_tools),
+            Err(err) => ToolCallingSupport {
+                mode: ToolCallingMode::PromptFallback,
+                probe_succeeded: false,
+                probe_detail: format!("native tool probe error ({err}); using fallback"),
+                template_mentions_tools,
+            },
+        };
+    }
+
+    match send_native_tool_probe(client, &tools, sampling, 256, false, turn_timeout) {
+        Ok(res) => evaluate_probe_result(res, template_mentions_tools),
         Err(err) => ToolCallingSupport {
             mode: ToolCallingMode::PromptFallback,
             probe_succeeded: false,
@@ -455,5 +493,223 @@ mod tests {
         assert_eq!(calls.len(), 1);
         assert_eq!(calls[0].arguments, json!({}));
         assert_eq!(malformed, 1);
+    }
+
+    fn spawn_probe_stub(
+        responses: Vec<(u16, String)>,
+    ) -> (
+        u16,
+        std::sync::Arc<std::sync::Mutex<Vec<Value>>>,
+        std::thread::JoinHandle<()>,
+    ) {
+        use std::io::{BufRead, BufReader, Read, Write};
+        use std::net::TcpListener;
+        use std::sync::{Arc, Mutex};
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind stub");
+        let port = listener.local_addr().expect("addr").port();
+        let captured = Arc::new(Mutex::new(Vec::new()));
+        let cap_clone = Arc::clone(&captured);
+
+        let handle = std::thread::spawn(move || {
+            for (status, body_text) in responses {
+                let Ok((mut stream, _)) = listener.accept() else {
+                    break;
+                };
+                let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+                let mut content_len = 0usize;
+                loop {
+                    let mut line = String::new();
+                    if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                        break;
+                    }
+                    if let Some((k, v)) = line.split_once(':')
+                        && k.trim().eq_ignore_ascii_case("content-length")
+                    {
+                        content_len = v.trim().parse().unwrap_or(0);
+                    }
+                    if line == "\r\n" || line == "\n" {
+                        break;
+                    }
+                }
+                let mut req_buf = vec![0u8; content_len];
+                if content_len > 0 {
+                    let _ = reader.read_exact(&mut req_buf);
+                }
+                let parsed: Value = serde_json::from_slice(&req_buf).unwrap_or(Value::Null);
+                cap_clone.lock().expect("lock").push(parsed);
+
+                if status >= 300 {
+                    let resp = format!(
+                        "HTTP/1.1 {status} Bad Request\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body_text}",
+                        body_text.len()
+                    );
+                    let _ = stream.write_all(resp.as_bytes());
+                } else {
+                    let resp = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n{body_text}"
+                    );
+                    let _ = stream.write_all(resp.as_bytes());
+                }
+                let _ = stream.flush();
+            }
+        });
+
+        (port, captured, handle)
+    }
+
+    fn probe_test_suite_and_model() -> (BenchmarkSuite, DiscoveredModel) {
+        use crate::config::RepoLayout;
+        use crate::discovery::ModelCapabilities;
+        use crate::gguf::GgufMetadata;
+        use crate::suite::PromptBundle;
+
+        let suite = BenchmarkSuite {
+            suite_id: "test".to_string(),
+            schema_version: 1,
+            description: "test".to_string(),
+            prompts: PromptBundle {
+                base_system_prompt: "sys".to_string(),
+                fallback_tool_calling_addendum: "fb".to_string(),
+                context_probe_system_prompt: "ctx".to_string(),
+            },
+            tools: vec![ToolDefinition {
+                name: "read_file".to_string(),
+                description: "Read file".to_string(),
+                parameters: vec![ToolParamSpec {
+                    name: "path".to_string(),
+                    param_type: "string".to_string(),
+                    required: true,
+                    description: "Path".to_string(),
+                    allowed_values: vec![],
+                }],
+            }],
+            categories: vec![],
+            context_probes: vec![],
+            tasks: vec![],
+        };
+        let model = DiscoveredModel {
+            id: "test/m".to_string(),
+            source_name: "s".to_string(),
+            source_layout: RepoLayout::TwoLevel,
+            publisher: "test".to_string(),
+            repo: "r".to_string(),
+            model_stem: "m".to_string(),
+            normalized_model_name: "m".to_string(),
+            quantization: "Q4_K_M".to_string(),
+            normalized_quant: "Q4_K_M".to_string(),
+            primary_path: std::path::PathBuf::from("/tmp/m.gguf"),
+            canonical_paths: vec![],
+            part_paths: vec![],
+            total_size_bytes: 1,
+            exact_param_count: 1,
+            split_complete: true,
+            ready_for_benchmark: true,
+            associated_mmproj: vec![],
+            associated_draft_models: vec![],
+            capabilities: ModelCapabilities::default(),
+            metadata: GgufMetadata {
+                gguf_version: 3,
+                tensor_count: 1,
+                kv_count: 1,
+                exact_param_count: 1,
+                architecture: None,
+                model_type: None,
+                name: None,
+                basename: None,
+                size_label: None,
+                file_type_id: None,
+                file_type_name: None,
+                quantization_version: None,
+                context_length: None,
+                block_count: None,
+                embedding_length: None,
+                feed_forward_length: None,
+                attention_head_count: None,
+                attention_head_count_kv: None,
+                attention_key_length: None,
+                attention_value_length: None,
+                attention_sliding_window: None,
+                attention_key_length_swa: None,
+                attention_value_length_swa: None,
+                attention_sliding_window_pattern: None,
+                attention_shared_kv_layers: None,
+                full_attention_interval: None,
+                ssm_state_size: None,
+                ssm_conv_kernel: None,
+                ssm_inner_size: None,
+                expert_count: None,
+                expert_used_count: None,
+                split_no: None,
+                split_count: None,
+                split_tensors_count: None,
+                has_chat_template: true,
+                chat_template_mentions_tools: true,
+                chat_template_mentions_thinking: true,
+                chat_template_mentions_vision: false,
+                chat_template_mentions_audio: false,
+                has_vision_encoder: false,
+                has_audio_encoder: false,
+                projector_type: None,
+                has_mtp_tensors: false,
+                is_draft_model: false,
+                is_auxiliary: false,
+            },
+        };
+        (suite, model)
+    }
+
+    #[test]
+    fn fast_non_thinking_probe_uses_single_request_when_supported() {
+        let sse_ok = "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"c1\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"notes/todo.txt\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n".to_string();
+        let (port, captured, handle) = spawn_probe_stub(vec![(200, sse_ok)]);
+        let (suite, model) = probe_test_suite_and_model();
+        let client = LlamaClient::new("127.0.0.1", port);
+
+        let sup = probe_native_tool_calling(
+            &client,
+            &suite,
+            &model,
+            &SamplingOverridesToSend::default(),
+            true,
+            Duration::from_secs(5),
+        );
+        handle.join().expect("join");
+
+        assert_eq!(sup.mode, ToolCallingMode::Native);
+        assert!(sup.probe_succeeded);
+        let reqs = captured.lock().expect("lock");
+        assert_eq!(reqs.len(), 1);
+        assert_eq!(reqs[0]["max_tokens"], 512);
+        assert_eq!(reqs[0]["chat_template_kwargs"]["enable_thinking"], false);
+    }
+
+    #[test]
+    fn fast_non_thinking_probe_falls_back_to_thinking_probe_on_failure() {
+        let sse_ok = "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"c1\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"notes/todo.txt\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n".to_string();
+        let (port, captured, handle) = spawn_probe_stub(vec![
+            (400, "{\"error\":\"unsupported\"}".to_string()),
+            (200, sse_ok),
+        ]);
+        let (suite, model) = probe_test_suite_and_model();
+        let client = LlamaClient::new("127.0.0.1", port);
+
+        let sup = probe_native_tool_calling(
+            &client,
+            &suite,
+            &model,
+            &SamplingOverridesToSend::default(),
+            true,
+            Duration::from_secs(5),
+        );
+        handle.join().expect("join");
+
+        assert_eq!(sup.mode, ToolCallingMode::Native);
+        assert!(sup.probe_succeeded);
+        let reqs = captured.lock().expect("lock");
+        assert_eq!(reqs.len(), 2);
+        assert_eq!(reqs[0]["chat_template_kwargs"]["enable_thinking"], false);
+        assert!(reqs[1].get("chat_template_kwargs").is_none());
+        assert_eq!(reqs[1]["max_tokens"], 2048);
     }
 }

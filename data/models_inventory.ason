@@ -1,5 +1,5 @@
 {
-    generated_at_unix_secs: 1796318786_u64
+    generated_at_unix_secs: 1796325582_u64
     sources_scanned: [
         {
             name: "lmstudio"
@@ -13,7 +13,7 @@
             resolved_path: "/home/yang/MODELS/huggingface/hub"
             layout: RepoLayout::HuggingFaceHub
             exists: true
-            total_gguf_files: 105_u64
+            total_gguf_files: 106_u64
         }
     ]
     models: [
@@ -74,6 +74,10 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -182,6 +186,10 @@
                 attention_key_length: None
                 attention_value_length: None
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -284,6 +292,35 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: Some(256_u64)
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: Some([
+                    false
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                ])
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -386,6 +423,35 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: Some(256_u64)
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: Some([
+                    false
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                    true
+                    false
+                    false
+                    false
+                ])
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -399,6 +465,89 @@
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
                 chat_template_mentions_vision: true
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: false
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "OpenBMB/MiniCPM5-15B-A2.5B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "OpenBMB"
+            repo: "MiniCPM5-15B-A2.5B-GGUF"
+            model_stem: "MiniCPM5-15B-A2.5B-Q4_K_M"
+            normalized_model_name: "minicpm5-15b-a2.5b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-15B-A2.5B-GGUF/snapshots/dc76d1d6b88eef45580a29a78a726e427b3bad95/MiniCPM5-15B-A2.5B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-15B-A2.5B-GGUF/blobs/658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-15B-A2.5B-GGUF/snapshots/dc76d1d6b88eef45580a29a78a726e427b3bad95/MiniCPM5-15B-A2.5B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 9115883936_u64
+            exact_param_count: 15002556640_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            associated_draft_models: []
+            capabilities: {
+                has_vision: false
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: false
+                supports_native_mtp: false
+                has_draft_model: false
+                supports_reasoning: true
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 418_u64
+                kv_count: 46_u64
+                exact_param_count: 15002556640_u64
+                architecture: Some("minicpm5_moe")
+                model_type: Some("model")
+                name: Some("MiniCPM5-15B-A2.5B-job1616654-iter000164")
+                basename: Some("MiniCPM5")
+                size_label: Some("15B-A2.5B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(524288_u64)
+                block_count: Some(28_u64)
+                embedding_length: Some(2048_u64)
+                feed_forward_length: Some(8192_u64)
+                attention_head_count: Some(32_u64)
+                attention_head_count_kv: Some([
+                    2_u64
+                ])
+                attention_key_length: Some(128_u64)
+                attention_value_length: Some(128_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: None
+                ssm_state_size: None
+                ssm_conv_kernel: None
+                ssm_inner_size: None
+                expert_count: Some(160_u64)
+                expert_used_count: Some(16_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
                 has_audio_encoder: false
@@ -465,6 +614,10 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -544,6 +697,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -623,6 +780,39 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: Some(512_u64)
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -702,6 +892,47 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: Some(512_u64)
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -720,654 +951,6 @@
                 has_audio_encoder: false
                 projector_type: None
                 has_mtp_tensors: false
-                is_draft_model: false
-                is_auxiliary: false
-            }
-        }
-        {
-            id: "huggingface:unsloth/Qwen3.5-4B-Q4_K_M"
-            source_name: "huggingface"
-            source_layout: RepoLayout::HuggingFaceHub
-            publisher: "unsloth"
-            repo: "Qwen3.5-4B-GGUF"
-            model_stem: "Qwen3.5-4B-Q4_K_M"
-            normalized_model_name: "qwen3.5-4b"
-            quantization: "Q4_K_M"
-            normalized_quant: "Q4_K_M"
-            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q4_K_M.gguf"
-            canonical_paths: [
-                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/blobs/00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
-            ]
-            part_paths: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q4_K_M.gguf"
-            ]
-            total_size_bytes: 2740937888_u64
-            exact_param_count: 4205751296_u64
-            split_complete: true
-            ready_for_benchmark: true
-            associated_mmproj: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/mmproj-BF16.gguf"
-            ]
-            associated_draft_models: []
-            capabilities: {
-                has_vision: true
-                has_audio: false
-                other_modalities: []
-                has_mmproj_files: true
-                supports_native_mtp: false
-                has_draft_model: false
-                supports_reasoning: true
-                supports_tool_calling: true
-            }
-            metadata: {
-                gguf_version: 3_u32
-                tensor_count: 426_u64
-                kv_count: 46_u64
-                exact_param_count: 4205751296_u64
-                architecture: Some("qwen35")
-                model_type: Some("model")
-                name: Some("Qwen3.5-4B")
-                basename: Some("Qwen3.5-4B")
-                size_label: Some("4B")
-                file_type_id: Some(15_u32)
-                file_type_name: Some("Q4_K_M")
-                quantization_version: Some(2_u32)
-                context_length: Some(262144_u64)
-                block_count: Some(32_u64)
-                embedding_length: Some(2560_u64)
-                feed_forward_length: Some(9216_u64)
-                attention_head_count: Some(16_u64)
-                attention_head_count_kv: Some([
-                    4_u64
-                ])
-                attention_key_length: Some(256_u64)
-                attention_value_length: Some(256_u64)
-                attention_sliding_window: None
-                full_attention_interval: Some(4_u64)
-                ssm_state_size: Some(128_u64)
-                ssm_conv_kernel: Some(4_u64)
-                ssm_inner_size: Some(4096_u64)
-                expert_count: None
-                expert_used_count: None
-                split_no: None
-                split_count: None
-                split_tensors_count: None
-                has_chat_template: true
-                chat_template_mentions_tools: true
-                chat_template_mentions_thinking: true
-                chat_template_mentions_vision: true
-                chat_template_mentions_audio: false
-                has_vision_encoder: false
-                has_audio_encoder: false
-                projector_type: None
-                has_mtp_tensors: false
-                is_draft_model: false
-                is_auxiliary: false
-            }
-        }
-        {
-            id: "huggingface:unsloth/Qwen3.5-4B-Q4_K_M"
-            source_name: "huggingface"
-            source_layout: RepoLayout::HuggingFaceHub
-            publisher: "unsloth"
-            repo: "Qwen3.5-4B-MTP-GGUF"
-            model_stem: "Qwen3.5-4B-Q4_K_M"
-            normalized_model_name: "qwen3.5-4b"
-            quantization: "Q4_K_M"
-            normalized_quant: "Q4_K_M"
-            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/Qwen3.5-4B-Q4_K_M.gguf"
-            canonical_paths: [
-                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/blobs/3874209241c9a397e2f62cd3f70f80fd2dfbf0dfccb6838416bdb48a714e8630"
-            ]
-            part_paths: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/Qwen3.5-4B-Q4_K_M.gguf"
-            ]
-            total_size_bytes: 2834975040_u64
-            exact_param_count: 4326350848_u64
-            split_complete: true
-            ready_for_benchmark: true
-            associated_mmproj: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/mmproj-BF16.gguf"
-            ]
-            associated_draft_models: []
-            capabilities: {
-                has_vision: true
-                has_audio: false
-                other_modalities: []
-                has_mmproj_files: true
-                supports_native_mtp: true
-                has_draft_model: false
-                supports_reasoning: true
-                supports_tool_calling: true
-            }
-            metadata: {
-                gguf_version: 3_u32
-                tensor_count: 441_u64
-                kv_count: 48_u64
-                exact_param_count: 4326350848_u64
-                architecture: Some("qwen35")
-                model_type: Some("model")
-                name: Some("Qwen3.5-4B")
-                basename: Some("Qwen3.5-4B")
-                size_label: Some("4B")
-                file_type_id: Some(15_u32)
-                file_type_name: Some("Q4_K_M")
-                quantization_version: Some(2_u32)
-                context_length: Some(262144_u64)
-                block_count: Some(33_u64)
-                embedding_length: Some(2560_u64)
-                feed_forward_length: Some(9216_u64)
-                attention_head_count: Some(16_u64)
-                attention_head_count_kv: Some([
-                    4_u64
-                ])
-                attention_key_length: Some(256_u64)
-                attention_value_length: Some(256_u64)
-                attention_sliding_window: None
-                full_attention_interval: Some(4_u64)
-                ssm_state_size: Some(128_u64)
-                ssm_conv_kernel: Some(4_u64)
-                ssm_inner_size: Some(4096_u64)
-                expert_count: None
-                expert_used_count: None
-                split_no: None
-                split_count: None
-                split_tensors_count: None
-                has_chat_template: true
-                chat_template_mentions_tools: true
-                chat_template_mentions_thinking: true
-                chat_template_mentions_vision: true
-                chat_template_mentions_audio: false
-                has_vision_encoder: false
-                has_audio_encoder: false
-                projector_type: None
-                has_mtp_tensors: true
-                is_draft_model: false
-                is_auxiliary: false
-            }
-        }
-        {
-            id: "huggingface:unsloth/Qwen3.5-4B-Q6_K"
-            source_name: "huggingface"
-            source_layout: RepoLayout::HuggingFaceHub
-            publisher: "unsloth"
-            repo: "Qwen3.5-4B-GGUF"
-            model_stem: "Qwen3.5-4B-Q6_K"
-            normalized_model_name: "qwen3.5-4b"
-            quantization: "Q6_K"
-            normalized_quant: "Q6_K"
-            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q6_K.gguf"
-            canonical_paths: [
-                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/blobs/fdedd781c9ce676ab66b018ca247ff78e8a33c98098a822c1e2d5075e7718f66"
-            ]
-            part_paths: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q6_K.gguf"
-            ]
-            total_size_bytes: 3525956768_u64
-            exact_param_count: 4205751296_u64
-            split_complete: true
-            ready_for_benchmark: true
-            associated_mmproj: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/mmproj-BF16.gguf"
-            ]
-            associated_draft_models: []
-            capabilities: {
-                has_vision: true
-                has_audio: false
-                other_modalities: []
-                has_mmproj_files: true
-                supports_native_mtp: false
-                has_draft_model: false
-                supports_reasoning: true
-                supports_tool_calling: true
-            }
-            metadata: {
-                gguf_version: 3_u32
-                tensor_count: 426_u64
-                kv_count: 46_u64
-                exact_param_count: 4205751296_u64
-                architecture: Some("qwen35")
-                model_type: Some("model")
-                name: Some("Qwen3.5-4B")
-                basename: Some("Qwen3.5-4B")
-                size_label: Some("4B")
-                file_type_id: Some(18_u32)
-                file_type_name: Some("Q6_K")
-                quantization_version: Some(2_u32)
-                context_length: Some(262144_u64)
-                block_count: Some(32_u64)
-                embedding_length: Some(2560_u64)
-                feed_forward_length: Some(9216_u64)
-                attention_head_count: Some(16_u64)
-                attention_head_count_kv: Some([
-                    4_u64
-                ])
-                attention_key_length: Some(256_u64)
-                attention_value_length: Some(256_u64)
-                attention_sliding_window: None
-                full_attention_interval: Some(4_u64)
-                ssm_state_size: Some(128_u64)
-                ssm_conv_kernel: Some(4_u64)
-                ssm_inner_size: Some(4096_u64)
-                expert_count: None
-                expert_used_count: None
-                split_no: None
-                split_count: None
-                split_tensors_count: None
-                has_chat_template: true
-                chat_template_mentions_tools: true
-                chat_template_mentions_thinking: true
-                chat_template_mentions_vision: true
-                chat_template_mentions_audio: false
-                has_vision_encoder: false
-                has_audio_encoder: false
-                projector_type: None
-                has_mtp_tensors: false
-                is_draft_model: false
-                is_auxiliary: false
-            }
-        }
-        {
-            id: "huggingface:unsloth/Qwen3.5-4B-Q6_K"
-            source_name: "huggingface"
-            source_layout: RepoLayout::HuggingFaceHub
-            publisher: "unsloth"
-            repo: "Qwen3.5-4B-MTP-GGUF"
-            model_stem: "Qwen3.5-4B-Q6_K"
-            normalized_model_name: "qwen3.5-4b"
-            quantization: "Q6_K"
-            normalized_quant: "Q6_K"
-            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/Qwen3.5-4B-Q6_K.gguf"
-            canonical_paths: [
-                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/blobs/d8fe325a6184ac489529bb2286e879865d02acdd710ac0a54a0afa3e66051b87"
-            ]
-            part_paths: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/Qwen3.5-4B-Q6_K.gguf"
-            ]
-            total_size_bytes: 3639654720_u64
-            exact_param_count: 4326350848_u64
-            split_complete: true
-            ready_for_benchmark: true
-            associated_mmproj: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/mmproj-BF16.gguf"
-            ]
-            associated_draft_models: []
-            capabilities: {
-                has_vision: true
-                has_audio: false
-                other_modalities: []
-                has_mmproj_files: true
-                supports_native_mtp: true
-                has_draft_model: false
-                supports_reasoning: true
-                supports_tool_calling: true
-            }
-            metadata: {
-                gguf_version: 3_u32
-                tensor_count: 441_u64
-                kv_count: 48_u64
-                exact_param_count: 4326350848_u64
-                architecture: Some("qwen35")
-                model_type: Some("model")
-                name: Some("Qwen3.5-4B")
-                basename: Some("Qwen3.5-4B")
-                size_label: Some("4B")
-                file_type_id: Some(18_u32)
-                file_type_name: Some("Q6_K")
-                quantization_version: Some(2_u32)
-                context_length: Some(262144_u64)
-                block_count: Some(33_u64)
-                embedding_length: Some(2560_u64)
-                feed_forward_length: Some(9216_u64)
-                attention_head_count: Some(16_u64)
-                attention_head_count_kv: Some([
-                    4_u64
-                ])
-                attention_key_length: Some(256_u64)
-                attention_value_length: Some(256_u64)
-                attention_sliding_window: None
-                full_attention_interval: Some(4_u64)
-                ssm_state_size: Some(128_u64)
-                ssm_conv_kernel: Some(4_u64)
-                ssm_inner_size: Some(4096_u64)
-                expert_count: None
-                expert_used_count: None
-                split_no: None
-                split_count: None
-                split_tensors_count: None
-                has_chat_template: true
-                chat_template_mentions_tools: true
-                chat_template_mentions_thinking: true
-                chat_template_mentions_vision: true
-                chat_template_mentions_audio: false
-                has_vision_encoder: false
-                has_audio_encoder: false
-                projector_type: None
-                has_mtp_tensors: true
-                is_draft_model: false
-                is_auxiliary: false
-            }
-        }
-        {
-            id: "huggingface:unsloth/Qwen3.6-35B-A3B-UD-IQ3_XXS"
-            source_name: "huggingface"
-            source_layout: RepoLayout::HuggingFaceHub
-            publisher: "unsloth"
-            repo: "Qwen3.6-35B-A3B-GGUF"
-            model_stem: "Qwen3.6-35B-A3B-UD-IQ3_XXS"
-            normalized_model_name: "qwen3.6-35b-a3b"
-            quantization: "UD-IQ3_XXS"
-            normalized_quant: "UD-IQ3_XXS"
-            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf"
-            canonical_paths: [
-                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/blobs/9c964e657212fea1f24905dd7b0a89b82fd807d19fab0b41da14251b07b88fbe"
-            ]
-            part_paths: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf"
-            ]
-            total_size_bytes: 13211155424_u64
-            exact_param_count: 34660610688_u64
-            split_complete: true
-            ready_for_benchmark: true
-            associated_mmproj: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/mmproj-BF16.gguf"
-            ]
-            associated_draft_models: []
-            capabilities: {
-                has_vision: true
-                has_audio: false
-                other_modalities: []
-                has_mmproj_files: true
-                supports_native_mtp: false
-                has_draft_model: false
-                supports_reasoning: true
-                supports_tool_calling: true
-            }
-            metadata: {
-                gguf_version: 3_u32
-                tensor_count: 733_u64
-                kv_count: 54_u64
-                exact_param_count: 34660610688_u64
-                architecture: Some("qwen35moe")
-                model_type: Some("model")
-                name: Some("Qwen3.6-35B-A3B")
-                basename: Some("Qwen3.6-35B-A3B")
-                size_label: Some("35B-A3B")
-                file_type_id: Some(23_u32)
-                file_type_name: Some("IQ3_XXS")
-                quantization_version: Some(2_u32)
-                context_length: Some(262144_u64)
-                block_count: Some(40_u64)
-                embedding_length: Some(2048_u64)
-                feed_forward_length: None
-                attention_head_count: Some(16_u64)
-                attention_head_count_kv: Some([
-                    2_u64
-                ])
-                attention_key_length: Some(256_u64)
-                attention_value_length: Some(256_u64)
-                attention_sliding_window: None
-                full_attention_interval: Some(4_u64)
-                ssm_state_size: Some(128_u64)
-                ssm_conv_kernel: Some(4_u64)
-                ssm_inner_size: Some(4096_u64)
-                expert_count: Some(256_u64)
-                expert_used_count: Some(8_u64)
-                split_no: None
-                split_count: None
-                split_tensors_count: None
-                has_chat_template: true
-                chat_template_mentions_tools: true
-                chat_template_mentions_thinking: true
-                chat_template_mentions_vision: true
-                chat_template_mentions_audio: false
-                has_vision_encoder: false
-                has_audio_encoder: false
-                projector_type: None
-                has_mtp_tensors: false
-                is_draft_model: false
-                is_auxiliary: false
-            }
-        }
-        {
-            id: "huggingface:unsloth/Qwen3.6-35B-A3B-UD-IQ3_XXS"
-            source_name: "huggingface"
-            source_layout: RepoLayout::HuggingFaceHub
-            publisher: "unsloth"
-            repo: "Qwen3.6-35B-A3B-MTP-GGUF"
-            model_stem: "Qwen3.6-35B-A3B-UD-IQ3_XXS"
-            normalized_model_name: "qwen3.6-35b-a3b"
-            quantization: "UD-IQ3_XXS"
-            normalized_quant: "UD-IQ3_XXS"
-            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf"
-            canonical_paths: [
-                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/blobs/36f9ec0e4c775f6efd3a61c1ea76f0875128469c3d012e3d9e2495a90e7a7150"
-            ]
-            part_paths: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf"
-            ]
-            total_size_bytes: 14069266720_u64
-            exact_param_count: 35505251456_u64
-            split_complete: true
-            ready_for_benchmark: true
-            associated_mmproj: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/mmproj-BF16.gguf"
-            ]
-            associated_draft_models: []
-            capabilities: {
-                has_vision: true
-                has_audio: false
-                other_modalities: []
-                has_mmproj_files: true
-                supports_native_mtp: true
-                has_draft_model: false
-                supports_reasoning: true
-                supports_tool_calling: true
-            }
-            metadata: {
-                gguf_version: 3_u32
-                tensor_count: 753_u64
-                kv_count: 55_u64
-                exact_param_count: 35505251456_u64
-                architecture: Some("qwen35moe")
-                model_type: Some("model")
-                name: Some("Qwen3.6-35B-A3B")
-                basename: Some("Qwen3.6-35B-A3B")
-                size_label: Some("35B-A3B")
-                file_type_id: Some(26_u32)
-                file_type_name: Some("IQ3_S")
-                quantization_version: Some(2_u32)
-                context_length: Some(262144_u64)
-                block_count: Some(41_u64)
-                embedding_length: Some(2048_u64)
-                feed_forward_length: None
-                attention_head_count: Some(16_u64)
-                attention_head_count_kv: Some([
-                    2_u64
-                ])
-                attention_key_length: Some(256_u64)
-                attention_value_length: Some(256_u64)
-                attention_sliding_window: None
-                full_attention_interval: Some(4_u64)
-                ssm_state_size: Some(128_u64)
-                ssm_conv_kernel: Some(4_u64)
-                ssm_inner_size: Some(4096_u64)
-                expert_count: Some(256_u64)
-                expert_used_count: Some(8_u64)
-                split_no: None
-                split_count: None
-                split_tensors_count: None
-                has_chat_template: true
-                chat_template_mentions_tools: true
-                chat_template_mentions_thinking: true
-                chat_template_mentions_vision: true
-                chat_template_mentions_audio: false
-                has_vision_encoder: false
-                has_audio_encoder: false
-                projector_type: None
-                has_mtp_tensors: true
-                is_draft_model: false
-                is_auxiliary: false
-            }
-        }
-        {
-            id: "huggingface:unsloth/Qwen3.6-35B-A3B-UD-Q2_K_XL"
-            source_name: "huggingface"
-            source_layout: RepoLayout::HuggingFaceHub
-            publisher: "unsloth"
-            repo: "Qwen3.6-35B-A3B-GGUF"
-            model_stem: "Qwen3.6-35B-A3B-UD-Q2_K_XL"
-            normalized_model_name: "qwen3.6-35b-a3b"
-            quantization: "UD-Q2_K_XL"
-            normalized_quant: "UD-Q2_K_XL"
-            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf"
-            canonical_paths: [
-                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/blobs/96b9c0af5c77a4ecaabe3983175112b5ece763261c1ece12b2494b692a70dad7"
-            ]
-            part_paths: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf"
-            ]
-            total_size_bytes: 12290628576_u64
-            exact_param_count: 34660610688_u64
-            split_complete: true
-            ready_for_benchmark: true
-            associated_mmproj: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/mmproj-BF16.gguf"
-            ]
-            associated_draft_models: []
-            capabilities: {
-                has_vision: true
-                has_audio: false
-                other_modalities: []
-                has_mmproj_files: true
-                supports_native_mtp: false
-                has_draft_model: false
-                supports_reasoning: true
-                supports_tool_calling: true
-            }
-            metadata: {
-                gguf_version: 3_u32
-                tensor_count: 733_u64
-                kv_count: 54_u64
-                exact_param_count: 34660610688_u64
-                architecture: Some("qwen35moe")
-                model_type: Some("model")
-                name: Some("Qwen3.6-35B-A3B")
-                basename: Some("Qwen3.6-35B-A3B")
-                size_label: Some("35B-A3B")
-                file_type_id: Some(10_u32)
-                file_type_name: Some("Q2_K")
-                quantization_version: Some(2_u32)
-                context_length: Some(262144_u64)
-                block_count: Some(40_u64)
-                embedding_length: Some(2048_u64)
-                feed_forward_length: None
-                attention_head_count: Some(16_u64)
-                attention_head_count_kv: Some([
-                    2_u64
-                ])
-                attention_key_length: Some(256_u64)
-                attention_value_length: Some(256_u64)
-                attention_sliding_window: None
-                full_attention_interval: Some(4_u64)
-                ssm_state_size: Some(128_u64)
-                ssm_conv_kernel: Some(4_u64)
-                ssm_inner_size: Some(4096_u64)
-                expert_count: Some(256_u64)
-                expert_used_count: Some(8_u64)
-                split_no: None
-                split_count: None
-                split_tensors_count: None
-                has_chat_template: true
-                chat_template_mentions_tools: true
-                chat_template_mentions_thinking: true
-                chat_template_mentions_vision: true
-                chat_template_mentions_audio: false
-                has_vision_encoder: false
-                has_audio_encoder: false
-                projector_type: None
-                has_mtp_tensors: false
-                is_draft_model: false
-                is_auxiliary: false
-            }
-        }
-        {
-            id: "huggingface:unsloth/Qwen3.6-35B-A3B-UD-Q2_K_XL"
-            source_name: "huggingface"
-            source_layout: RepoLayout::HuggingFaceHub
-            publisher: "unsloth"
-            repo: "Qwen3.6-35B-A3B-MTP-GGUF"
-            model_stem: "Qwen3.6-35B-A3B-UD-Q2_K_XL"
-            normalized_model_name: "qwen3.6-35b-a3b"
-            quantization: "UD-Q2_K_XL"
-            normalized_quant: "UD-Q2_K_XL"
-            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf"
-            canonical_paths: [
-                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/blobs/ed7cda7e38985b4fcff76475865135039641d2bfbac3c169df15ca770f37fb0c"
-            ]
-            part_paths: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf"
-            ]
-            total_size_bytes: 12574128416_u64
-            exact_param_count: 35505251456_u64
-            split_complete: true
-            ready_for_benchmark: true
-            associated_mmproj: [
-                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/mmproj-BF16.gguf"
-            ]
-            associated_draft_models: []
-            capabilities: {
-                has_vision: true
-                has_audio: false
-                other_modalities: []
-                has_mmproj_files: true
-                supports_native_mtp: true
-                has_draft_model: false
-                supports_reasoning: true
-                supports_tool_calling: true
-            }
-            metadata: {
-                gguf_version: 3_u32
-                tensor_count: 753_u64
-                kv_count: 55_u64
-                exact_param_count: 35505251456_u64
-                architecture: Some("qwen35moe")
-                model_type: Some("model")
-                name: Some("Qwen3.6-35B-A3B")
-                basename: Some("Qwen3.6-35B-A3B")
-                size_label: Some("35B-A3B")
-                file_type_id: Some(10_u32)
-                file_type_name: Some("Q2_K")
-                quantization_version: Some(2_u32)
-                context_length: Some(262144_u64)
-                block_count: Some(41_u64)
-                embedding_length: Some(2048_u64)
-                feed_forward_length: None
-                attention_head_count: Some(16_u64)
-                attention_head_count_kv: Some([
-                    2_u64
-                ])
-                attention_key_length: Some(256_u64)
-                attention_value_length: Some(256_u64)
-                attention_sliding_window: None
-                full_attention_interval: Some(4_u64)
-                ssm_state_size: Some(128_u64)
-                ssm_conv_kernel: Some(4_u64)
-                ssm_inner_size: Some(4096_u64)
-                expert_count: Some(256_u64)
-                expert_used_count: Some(8_u64)
-                split_no: None
-                split_count: None
-                split_tensors_count: None
-                has_chat_template: true
-                chat_template_mentions_tools: true
-                chat_template_mentions_thinking: true
-                chat_template_mentions_vision: true
-                chat_template_mentions_audio: false
-                has_vision_encoder: false
-                has_audio_encoder: false
-                projector_type: None
-                has_mtp_tensors: true
                 is_draft_model: false
                 is_auxiliary: false
             }
@@ -1429,6 +1012,10 @@
                 attention_key_length: None
                 attention_value_length: None
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -1508,6 +1095,10 @@
                 attention_key_length: None
                 attention_value_length: None
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -1610,6 +1201,10 @@
                 attention_key_length: Some(576_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: Some(4_u64)
@@ -1712,6 +1307,10 @@
                 attention_key_length: Some(576_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: Some(4_u64)
@@ -1814,6 +1413,10 @@
                 attention_key_length: Some(576_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: Some(4_u64)
@@ -1895,6 +1498,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -2001,6 +1608,35 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: Some(1024_u64)
+                attention_key_length_swa: Some(128_u64)
+                attention_value_length_swa: Some(128_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2107,6 +1743,35 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: Some(1024_u64)
+                attention_key_length_swa: Some(128_u64)
+                attention_value_length_swa: Some(128_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2201,6 +1866,10 @@
                 attention_key_length: None
                 attention_value_length: None
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2319,6 +1988,10 @@
                 attention_key_length: None
                 attention_value_length: None
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2421,6 +2094,10 @@
                 attention_key_length: None
                 attention_value_length: None
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2523,6 +2200,10 @@
                 attention_key_length: None
                 attention_value_length: None
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2604,6 +2285,10 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2685,6 +2370,10 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2766,6 +2455,10 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2847,6 +2540,10 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -2928,6 +2625,10 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -3009,6 +2710,10 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -3129,6 +2834,10 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -3212,6 +2921,53 @@
                 attention_key_length: Some(512_u64)
                 attention_value_length: Some(512_u64)
                 attention_sliding_window: Some(512_u64)
+                attention_key_length_swa: Some(256_u64)
+                attention_value_length_swa: Some(256_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: Some(18_u64)
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -3293,6 +3049,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -3374,6 +3134,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -3455,6 +3219,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -3536,6 +3304,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -3617,12 +3389,356 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
                 ssm_inner_size: Some(4096_u64)
                 expert_count: Some(256_u64)
                 expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_mentions_vision: true
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: false
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-4B-MTP-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.5-4B-MTP-GGUF"
+            model_stem: "Qwen3.5-4B-Q4_K_M"
+            normalized_model_name: "qwen3.5-4b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/Qwen3.5-4B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/blobs/3874209241c9a397e2f62cd3f70f80fd2dfbf0dfccb6838416bdb48a714e8630"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/Qwen3.5-4B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 2834975040_u64
+            exact_param_count: 4326350848_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/mmproj-BF16.gguf"
+            ]
+            associated_draft_models: []
+            capabilities: {
+                has_vision: true
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: true
+                supports_native_mtp: true
+                has_draft_model: false
+                supports_reasoning: true
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 441_u64
+                kv_count: 48_u64
+                exact_param_count: 4326350848_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.5-4B")
+                basename: Some("Qwen3.5-4B")
+                size_label: Some("4B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(33_u64)
+                embedding_length: Some(2560_u64)
+                feed_forward_length: Some(9216_u64)
+                attention_head_count: Some(16_u64)
+                attention_head_count_kv: Some([
+                    4_u64
+                ])
+                attention_key_length: Some(256_u64)
+                attention_value_length: Some(256_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: Some(4_u64)
+                ssm_state_size: Some(128_u64)
+                ssm_conv_kernel: Some(4_u64)
+                ssm_inner_size: Some(4096_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_mentions_vision: true
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: true
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-4B-MTP-Q6_K"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.5-4B-MTP-GGUF"
+            model_stem: "Qwen3.5-4B-Q6_K"
+            normalized_model_name: "qwen3.5-4b"
+            quantization: "Q6_K"
+            normalized_quant: "Q6_K"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/Qwen3.5-4B-Q6_K.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/blobs/d8fe325a6184ac489529bb2286e879865d02acdd710ac0a54a0afa3e66051b87"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/Qwen3.5-4B-Q6_K.gguf"
+            ]
+            total_size_bytes: 3639654720_u64
+            exact_param_count: 4326350848_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-MTP-GGUF/snapshots/0ba974e299ce8527477f993730e8b7d68d7df56a/mmproj-BF16.gguf"
+            ]
+            associated_draft_models: []
+            capabilities: {
+                has_vision: true
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: true
+                supports_native_mtp: true
+                has_draft_model: false
+                supports_reasoning: true
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 441_u64
+                kv_count: 48_u64
+                exact_param_count: 4326350848_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.5-4B")
+                basename: Some("Qwen3.5-4B")
+                size_label: Some("4B")
+                file_type_id: Some(18_u32)
+                file_type_name: Some("Q6_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(33_u64)
+                embedding_length: Some(2560_u64)
+                feed_forward_length: Some(9216_u64)
+                attention_head_count: Some(16_u64)
+                attention_head_count_kv: Some([
+                    4_u64
+                ])
+                attention_key_length: Some(256_u64)
+                attention_value_length: Some(256_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: Some(4_u64)
+                ssm_state_size: Some(128_u64)
+                ssm_conv_kernel: Some(4_u64)
+                ssm_inner_size: Some(4096_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_mentions_vision: true
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: true
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-4B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.5-4B-GGUF"
+            model_stem: "Qwen3.5-4B-Q4_K_M"
+            normalized_model_name: "qwen3.5-4b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/blobs/00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 2740937888_u64
+            exact_param_count: 4205751296_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/mmproj-BF16.gguf"
+            ]
+            associated_draft_models: []
+            capabilities: {
+                has_vision: true
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: true
+                supports_native_mtp: false
+                has_draft_model: false
+                supports_reasoning: true
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 426_u64
+                kv_count: 46_u64
+                exact_param_count: 4205751296_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.5-4B")
+                basename: Some("Qwen3.5-4B")
+                size_label: Some("4B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                embedding_length: Some(2560_u64)
+                feed_forward_length: Some(9216_u64)
+                attention_head_count: Some(16_u64)
+                attention_head_count_kv: Some([
+                    4_u64
+                ])
+                attention_key_length: Some(256_u64)
+                attention_value_length: Some(256_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: Some(4_u64)
+                ssm_state_size: Some(128_u64)
+                ssm_conv_kernel: Some(4_u64)
+                ssm_inner_size: Some(4096_u64)
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_mentions_vision: true
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: false
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.5-4B-Q6_K"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.5-4B-GGUF"
+            model_stem: "Qwen3.5-4B-Q6_K"
+            normalized_model_name: "qwen3.5-4b"
+            quantization: "Q6_K"
+            normalized_quant: "Q6_K"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q6_K.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/blobs/fdedd781c9ce676ab66b018ca247ff78e8a33c98098a822c1e2d5075e7718f66"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/Qwen3.5-4B-Q6_K.gguf"
+            ]
+            total_size_bytes: 3525956768_u64
+            exact_param_count: 4205751296_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/167b4afc359863325cb4164418c715421b4e9118/mmproj-BF16.gguf"
+            ]
+            associated_draft_models: []
+            capabilities: {
+                has_vision: true
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: true
+                supports_native_mtp: false
+                has_draft_model: false
+                supports_reasoning: true
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 426_u64
+                kv_count: 46_u64
+                exact_param_count: 4205751296_u64
+                architecture: Some("qwen35")
+                model_type: Some("model")
+                name: Some("Qwen3.5-4B")
+                basename: Some("Qwen3.5-4B")
+                size_label: Some("4B")
+                file_type_id: Some(18_u32)
+                file_type_name: Some("Q6_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(32_u64)
+                embedding_length: Some(2560_u64)
+                feed_forward_length: Some(9216_u64)
+                attention_head_count: Some(16_u64)
+                attention_head_count_kv: Some([
+                    4_u64
+                ])
+                attention_key_length: Some(256_u64)
+                attention_value_length: Some(256_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: Some(4_u64)
+                ssm_state_size: Some(128_u64)
+                ssm_conv_kernel: Some(4_u64)
+                ssm_inner_size: Some(4096_u64)
+                expert_count: None
+                expert_used_count: None
                 split_no: None
                 split_count: None
                 split_tensors_count: None
@@ -3698,6 +3814,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -3779,6 +3899,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -3860,6 +3984,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -3941,6 +4069,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -4022,6 +4154,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -4103,6 +4239,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -4184,6 +4324,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -4202,6 +4346,176 @@
                 has_audio_encoder: false
                 projector_type: None
                 has_mtp_tensors: false
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.6-35B-A3B-MTP-UD-IQ3_XXS"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.6-35B-A3B-MTP-GGUF"
+            model_stem: "Qwen3.6-35B-A3B-UD-IQ3_XXS"
+            normalized_model_name: "qwen3.6-35b-a3b"
+            quantization: "UD-IQ3_XXS"
+            normalized_quant: "UD-IQ3_XXS"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/blobs/36f9ec0e4c775f6efd3a61c1ea76f0875128469c3d012e3d9e2495a90e7a7150"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf"
+            ]
+            total_size_bytes: 14069266720_u64
+            exact_param_count: 35505251456_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/mmproj-BF16.gguf"
+            ]
+            associated_draft_models: []
+            capabilities: {
+                has_vision: true
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: true
+                supports_native_mtp: true
+                has_draft_model: false
+                supports_reasoning: true
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 753_u64
+                kv_count: 55_u64
+                exact_param_count: 35505251456_u64
+                architecture: Some("qwen35moe")
+                model_type: Some("model")
+                name: Some("Qwen3.6-35B-A3B")
+                basename: Some("Qwen3.6-35B-A3B")
+                size_label: Some("35B-A3B")
+                file_type_id: Some(26_u32)
+                file_type_name: Some("IQ3_S")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(41_u64)
+                embedding_length: Some(2048_u64)
+                feed_forward_length: None
+                attention_head_count: Some(16_u64)
+                attention_head_count_kv: Some([
+                    2_u64
+                ])
+                attention_key_length: Some(256_u64)
+                attention_value_length: Some(256_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: Some(4_u64)
+                ssm_state_size: Some(128_u64)
+                ssm_conv_kernel: Some(4_u64)
+                ssm_inner_size: Some(4096_u64)
+                expert_count: Some(256_u64)
+                expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_mentions_vision: true
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: true
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.6-35B-A3B-MTP-UD-Q2_K_XL"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.6-35B-A3B-MTP-GGUF"
+            model_stem: "Qwen3.6-35B-A3B-UD-Q2_K_XL"
+            normalized_model_name: "qwen3.6-35b-a3b"
+            quantization: "UD-Q2_K_XL"
+            normalized_quant: "UD-Q2_K_XL"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/blobs/ed7cda7e38985b4fcff76475865135039641d2bfbac3c169df15ca770f37fb0c"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf"
+            ]
+            total_size_bytes: 12574128416_u64
+            exact_param_count: 35505251456_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF/snapshots/1031a64225845ac4f098662a951df2ac69affb7a/mmproj-BF16.gguf"
+            ]
+            associated_draft_models: []
+            capabilities: {
+                has_vision: true
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: true
+                supports_native_mtp: true
+                has_draft_model: false
+                supports_reasoning: true
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 753_u64
+                kv_count: 55_u64
+                exact_param_count: 35505251456_u64
+                architecture: Some("qwen35moe")
+                model_type: Some("model")
+                name: Some("Qwen3.6-35B-A3B")
+                basename: Some("Qwen3.6-35B-A3B")
+                size_label: Some("35B-A3B")
+                file_type_id: Some(10_u32)
+                file_type_name: Some("Q2_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(41_u64)
+                embedding_length: Some(2048_u64)
+                feed_forward_length: None
+                attention_head_count: Some(16_u64)
+                attention_head_count_kv: Some([
+                    2_u64
+                ])
+                attention_key_length: Some(256_u64)
+                attention_value_length: Some(256_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: Some(4_u64)
+                ssm_state_size: Some(128_u64)
+                ssm_conv_kernel: Some(4_u64)
+                ssm_inner_size: Some(4096_u64)
+                expert_count: Some(256_u64)
+                expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_mentions_vision: true
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: true
                 is_draft_model: false
                 is_auxiliary: false
             }
@@ -4265,6 +4579,180 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: Some(4_u64)
+                ssm_state_size: Some(128_u64)
+                ssm_conv_kernel: Some(4_u64)
+                ssm_inner_size: Some(4096_u64)
+                expert_count: Some(256_u64)
+                expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_mentions_vision: true
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: false
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.6-35B-A3B-UD-IQ3_XXS"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.6-35B-A3B-GGUF"
+            model_stem: "Qwen3.6-35B-A3B-UD-IQ3_XXS"
+            normalized_model_name: "qwen3.6-35b-a3b"
+            quantization: "UD-IQ3_XXS"
+            normalized_quant: "UD-IQ3_XXS"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/blobs/9c964e657212fea1f24905dd7b0a89b82fd807d19fab0b41da14251b07b88fbe"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf"
+            ]
+            total_size_bytes: 13211155424_u64
+            exact_param_count: 34660610688_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/mmproj-BF16.gguf"
+            ]
+            associated_draft_models: []
+            capabilities: {
+                has_vision: true
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: true
+                supports_native_mtp: false
+                has_draft_model: false
+                supports_reasoning: true
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 733_u64
+                kv_count: 54_u64
+                exact_param_count: 34660610688_u64
+                architecture: Some("qwen35moe")
+                model_type: Some("model")
+                name: Some("Qwen3.6-35B-A3B")
+                basename: Some("Qwen3.6-35B-A3B")
+                size_label: Some("35B-A3B")
+                file_type_id: Some(23_u32)
+                file_type_name: Some("IQ3_XXS")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(40_u64)
+                embedding_length: Some(2048_u64)
+                feed_forward_length: None
+                attention_head_count: Some(16_u64)
+                attention_head_count_kv: Some([
+                    2_u64
+                ])
+                attention_key_length: Some(256_u64)
+                attention_value_length: Some(256_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: Some(4_u64)
+                ssm_state_size: Some(128_u64)
+                ssm_conv_kernel: Some(4_u64)
+                ssm_inner_size: Some(4096_u64)
+                expert_count: Some(256_u64)
+                expert_used_count: Some(8_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_mentions_vision: true
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: false
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "unsloth/Qwen3.6-35B-A3B-UD-Q2_K_XL"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "unsloth"
+            repo: "Qwen3.6-35B-A3B-GGUF"
+            model_stem: "Qwen3.6-35B-A3B-UD-Q2_K_XL"
+            normalized_model_name: "qwen3.6-35b-a3b"
+            quantization: "UD-Q2_K_XL"
+            normalized_quant: "UD-Q2_K_XL"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/blobs/96b9c0af5c77a4ecaabe3983175112b5ece763261c1ece12b2494b692a70dad7"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf"
+            ]
+            total_size_bytes: 12290628576_u64
+            exact_param_count: 34660610688_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: [
+                "/home/yang/MODELS/huggingface/hub/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/dbb9111525a94e9f9301f3c5d0d09c6afb2fa5b8/mmproj-BF16.gguf"
+            ]
+            associated_draft_models: []
+            capabilities: {
+                has_vision: true
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: true
+                supports_native_mtp: false
+                has_draft_model: false
+                supports_reasoning: true
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 733_u64
+                kv_count: 54_u64
+                exact_param_count: 34660610688_u64
+                architecture: Some("qwen35moe")
+                model_type: Some("model")
+                name: Some("Qwen3.6-35B-A3B")
+                basename: Some("Qwen3.6-35B-A3B")
+                size_label: Some("35B-A3B")
+                file_type_id: Some(10_u32)
+                file_type_name: Some("Q2_K")
+                quantization_version: Some(2_u32)
+                context_length: Some(262144_u64)
+                block_count: Some(40_u64)
+                embedding_length: Some(2048_u64)
+                feed_forward_length: None
+                attention_head_count: Some(16_u64)
+                attention_head_count_kv: Some([
+                    2_u64
+                ])
+                attention_key_length: Some(256_u64)
+                attention_value_length: Some(256_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -4347,6 +4835,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -4429,6 +4921,10 @@
                 attention_key_length: Some(256_u64)
                 attention_value_length: Some(256_u64)
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: Some(4_u64)
                 ssm_state_size: Some(128_u64)
                 ssm_conv_kernel: Some(4_u64)
@@ -4508,6 +5004,60 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: Some(513_u64)
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: Some([
+                    false
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -4587,6 +5137,60 @@
                 attention_key_length: Some(128_u64)
                 attention_value_length: Some(128_u64)
                 attention_sliding_window: Some(513_u64)
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: Some([
+                    false
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -4699,6 +5303,41 @@
                 attention_key_length: Some(512_u64)
                 attention_value_length: Some(512_u64)
                 attention_sliding_window: Some(1024_u64)
+                attention_key_length_swa: Some(256_u64)
+                attention_value_length_swa: Some(256_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: Some(0_u64)
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -4811,6 +5450,41 @@
                 attention_key_length: Some(512_u64)
                 attention_value_length: Some(512_u64)
                 attention_sliding_window: Some(1024_u64)
+                attention_key_length_swa: Some(256_u64)
+                attention_value_length_swa: Some(256_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: Some(0_u64)
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -4894,6 +5568,46 @@
                 attention_key_length: Some(512_u64)
                 attention_value_length: Some(512_u64)
                 attention_sliding_window: Some(512_u64)
+                attention_key_length_swa: Some(256_u64)
+                attention_value_length_swa: Some(256_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: Some(20_u64)
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -4977,6 +5691,46 @@
                 attention_key_length: Some(512_u64)
                 attention_value_length: Some(512_u64)
                 attention_sliding_window: Some(512_u64)
+                attention_key_length_swa: Some(256_u64)
+                attention_value_length_swa: Some(256_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: Some(20_u64)
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -5060,6 +5814,46 @@
                 attention_key_length: Some(512_u64)
                 attention_value_length: Some(512_u64)
                 attention_sliding_window: Some(512_u64)
+                attention_key_length_swa: Some(256_u64)
+                attention_value_length_swa: Some(256_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: Some(20_u64)
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -5144,6 +5938,53 @@
                 attention_key_length: Some(512_u64)
                 attention_value_length: Some(512_u64)
                 attention_sliding_window: Some(512_u64)
+                attention_key_length_swa: Some(256_u64)
+                attention_value_length_swa: Some(256_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: Some(18_u64)
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -5228,6 +6069,53 @@
                 attention_key_length: Some(512_u64)
                 attention_value_length: Some(512_u64)
                 attention_sliding_window: Some(512_u64)
+                attention_key_length_swa: Some(256_u64)
+                attention_value_length_swa: Some(256_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: Some(18_u64)
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -5312,6 +6200,53 @@
                 attention_key_length: Some(512_u64)
                 attention_value_length: Some(512_u64)
                 attention_sliding_window: Some(512_u64)
+                attention_key_length_swa: Some(256_u64)
+                attention_value_length_swa: Some(256_u64)
+                attention_sliding_window_pattern: Some([
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                    true
+                    true
+                    true
+                    true
+                    true
+                    false
+                ])
+                attention_shared_kv_layers: Some(18_u64)
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -5391,6 +6326,10 @@
                 attention_key_length: Some(64_u64)
                 attention_value_length: Some(64_u64)
                 attention_sliding_window: Some(128_u64)
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -5470,6 +6409,10 @@
                 attention_key_length: Some(64_u64)
                 attention_value_length: Some(64_u64)
                 attention_sliding_window: Some(128_u64)
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -5547,6 +6490,10 @@
                 attention_key_length: None
                 attention_value_length: None
                 attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
                 full_attention_interval: None
                 ssm_state_size: None
                 ssm_conv_kernel: None
@@ -5576,32 +6523,32 @@
             normalized_model_name: "qwen3.5-4b"
             normalized_quant: "Q4_K_M"
             candidate_ids: [
-                "huggingface:unsloth/Qwen3.5-4B-Q4_K_M"
-                "huggingface:unsloth/Qwen3.5-4B-Q4_K_M"
+                "unsloth/Qwen3.5-4B-MTP-Q4_K_M"
+                "unsloth/Qwen3.5-4B-Q4_K_M"
             ]
         }
         {
             normalized_model_name: "qwen3.5-4b"
             normalized_quant: "Q6_K"
             candidate_ids: [
-                "huggingface:unsloth/Qwen3.5-4B-Q6_K"
-                "huggingface:unsloth/Qwen3.5-4B-Q6_K"
+                "unsloth/Qwen3.5-4B-MTP-Q6_K"
+                "unsloth/Qwen3.5-4B-Q6_K"
             ]
         }
         {
             normalized_model_name: "qwen3.6-35b-a3b"
             normalized_quant: "UD-IQ3_XXS"
             candidate_ids: [
-                "huggingface:unsloth/Qwen3.6-35B-A3B-UD-IQ3_XXS"
-                "huggingface:unsloth/Qwen3.6-35B-A3B-UD-IQ3_XXS"
+                "unsloth/Qwen3.6-35B-A3B-MTP-UD-IQ3_XXS"
+                "unsloth/Qwen3.6-35B-A3B-UD-IQ3_XXS"
             ]
         }
         {
             normalized_model_name: "qwen3.6-35b-a3b"
             normalized_quant: "UD-Q2_K_XL"
             candidate_ids: [
-                "huggingface:unsloth/Qwen3.6-35B-A3B-UD-Q2_K_XL"
-                "huggingface:unsloth/Qwen3.6-35B-A3B-UD-Q2_K_XL"
+                "unsloth/Qwen3.6-35B-A3B-MTP-UD-Q2_K_XL"
+                "unsloth/Qwen3.6-35B-A3B-UD-Q2_K_XL"
             ]
         }
     ]

@@ -754,7 +754,7 @@ fn try_single_launch(
         match client.health(Duration::from_millis(1000)) {
             Ok(true) => break,
             Ok(false) | Err(_) => {
-                thread::sleep(Duration::from_millis(200));
+                thread::sleep(Duration::from_millis(40));
             }
         }
     }
@@ -881,6 +881,10 @@ mod tests {
                 attention_key_length: None,
                 attention_value_length: None,
                 attention_sliding_window: None,
+                attention_key_length_swa: None,
+                attention_value_length_swa: None,
+                attention_sliding_window_pattern: None,
+                attention_shared_kv_layers: None,
                 full_attention_interval: None,
                 ssm_state_size: None,
                 ssm_conv_kernel: None,

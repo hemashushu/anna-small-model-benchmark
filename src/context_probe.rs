@@ -8,6 +8,7 @@ use serde_json::{Map, Value, json};
 
 use crate::config::RuntimeConfig;
 use crate::llama_client::{InterruptReason, LlamaClient, LlamaClientError};
+use crate::runner::{clear_tty_status, show_tty_status};
 use crate::suite::{BenchmarkSuite, ContextProbeSpec, TaskLanguage};
 use crate::telemetry::SamplingOverridesToSend;
 use crate::tool_protocol::extract_thinking_and_visible;
@@ -93,9 +94,11 @@ where
     F: FnMut(&str) -> Result<u32, LlamaClientError>,
 {
     const TEMPLATE_MARGIN: u32 = 64;
+    const MAX_BLOCKS: usize = 4096;
     let budget = target_prompt_tokens
         .saturating_sub(TEMPLATE_MARGIN)
         .max(256);
+    let sweet_floor = budget.saturating_sub(64);
 
     let mut measure = |blocks: usize| -> Result<(String, u32), LlamaClientError> {
         let doc = probe.assemble_document(blocks);
@@ -109,51 +112,130 @@ where
         return Ok((doc1, 1, tok1));
     }
 
-    let mut low_blocks = 1usize;
-    let mut low_doc = doc1;
-    let mut low_toks = tok1;
+    let mut best_blocks = 1usize;
+    let mut best_doc = doc1;
+    let mut best_toks = tok1;
 
-    let mut high_blocks = 2usize;
-    let mut high_doc;
-    let mut high_toks;
+    if tok1 >= sweet_floor {
+        return Ok((best_doc, best_blocks, best_toks));
+    }
 
-    loop {
-        let (d, t) = measure(high_blocks)?;
-        high_doc = d;
-        high_toks = t;
-        if t >= target_prompt_tokens || high_blocks >= 4096 {
-            break;
+    let mut lo = 1usize;
+    let mut hi: Option<usize> = None;
+
+    let cycle_step = probe.filler_paragraphs.len().clamp(1, 16);
+    let sample_blocks = (1 + cycle_step).min(MAX_BLOCKS);
+    if sample_blocks > 1 {
+        let (doc_s, tok_s) = measure(sample_blocks)?;
+        if tok_s <= target_prompt_tokens {
+            best_blocks = sample_blocks;
+            best_doc = doc_s;
+            best_toks = tok_s;
+            lo = sample_blocks;
+            if tok_s >= sweet_floor || sample_blocks >= MAX_BLOCKS {
+                return Ok((best_doc, best_blocks, best_toks));
+            }
+            if tok_s > tok1 {
+                let per_block = (tok_s - tok1) as f64 / (sample_blocks - 1) as f64;
+                let est = ((sample_blocks as f64
+                    + (budget.saturating_sub(tok_s) as f64 / per_block))
+                    .round() as usize)
+                    .clamp(sample_blocks + 1, MAX_BLOCKS);
+                let (doc_e, tok_e) = measure(est)?;
+                if tok_e <= target_prompt_tokens {
+                    best_blocks = est;
+                    best_doc = doc_e;
+                    best_toks = tok_e;
+                    lo = est;
+                    if tok_e >= sweet_floor || est >= MAX_BLOCKS {
+                        return Ok((best_doc, best_blocks, best_toks));
+                    }
+                    if tok_e > tok1 {
+                        let refined = (tok_e - tok1) as f64 / (est - 1) as f64;
+                        let overshoot = ((1.0
+                            + (target_prompt_tokens.saturating_sub(tok1) as f64 / refined))
+                            .ceil() as usize)
+                            .saturating_add(2)
+                            .clamp(lo + 1, MAX_BLOCKS);
+                        let (doc_o, tok_o) = measure(overshoot)?;
+                        if tok_o <= target_prompt_tokens {
+                            best_blocks = overshoot;
+                            best_doc = doc_o;
+                            best_toks = tok_o;
+                            lo = overshoot;
+                            if tok_o >= sweet_floor || overshoot >= MAX_BLOCKS {
+                                return Ok((best_doc, best_blocks, best_toks));
+                            }
+                        } else {
+                            hi = Some(overshoot);
+                        }
+                    }
+                } else {
+                    hi = Some(est);
+                    if est > lo + 2 && tok_e > tok1 {
+                        let refined = (tok_e - tok1) as f64 / (est - 1) as f64;
+                        let est_lo =
+                            ((1.0 + (budget.saturating_sub(tok1) as f64 / refined)).floor()
+                                as usize)
+                                .clamp(lo + 1, est - 1);
+                        let (doc_l, tok_l) = measure(est_lo)?;
+                        if tok_l <= target_prompt_tokens {
+                            best_blocks = est_lo;
+                            best_doc = doc_l;
+                            best_toks = tok_l;
+                            lo = est_lo;
+                            if tok_l >= sweet_floor {
+                                return Ok((best_doc, best_blocks, best_toks));
+                            }
+                        } else {
+                            hi = Some(est_lo);
+                        }
+                    }
+                }
+            }
+        } else {
+            hi = Some(sample_blocks);
         }
-        low_blocks = high_blocks;
-        low_doc = high_doc;
-        low_toks = high_toks;
-        high_blocks *= 2;
     }
 
-    if high_toks <= target_prompt_tokens {
-        return Ok((high_doc, high_blocks, high_toks));
-    }
+    let mut hi_blocks = match hi {
+        Some(h) => h,
+        None => {
+            let mut probe_b = (lo.saturating_mul(2)).min(MAX_BLOCKS);
+            loop {
+                if probe_b <= lo {
+                    return Ok((best_doc, best_blocks, best_toks));
+                }
+                let (d, t) = measure(probe_b)?;
+                if t <= target_prompt_tokens {
+                    best_blocks = probe_b;
+                    best_doc = d;
+                    best_toks = t;
+                    lo = probe_b;
+                    if t >= sweet_floor || probe_b >= MAX_BLOCKS {
+                        return Ok((best_doc, best_blocks, best_toks));
+                    }
+                    probe_b = (probe_b.saturating_mul(2)).min(MAX_BLOCKS);
+                } else {
+                    break probe_b;
+                }
+            }
+        }
+    };
 
-    // Binary search in (low_blocks, high_blocks) aiming for [budget - 96, target_prompt_tokens].
-    let mut lo = low_blocks;
-    let mut hi = high_blocks;
-    let mut best_blocks = low_blocks;
-    let mut best_doc = low_doc;
-    let mut best_toks = low_toks;
-
-    while lo + 1 < hi {
-        let mid = lo + (hi - lo) / 2;
+    while lo + 1 < hi_blocks {
+        let mid = lo + (hi_blocks - lo) / 2;
         let (doc_mid, tok_mid) = measure(mid)?;
         if tok_mid <= target_prompt_tokens {
             best_blocks = mid;
             best_doc = doc_mid;
             best_toks = tok_mid;
             lo = mid;
-            if tok_mid >= budget.saturating_sub(64) {
+            if tok_mid >= sweet_floor {
                 break;
             }
         } else {
-            hi = mid;
+            hi_blocks = mid;
         }
     }
 
@@ -232,6 +314,29 @@ pub fn run_context_probes(
     ctx_loaded: u32,
     probe_filters: &[String],
 ) -> (Vec<ContextProbeRunResult>, BTreeMap<u32, f64>) {
+    run_context_probes_with_progress(
+        client,
+        suite,
+        runtime,
+        sampling,
+        thinking_enabled,
+        ctx_loaded,
+        probe_filters,
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn run_context_probes_with_progress(
+    client: &LlamaClient,
+    suite: &BenchmarkSuite,
+    runtime: &RuntimeConfig,
+    sampling: &SamplingOverridesToSend,
+    thinking_enabled: bool,
+    ctx_loaded: u32,
+    probe_filters: &[String],
+    print_progress: bool,
+) -> (Vec<ContextProbeRunResult>, BTreeMap<u32, f64>) {
     let mut results = Vec::new();
     let mut per_length: BTreeMap<u32, Vec<f64>> = BTreeMap::new();
 
@@ -242,6 +347,14 @@ pub fn run_context_probes(
         }
 
         if ctx_loaded < probe.target_context_tokens {
+            let reason = format!(
+                "ctx_loaded ({ctx_loaded}) < target_context_tokens ({})",
+                probe.target_context_tokens
+            );
+            if print_progress {
+                clear_tty_status();
+                println!("  [ctx-probe] {} skipped: {reason}", probe.id);
+            }
             results.push(ContextProbeRunResult {
                 probe_id: probe.id.clone(),
                 title: probe.title.clone(),
@@ -249,10 +362,7 @@ pub fn run_context_probes(
                 actual_prompt_tokens: None,
                 filler_blocks_used: None,
                 language: probe.language,
-                skipped_reason: Some(format!(
-                    "ctx_loaded ({ctx_loaded}) < target_context_tokens ({})",
-                    probe.target_context_tokens
-                )),
+                skipped_reason: Some(reason),
                 ttft_ms: None,
                 duration_ms: 0.0,
                 prompt_tokens_reported: None,
@@ -276,6 +386,13 @@ pub fn run_context_probes(
                 .max(probe.target_context_tokens / 2)
         };
 
+        if print_progress {
+            show_tty_status(&format!(
+                "  [running] ctx-probe {} (calibrating)...",
+                probe.id
+            ));
+        }
+
         let tokenize_timeout = Duration::from_secs(30);
         let (doc, blocks_used, actual_prompt_tokens) = match calibrate_probe_document(
             client,
@@ -286,6 +403,11 @@ pub fn run_context_probes(
         ) {
             Ok(cal) => cal,
             Err(err) => {
+                let reason = format!("tokenization failed: {err}");
+                if print_progress {
+                    clear_tty_status();
+                    println!("  [ctx-probe] {} skipped: {reason}", probe.id);
+                }
                 results.push(ContextProbeRunResult {
                     probe_id: probe.id.clone(),
                     title: probe.title.clone(),
@@ -293,7 +415,7 @@ pub fn run_context_probes(
                     actual_prompt_tokens: None,
                     filler_blocks_used: None,
                     language: probe.language,
-                    skipped_reason: Some(format!("tokenization failed: {err}")),
+                    skipped_reason: Some(reason),
                     ttft_ms: None,
                     duration_ms: 0.0,
                     prompt_tokens_reported: None,
@@ -308,6 +430,13 @@ pub fn run_context_probes(
                 continue;
             }
         };
+
+        if print_progress {
+            show_tty_status(&format!(
+                "  [running] ctx-probe {} ({actual_prompt_tokens} tok)...",
+                probe.id
+            ));
+        }
 
         let user_msg = format!("{doc}\n\n{}", probe.question);
         let mut req_obj = Map::new();
@@ -336,6 +465,18 @@ pub fn run_context_probes(
                 let (fact_results, recall_score, recall_score_5) =
                     score_probe_response(probe, &visible_response);
 
+                if print_progress {
+                    clear_tty_status();
+                    println!(
+                        "  [ctx-probe] {} ({} tok): recall={:.2} ({:.2}/5), {:.0} ms",
+                        probe.id,
+                        actual_prompt_tokens,
+                        recall_score,
+                        recall_score_5,
+                        res.duration_ms
+                    );
+                }
+
                 per_length
                     .entry(probe.target_context_tokens)
                     .or_default()
@@ -362,6 +503,11 @@ pub fn run_context_probes(
                 });
             }
             Err(err) => {
+                let reason = format!("inference failed: {err}");
+                if print_progress {
+                    clear_tty_status();
+                    println!("  [ctx-probe] {} skipped: {reason}", probe.id);
+                }
                 results.push(ContextProbeRunResult {
                     probe_id: probe.id.clone(),
                     title: probe.title.clone(),
@@ -369,7 +515,7 @@ pub fn run_context_probes(
                     actual_prompt_tokens: Some(actual_prompt_tokens),
                     filler_blocks_used: Some(blocks_used),
                     language: probe.language,
-                    skipped_reason: Some(format!("inference failed: {err}")),
+                    skipped_reason: Some(reason),
                     ttft_ms: None,
                     duration_ms: 0.0,
                     prompt_tokens_reported: None,
@@ -479,5 +625,51 @@ mod tests {
             score_probe_response(&probe, "原定东门草坪，现改至西区凉亭广场 14:30，YC-2026-07");
         // f1 penalized to 0.5 (weight 2.0), f2 = 1.0 (weight 1.0) => (1.0 + 1.0) / 3.0
         assert!((score_stale - (2.0 / 3.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn calibrates_large_contexts_in_few_tokenizer_calls() {
+        let mut probe = sample_probe();
+        probe.filler_paragraphs = vec![
+            "Entry {{ENTRY_NUM}} on {{DATE_LABEL}}: routine check completed.".to_string(),
+            "Entry {{ENTRY_NUM}} on {{DATE_LABEL}}: verified kitchen inventory and water filter replacement schedule for the next quarter.".to_string(),
+            "Entry {{ENTRY_NUM}} on {{DATE_LABEL}}: ok.".to_string(),
+        ];
+
+        for target in [8192_u32, 16384_u32, 32768_u32] {
+            let mut calls = 0usize;
+            let (_doc, _blocks, toks) =
+                calibrate_with_tokenizer("System prompt", &probe, target, |text| {
+                    calls += 1;
+                    Ok((text.len() as u32) / 4)
+                })
+                .expect("calibrate");
+
+            assert!(toks <= target, "target={target}, got {toks}");
+            assert!(
+                toks >= target.saturating_sub(160),
+                "target={target}, got {toks}"
+            );
+            assert!(
+                calls <= 6,
+                "expected <= 6 tokenizer calls for {target}, got {calls}"
+            );
+        }
+    }
+
+    #[test]
+    fn calibration_handles_oversized_single_block_and_small_targets() {
+        let probe = sample_probe();
+        let (_doc_over, blocks_over, toks_over) =
+            calibrate_with_tokenizer("System prompt", &probe, 64, |text| Ok(text.len() as u32))
+                .expect("oversized single block");
+        assert_eq!(blocks_over, 1);
+        assert!(toks_over >= 64);
+
+        let (_doc_small, blocks_small, toks_small) =
+            calibrate_with_tokenizer("Sys", &probe, 140, |text| Ok((text.len() as u32) / 4))
+                .expect("small target");
+        assert!(blocks_small >= 1);
+        assert!(toks_small <= 140);
     }
 }

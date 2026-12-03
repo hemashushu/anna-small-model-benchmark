@@ -1,0 +1,15 @@
+{
+    schema_version: 1_u32
+    updated_at_unix_secs: 1796325544_u64
+    suite_id: "ldb-v2"
+    models: [
+        {
+            model_id: "unsloth/gemma-4-E4B-it-UD-Q4_K_XL"
+            report_file: "unsloth__gemma-4-E4B-it-UD-Q4_K_XL.ason"
+            completed: true
+            load_succeeded: true
+            tasks_completed: 4_u64
+            tasks_attempted: 4_u64
+        }
+    ]
+}

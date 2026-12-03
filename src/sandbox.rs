@@ -528,7 +528,7 @@ pub fn execute_with_timeout(
                 timeout_secs: timeout.as_secs().max(1),
             });
         }
-        thread::sleep(Duration::from_millis(15));
+        thread::sleep(Duration::from_millis(3));
     };
 
     let (stdout_bytes, out_trunc) = out_handle.join().unwrap_or_default();

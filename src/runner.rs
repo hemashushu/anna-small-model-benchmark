@@ -1,8 +1,9 @@
 //! End-to-end Phase 4 benchmark orchestrator: sequential model runs, micro-benchmarks,
 //! long-context recall probes, agentic/scripted multi-turn task execution, and JSON persistence.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
+use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -13,7 +14,7 @@ use thiserror::Error;
 
 use crate::browser::BrowserConfig;
 use crate::config::{AppConfig, ConfigError, VramSkippedModelRecord, VramSkippedModelsFile};
-use crate::context_probe::{ContextProbeRunResult, run_context_probes};
+use crate::context_probe::{ContextProbeRunResult, run_context_probes_with_progress};
 use crate::discovery::{DiscoveredModel, ModelCapabilities, ModelInventory, read_inventory_ason};
 use crate::llama_client::{InterruptReason, LlamaClient, NativeToolCall};
 use crate::llama_server::{
@@ -825,10 +826,15 @@ fn run_single_model(
         && config.llama_cpp.enable_speculative_benchmark
         && (model.capabilities.supports_native_mtp || !model.associated_draft_models.is_empty())
     {
-        let baseline_decode_512 = report
+        let spec_len = speculative_prompt_length(config);
+        let baseline_decode = report
             .micro_benchmark
             .as_ref()
-            .and_then(|mb| mb.entries.iter().find(|e| e.prompt_tokens_target == 512))
+            .and_then(|mb| {
+                mb.entries
+                    .iter()
+                    .find(|e| e.prompt_tokens_target == spec_len)
+            })
             .and_then(|e| e.decode_tok_per_sec_mean);
         report.speculative_benchmark = Some(run_speculative_benchmark(
             config,
@@ -836,7 +842,7 @@ fn run_single_model(
             ctx_loaded,
             &kv_k,
             &kv_v,
-            baseline_decode_512,
+            baseline_decode,
             baseline_idle_vram,
         ));
     }
@@ -893,6 +899,12 @@ fn run_speculative_benchmark(
                         .then_some("draft-eagle3"),
                     Some(dp.as_path()),
                 )
+            } else if dname.starts_with("mtp") || dname.contains("-mtp") || dname.contains("_mtp") {
+                (
+                    SpeculativeMode::NativeMtp,
+                    cli_caps.supports_spec_draft_mtp.then_some("draft-mtp"),
+                    Some(dp.as_path()),
+                )
             } else {
                 (SpeculativeMode::DraftModel, None, Some(dp.as_path()))
             }
@@ -911,6 +923,10 @@ fn run_speculative_benchmark(
             };
         };
 
+    let spec_len = speculative_prompt_length(config);
+    show_tty_status(&format!(
+        "  [running] spec-bench ({mode:?}, {spec_len} tok)..."
+    ));
     let handle = match LlamaServerHandle::launch_speculative(
         model,
         config,
@@ -922,6 +938,7 @@ fn run_speculative_benchmark(
     ) {
         Ok(h) => h,
         Err(reason) => {
+            clear_tty_status();
             println!("  [spec-bench] skipped ({mode:?}): {reason}");
             return SpeculativeBenchmarkReport {
                 mode,
@@ -945,13 +962,14 @@ fn run_speculative_benchmark(
         _ => None,
     };
 
-    let mb = run_micro_benchmark(handle.client(), config, spec_ctx);
+    let mb =
+        run_micro_benchmark_with_lengths(handle.client(), config, spec_ctx, &[spec_len], false);
     drop(handle);
 
     let spec_decode_512 = mb
         .entries
         .iter()
-        .find(|e| e.prompt_tokens_target == 512)
+        .find(|e| e.prompt_tokens_target == spec_len)
         .and_then(|e| e.decode_tok_per_sec_mean);
     let speedup_x = match (spec_decode_512, baseline_decode_512) {
         (Some(s), Some(b)) if b > 0.0 => Some(s / b),
@@ -974,6 +992,7 @@ fn run_speculative_benchmark(
         None
     };
 
+    clear_tty_status();
     println!(
         "  [spec-bench] {:?}: decode={:.1} tok/s, speedup={:.2}x, accept_rate={}",
         mode,
@@ -1019,6 +1038,7 @@ pub fn run_against_client(
         resolve_sampling_params(model, &server_defaults, &config.runtime);
 
     let turn_timeout = Duration::from_secs(config.runtime.turn_timeout_secs);
+    show_tty_status("  [running] probe (native tool calling)...");
     let tool_calling = probe_native_tool_calling(
         client,
         suite,
@@ -1027,6 +1047,7 @@ pub fn run_against_client(
         thinking_enabled,
         turn_timeout,
     );
+    clear_tty_status();
     println!(
         "  [probe] thinking={}, tool_calling={:?} ({})",
         thinking_enabled, tool_calling.mode, tool_calling.probe_detail
@@ -1035,30 +1056,19 @@ pub fn run_against_client(
     let micro_benchmark = if options.skip_micro_bench {
         None
     } else {
-        let mb = run_micro_benchmark(client, config, ctx_loaded);
-        for e in &mb.entries {
-            if let Some(reason) = &e.skipped_reason {
-                println!(
-                    "  [micro-bench] {} tok skipped: {reason}",
-                    e.prompt_tokens_target
-                );
-            } else {
-                println!(
-                    "  [micro-bench] {} tok: prefill={:.1} tok/s, decode={:.1} tok/s, ttft={:.1} ms",
-                    e.prompt_tokens_target,
-                    e.prefill_tok_per_sec_mean.unwrap_or(0.0),
-                    e.decode_tok_per_sec_mean.unwrap_or(0.0),
-                    e.ttft_ms_mean.unwrap_or(0.0),
-                );
-            }
-        }
-        Some(mb)
+        Some(run_micro_benchmark_with_lengths(
+            client,
+            config,
+            ctx_loaded,
+            &config.micro_benchmark.prompt_lengths,
+            true,
+        ))
     };
 
     let (context_probes, context_recall_summary) = if options.skip_context_probes {
         (Vec::new(), BTreeMap::new())
     } else {
-        let (probes, summary) = run_context_probes(
+        run_context_probes_with_progress(
             client,
             suite,
             &config.runtime,
@@ -1066,26 +1076,20 @@ pub fn run_against_client(
             thinking_enabled,
             ctx_loaded,
             &options.probe_filters,
-        );
-        for p in &probes {
-            if let Some(reason) = &p.skipped_reason {
-                println!("  [ctx-probe] {} skipped: {reason}", p.probe_id);
-            } else {
-                println!(
-                    "  [ctx-probe] {} ({} tok): recall={:.2} ({:.2}/5), {:.0} ms",
-                    p.probe_id,
-                    p.actual_prompt_tokens.unwrap_or(0),
-                    p.recall_score,
-                    p.recall_score_5,
-                    p.duration_ms
-                );
-            }
-        }
-        (probes, summary)
+            true,
+        )
     };
 
-    let mut task_results = Vec::with_capacity(tasks.len());
-    for (idx, task) in tasks.iter().enumerate() {
+    let exec_order = order_task_indices_for_prefix_cache(tasks);
+    let mut ordered_slots: Vec<Option<TaskRunResult>> = vec![None; tasks.len()];
+    for (exec_idx, &orig_idx) in exec_order.iter().enumerate() {
+        let task = tasks[orig_idx];
+        show_tty_status(&format!(
+            "  [running] task {}/{}: {}...",
+            exec_idx + 1,
+            tasks.len(),
+            task.id
+        ));
         let res = execute_task(
             client,
             suite,
@@ -1097,9 +1101,10 @@ pub fn run_against_client(
             mock_server,
             &options.fixtures_dir,
         );
+        clear_tty_status();
         println!(
             "  [task {}/{}] {:<32} {:?} pre_checks={}/{} ({:.0} ms)",
-            idx + 1,
+            exec_idx + 1,
             tasks.len(),
             res.task_id,
             res.status,
@@ -1107,8 +1112,9 @@ pub fn run_against_client(
             res.pre_checks_total,
             res.total_duration_ms
         );
-        task_results.push(res);
+        ordered_slots[orig_idx] = Some(res);
     }
+    let task_results: Vec<TaskRunResult> = ordered_slots.into_iter().flatten().collect();
 
     let stability = summarize_stability(&task_results);
     let runtime = RuntimeTelemetryReport {
@@ -1137,29 +1143,99 @@ pub fn run_against_client(
     }
 }
 
+pub(crate) fn show_tty_status(msg: &str) {
+    if std::io::stdout().is_terminal() {
+        print!("\r\x1b[2K{msg}");
+        let _ = std::io::stdout().flush();
+    }
+}
+
+pub(crate) fn clear_tty_status() {
+    if std::io::stdout().is_terminal() {
+        print!("\r\x1b[2K");
+        let _ = std::io::stdout().flush();
+    }
+}
+
+fn speculative_prompt_length(config: &AppConfig) -> u32 {
+    if config.micro_benchmark.prompt_lengths.contains(&512) {
+        512
+    } else {
+        config
+            .micro_benchmark
+            .prompt_lengths
+            .first()
+            .copied()
+            .unwrap_or(512)
+    }
+}
+
+/// Groups task indices stably by canonical sorted `allowed_tools` set so consecutive tasks
+/// maximize `llama-server` KV prefix cache reuse for `system_prompt + tools`.
+fn order_task_indices_for_prefix_cache(tasks: &[&BenchmarkTask]) -> Vec<usize> {
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    let mut key_to_group: HashMap<Vec<&str>, usize> = HashMap::new();
+
+    for (idx, task) in tasks.iter().enumerate() {
+        let mut key: Vec<&str> = task.allowed_tools.iter().map(String::as_str).collect();
+        key.sort_unstable();
+        key.dedup();
+        if let Some(&g_idx) = key_to_group.get(&key) {
+            groups[g_idx].push(idx);
+        } else {
+            let g_idx = groups.len();
+            key_to_group.insert(key, g_idx);
+            groups.push(vec![idx]);
+        }
+    }
+
+    groups.into_iter().flatten().collect()
+}
+
 /// Runs the standardized speed micro-benchmark across `config.micro_benchmark.prompt_lengths`.
 pub fn run_micro_benchmark(
     client: &LlamaClient,
     config: &AppConfig,
     ctx_loaded: u32,
 ) -> MicroBenchmarkReport {
+    run_micro_benchmark_with_lengths(
+        client,
+        config,
+        ctx_loaded,
+        &config.micro_benchmark.prompt_lengths,
+        false,
+    )
+}
+
+fn run_micro_benchmark_with_lengths(
+    client: &LlamaClient,
+    config: &AppConfig,
+    ctx_loaded: u32,
+    prompt_lengths: &[u32],
+    print_progress: bool,
+) -> MicroBenchmarkReport {
     let mb = &config.micro_benchmark;
     let timeout = Duration::from_secs(config.runtime.turn_timeout_secs.max(120));
-    let mut entries = Vec::with_capacity(mb.prompt_lengths.len());
+    let mut entries = Vec::with_capacity(prompt_lengths.len());
 
-    for &target_prompt_len in &mb.prompt_lengths {
+    for &target_prompt_len in prompt_lengths {
         if target_prompt_len
             .saturating_add(mb.decode_tokens)
             .saturating_add(64)
             > ctx_loaded
         {
+            let reason = format!(
+                "ctx_loaded ({ctx_loaded}) < prompt ({target_prompt_len}) + decode ({}) + margin",
+                mb.decode_tokens
+            );
+            if print_progress {
+                clear_tty_status();
+                println!("  [micro-bench] {target_prompt_len} tok skipped: {reason}");
+            }
             entries.push(MicroBenchEntry {
                 prompt_tokens_target: target_prompt_len,
                 decode_tokens_target: mb.decode_tokens,
-                skipped_reason: Some(format!(
-                    "ctx_loaded ({ctx_loaded}) < prompt ({target_prompt_len}) + decode ({}) + margin",
-                    mb.decode_tokens
-                )),
+                skipped_reason: Some(reason),
                 prefill_tok_per_sec_mean: None,
                 decode_tok_per_sec_mean: None,
                 ttft_ms_mean: None,
@@ -1168,6 +1244,11 @@ pub fn run_micro_benchmark(
             continue;
         }
 
+        if print_progress {
+            show_tty_status(&format!(
+                "  [running] micro-bench {target_prompt_len} tok (preparing prompt)..."
+            ));
+        }
         let prompt_payload = build_micro_bench_prompt_value(client, target_prompt_len, timeout);
         let mut req_base = json!({
             "prompt": prompt_payload,
@@ -1184,6 +1265,12 @@ pub fn run_micro_benchmark(
         let mut last_err: Option<String> = None;
 
         for iter in 0..total_iters {
+            if print_progress {
+                show_tty_status(&format!(
+                    "  [running] micro-bench {target_prompt_len} tok ({}/{total_iters})...",
+                    iter + 1
+                ));
+            }
             let res = match client.completion_stream(&req_base, timeout) {
                 Ok(r) => r,
                 Err(_) if iter == 0 => {
@@ -1250,11 +1337,26 @@ pub fn run_micro_benchmark(
         let prefill_mean = mean_opt(runs.iter().filter_map(|r| r.prefill_tok_per_sec));
         let decode_mean = mean_opt(runs.iter().filter_map(|r| r.decode_tok_per_sec));
         let ttft_mean = mean_opt(runs.iter().filter_map(|r| r.ttft_ms));
+        let skipped_reason = if runs.is_empty() { last_err } else { None };
+
+        if print_progress {
+            clear_tty_status();
+            if let Some(reason) = &skipped_reason {
+                println!("  [micro-bench] {target_prompt_len} tok skipped: {reason}");
+            } else {
+                println!(
+                    "  [micro-bench] {target_prompt_len} tok: prefill={:.1} tok/s, decode={:.1} tok/s, ttft={:.1} ms",
+                    prefill_mean.unwrap_or(0.0),
+                    decode_mean.unwrap_or(0.0),
+                    ttft_mean.unwrap_or(0.0),
+                );
+            }
+        }
 
         entries.push(MicroBenchEntry {
             prompt_tokens_target: target_prompt_len,
             decode_tokens_target: mb.decode_tokens,
-            skipped_reason: if runs.is_empty() { last_err } else { None },
+            skipped_reason,
             prefill_tok_per_sec_mean: prefill_mean,
             decode_tok_per_sec_mean: decode_mean,
             ttft_ms_mean: ttft_mean,
@@ -1817,5 +1919,62 @@ mod tests {
             &dummy_report("ldb-v2", false),
             "ldb-v2"
         ));
+    }
+
+    #[test]
+    fn groups_tasks_by_allowed_tools_stably() {
+        use crate::suite::{Difficulty, TaskLanguage};
+
+        let make_task = |id: &str, tools: Vec<&str>| BenchmarkTask {
+            id: id.to_string(),
+            category_id: "cat".to_string(),
+            title: id.to_string(),
+            language: TaskLanguage::En,
+            interaction_mode: InteractionMode::SingleTurnWithTools,
+            difficulty: Difficulty::Easy,
+            tags: vec![],
+            fixture_id: None,
+            fixture_summary: None,
+            mock_endpoints: vec![],
+            allowed_tools: tools.into_iter().map(str::to_string).collect(),
+            user_prompt: "hi".to_string(),
+            follow_up_prompts: vec![],
+            pre_checks: vec![],
+            rubric: crate::suite::GradingRubric {
+                criteria_summary: "c".to_string(),
+                score_5: "5".to_string(),
+                score_4: "4".to_string(),
+                score_3: "3".to_string(),
+                score_2: "2".to_string(),
+                score_1: "1".to_string(),
+                score_0: "0".to_string(),
+            },
+        };
+
+        let t0 = make_task("t0", vec![]);
+        let t1 = make_task("t1", vec!["read_file", "list_dir"]);
+        let t2 = make_task("t2", vec![]);
+        let t3 = make_task("t3", vec!["list_dir", "read_file", "list_dir"]);
+        let t4 = make_task("t4", vec!["run_cli"]);
+
+        let refs = vec![&t0, &t1, &t2, &t3, &t4];
+        let order = order_task_indices_for_prefix_cache(&refs);
+        assert_eq!(order, vec![0, 2, 1, 3, 4]);
+    }
+
+    #[test]
+    fn speculative_prompt_length_prefers_512_or_falls_back() {
+        let mut cfg = AppConfig::load_from_file(&PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/config.ason"
+        )))
+        .expect("config");
+        assert_eq!(speculative_prompt_length(&cfg), 512);
+
+        cfg.micro_benchmark.prompt_lengths = vec![256, 1024];
+        assert_eq!(speculative_prompt_length(&cfg), 256);
+
+        cfg.micro_benchmark.prompt_lengths.clear();
+        assert_eq!(speculative_prompt_length(&cfg), 512);
     }
 }

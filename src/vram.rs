@@ -147,44 +147,66 @@ fn estimate_kv_cache_bytes(model: &DiscoveredModel, ctx: u32, kv_k: &str, kv_v: 
         .or(inferred_head_dim)
         .unwrap_or(128);
 
-    // Determine effective per-layer KV elements across transformer layers.
-    let (total_kv_elements_per_token, ssm_layers) = match &meta.attention_head_count_kv {
-        Some(list) if list.len() > 1 => {
-            // Per-layer array (e.g., Gemma 4, LFM2, Qwen3.5 hybrid).
-            let mut kv_heads_sum: u64 = 0;
-            let mut zero_kv_layers: u64 = 0;
-            for &hkv in list {
-                if hkv == 0 {
-                    zero_kv_layers += 1;
+    // Compute per-layer KV bytes, accounting for shared-KV layers, SWA windows, and SSM/hybrid layers.
+    let active_kv_layers = blocks.saturating_sub(meta.attention_shared_kv_layers.unwrap_or(0));
+    let sw_opt = meta.attention_sliding_window.filter(|&w| w > 0);
+
+    let mut attention_kv_bytes: f64 = 0.0;
+    let mut ssm_layers: u64 = 0;
+
+    for layer_idx in 0..blocks {
+        let hkv = match &meta.attention_head_count_kv {
+            Some(list) if list.len() > 1 => list.get(layer_idx as usize).copied().unwrap_or(0),
+            Some(list) if !list.is_empty() => {
+                let base_hkv = list[0];
+                if sw_opt.is_none()
+                    && let Some(interval) = meta.full_attention_interval
+                    && interval > 1
+                {
+                    if !(layer_idx + 1).is_multiple_of(interval) {
+                        0
+                    } else {
+                        base_hkv
+                    }
                 } else {
-                    kv_heads_sum = kv_heads_sum.saturating_add(hkv);
+                    base_hkv
                 }
             }
-            (kv_heads_sum, zero_kv_layers)
-        }
-        Some(list) if !list.is_empty() => {
-            let hkv = list[0];
-            if let Some(interval) = meta.full_attention_interval
-                && interval > 1
-            {
-                let full_layers = blocks.div_ceil(interval);
-                let recurrent_layers = blocks.saturating_sub(full_layers);
-                (full_layers.saturating_mul(hkv), recurrent_layers)
-            } else {
-                (blocks.saturating_mul(hkv), 0)
-            }
-        }
-        _ => {
-            // Fallback when attention.head_count_kv is absent: conservative GQA heuristic.
-            let est_hkv = head_count.map(|h| (h / 4).max(2)).unwrap_or(8);
-            (blocks.saturating_mul(est_hkv), 0)
-        }
-    };
+            _ => head_count.map(|h| (h / 4).max(2)).unwrap_or(8),
+        };
 
-    let attention_kv_bytes = ((total_kv_elements_per_token as f64)
-        * (k_dim as f64 * bytes_k + v_dim as f64 * bytes_v)
-        * f64::from(ctx))
-    .ceil() as u64;
+        if hkv == 0 {
+            ssm_layers = ssm_layers.saturating_add(1);
+            continue;
+        }
+        if layer_idx >= active_kv_layers {
+            continue;
+        }
+
+        let is_swa = sw_opt.is_some()
+            && match &meta.attention_sliding_window_pattern {
+                Some(pat) => pat.get(layer_idx as usize).copied().unwrap_or(false),
+                None => meta
+                    .full_attention_interval
+                    .is_some_and(|iv| iv > 1 && !(layer_idx + 1).is_multiple_of(iv)),
+            };
+
+        let (eff_ctx, lk, lv) = if is_swa {
+            let sw = sw_opt.unwrap_or(0);
+            (
+                sw.saturating_add(512).min(u64::from(ctx)),
+                meta.attention_key_length_swa.unwrap_or(k_dim),
+                meta.attention_value_length_swa.unwrap_or(v_dim),
+            )
+        } else {
+            (u64::from(ctx), k_dim, v_dim)
+        };
+
+        attention_kv_bytes +=
+            (hkv as f64) * (lk as f64 * bytes_k + lv as f64 * bytes_v) * (eff_ctx as f64);
+    }
+
+    let attention_kv_bytes = attention_kv_bytes.ceil() as u64;
 
     // Recurrent SSM state (fixed across ctx, e.g. Mamba/GatedDeltaNet layers).
     let ssm_bytes = if ssm_layers > 0 {
@@ -487,6 +509,10 @@ mod tests {
                 attention_key_length: Some(key_len),
                 attention_value_length: Some(key_len),
                 attention_sliding_window: None,
+                attention_key_length_swa: None,
+                attention_value_length_swa: None,
+                attention_sliding_window_pattern: None,
+                attention_shared_kv_layers: None,
                 full_attention_interval: interval,
                 ssm_state_size: None,
                 ssm_conv_kernel: None,
@@ -579,5 +605,53 @@ mod tests {
 
         assert!(est_int.kv_cache_bytes < est_dense.kv_cache_bytes / 2);
         assert!(est_pl.kv_cache_bytes < est_dense.kv_cache_bytes / 4);
+    }
+
+    #[test]
+    fn swa_and_shared_kv_layers_accurately_reduce_gemma4_vram_estimate() {
+        let cfg = sample_cfg();
+
+        // Gemma-4-26B-A4B UD-Q2_K_XL profile: ~9.82 GiB weights, 30 blocks,
+        // 5 SWA layers (hkv=8, dim=256, window=1024) per 1 global layer (hkv=2, dim=512).
+        let mut gemma26b = sample_model(
+            10_546_934_240,
+            30,
+            vec![
+                8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8,
+                8, 2,
+            ],
+            512,
+            None,
+        );
+        gemma26b.metadata.embedding_length = Some(2816);
+        gemma26b.metadata.feed_forward_length = Some(2112);
+        gemma26b.metadata.attention_head_count = Some(16);
+        gemma26b.metadata.attention_sliding_window = Some(1024);
+        gemma26b.metadata.attention_key_length_swa = Some(256);
+        gemma26b.metadata.attention_value_length_swa = Some(256);
+        gemma26b.metadata.attention_sliding_window_pattern =
+            Some((0..30).map(|i| (i + 1) % 6 != 0).collect());
+        gemma26b.metadata.attention_shared_kv_layers = Some(0);
+
+        let plan26b = build_vram_aware_load_plan(&gemma26b, &cfg, &snap_16g());
+        assert_eq!(plan26b.eligible_candidates[0].ctx_requested, 32_768);
+        assert_eq!(plan26b.eligible_candidates[0].kv_cache_type_k, "f16");
+        assert!(plan26b.eligible_candidates[0].vram_estimate.kv_cache_bytes < 1100 * MIB);
+
+        // Gemma-4-E4B UD-Q4_K_XL profile: 42 blocks, 18 shared KV layers, hkv=2, sw=512.
+        let mut gemma_e4b = sample_model(5_126_306_944, 42, vec![2], 512, None);
+        gemma_e4b.metadata.embedding_length = Some(2560);
+        gemma_e4b.metadata.feed_forward_length = Some(10240);
+        gemma_e4b.metadata.attention_head_count = Some(8);
+        gemma_e4b.metadata.attention_sliding_window = Some(512);
+        gemma_e4b.metadata.attention_key_length_swa = Some(256);
+        gemma_e4b.metadata.attention_value_length_swa = Some(256);
+        gemma_e4b.metadata.attention_sliding_window_pattern =
+            Some((0..42).map(|i| (i + 1) % 6 != 0).collect());
+        gemma_e4b.metadata.attention_shared_kv_layers = Some(18);
+
+        let est_e4b = estimate_model_vram(&gemma_e4b, 32_768, "f16", "f16", true, 500 * MIB);
+        assert!(est_e4b.kv_cache_bytes < 700 * MIB);
+        assert!(est_e4b.total_estimated_bytes < 7 * GIB);
     }
 }

@@ -625,6 +625,7 @@ impl LlamaClient {
                 source,
             }
         })?;
+        let _ = stream.set_nodelay(true);
         let _ = stream.set_read_timeout(Some(timeout));
         let _ = stream.set_write_timeout(Some(timeout));
         Ok(stream)
@@ -814,35 +815,29 @@ impl HttpBodyReader {
     }
 }
 
-impl Read for HttpBodyReader {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        if buf.is_empty() {
-            return Ok(0);
-        }
-        match &mut self.mode {
-            BodyMode::Eof => self.inner.read(buf),
+impl BufRead for HttpBodyReader {
+    fn fill_buf(&mut self) -> std::io::Result<&[u8]> {
+        let limit = match &mut self.mode {
+            BodyMode::Eof => return self.inner.fill_buf(),
             BodyMode::Fixed(remaining) => {
                 if *remaining == 0 {
-                    return Ok(0);
+                    return Ok(&[]);
                 }
-                let max_read = buf.len().min(*remaining);
-                let n = self.inner.read(&mut buf[..max_read])?;
-                *remaining = remaining.saturating_sub(n);
-                Ok(n)
+                *remaining
             }
             BodyMode::Chunked {
                 remaining_in_chunk,
                 done,
             } => {
                 if *done {
-                    return Ok(0);
+                    return Ok(&[]);
                 }
                 while *remaining_in_chunk == 0 {
                     let mut size_line = String::new();
                     let n = self.inner.read_line(&mut size_line)?;
                     if n == 0 {
                         *done = true;
-                        return Ok(0);
+                        return Ok(&[]);
                     }
                     let trimmed = size_line.trim_end_matches(['\r', '\n']);
                     if trimmed.is_empty() {
@@ -865,55 +860,71 @@ impl Read for HttpBodyReader {
                             trailer.clear();
                         }
                         *done = true;
-                        return Ok(0);
+                        return Ok(&[]);
                     }
                     *remaining_in_chunk = chunk_len;
                 }
-
-                let to_read = buf.len().min(*remaining_in_chunk);
-                let n = self.inner.read(&mut buf[..to_read])?;
-                if n == 0 {
-                    *done = true;
-                    return Ok(0);
-                }
-                *remaining_in_chunk -= n;
-                if *remaining_in_chunk == 0 {
-                    // Consume trailing CRLF after chunk payload.
-                    let mut crlf = [0u8; 2];
-                    let _ = self.inner.read_exact(&mut crlf);
-                }
-                Ok(n)
+                *remaining_in_chunk
             }
-        }
+        };
+
+        let buf = self.inner.fill_buf()?;
+        let take = buf.len().min(limit);
+        Ok(&buf[..take])
+    }
+
+    fn consume(&mut self, amt: usize) {
+        let take = match &mut self.mode {
+            BodyMode::Eof => amt,
+            BodyMode::Fixed(remaining) => {
+                let take = amt.min(*remaining);
+                *remaining -= take;
+                take
+            }
+            BodyMode::Chunked {
+                remaining_in_chunk, ..
+            } => {
+                let take = amt.min(*remaining_in_chunk);
+                *remaining_in_chunk -= take;
+                take
+            }
+        };
+        self.inner.consume(take);
     }
 }
 
-fn read_line_lossy<R: Read>(reader: &mut R, out: &mut String) -> std::io::Result<usize> {
+impl Read for HttpBodyReader {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if buf.is_empty() {
+            return Ok(0);
+        }
+        let available = self.fill_buf()?;
+        if available.is_empty() {
+            return Ok(0);
+        }
+        let n = buf.len().min(available.len());
+        buf[..n].copy_from_slice(&available[..n]);
+        self.consume(n);
+        Ok(n)
+    }
+}
+
+fn read_line_lossy<R: BufRead>(reader: &mut R, out: &mut String) -> std::io::Result<usize> {
     let mut bytes = Vec::with_capacity(256);
-    let mut byte = [0u8; 1];
-    loop {
-        match reader.read(&mut byte) {
-            Ok(0) => break,
-            Ok(_) => {
-                bytes.push(byte[0]);
-                if byte[0] == b'\n' {
-                    break;
-                }
+    match reader.read_until(b'\n', &mut bytes) {
+        Ok(n) => {
+            if n > 0 {
+                out.push_str(&String::from_utf8_lossy(&bytes));
             }
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(e) => {
-                if !bytes.is_empty() {
-                    out.push_str(&String::from_utf8_lossy(&bytes));
-                }
-                return Err(e);
+            Ok(n)
+        }
+        Err(err) => {
+            if !bytes.is_empty() {
+                out.push_str(&String::from_utf8_lossy(&bytes));
             }
+            Err(err)
         }
     }
-    let len = bytes.len();
-    if len > 0 {
-        out.push_str(&String::from_utf8_lossy(&bytes));
-    }
-    Ok(len)
 }
 
 fn parse_timings(val: &Value) -> Option<LlamaTimings> {
@@ -1089,5 +1100,43 @@ mod tests {
         assert_eq!(props.n_ctx, Some(65536));
         assert_eq!(props.default_sampling.temperature, Some(0.7));
         assert_eq!(props.default_sampling.top_k, Some(20));
+    }
+
+    #[test]
+    fn decodes_sse_line_split_across_multiple_http_chunks() {
+        let full_sse = "data: {\"choices\":[{\"delta\":{\"content\":\"hello world\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+        let mid = full_sse.len() / 3;
+        let part1 = &full_sse[..mid];
+        let part2 = &full_sse[mid..mid * 2];
+        let part3 = &full_sse[mid * 2..];
+
+        let (port, handle) = spawn_stub_server(move |mut stream| {
+            drain_request(&mut stream);
+            let _ = stream.write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n",
+            );
+            for part in [part1, part2, part3] {
+                let header = format!("{:x}\r\n", part.len());
+                let _ = stream.write_all(header.as_bytes());
+                let _ = stream.write_all(part.as_bytes());
+                let _ = stream.write_all(b"\r\n");
+                let _ = stream.flush();
+            }
+            let _ = stream.write_all(b"0\r\n\r\n");
+            let _ = stream.flush();
+        });
+
+        let client = LlamaClient::new("127.0.0.1", port);
+        let res = client
+            .chat_completion_stream(
+                &serde_json::json!({"stream": true}),
+                Duration::from_secs(5),
+                None,
+                None,
+            )
+            .expect("split chunk sse");
+        handle.join().expect("join");
+        assert_eq!(res.visible_content, "hello world");
+        assert_eq!(res.finish_reason.as_deref(), Some("stop"));
     }
 }

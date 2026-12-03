@@ -2,8 +2,7 @@
 
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -120,7 +119,7 @@ pub fn capture_memory_snapshot(server_pid: Option<u32>) -> MemorySnapshot {
 pub struct MemoryMonitor {
     pre_load: MemorySnapshot,
     idle_loaded: MemorySnapshot,
-    running: Arc<AtomicBool>,
+    stop_signal: Arc<(Mutex<bool>, Condvar)>,
     handle: Option<JoinHandle<(MemorySnapshot, u64)>>,
 }
 
@@ -130,17 +129,28 @@ impl MemoryMonitor {
         let mut initial_peak = idle_loaded.clone();
         merge_peak(&mut initial_peak, &pre_load);
 
-        let running = Arc::new(AtomicBool::new(true));
-        let flag = Arc::clone(&running);
+        let stop_signal = Arc::new((Mutex::new(true), Condvar::new()));
+        let signal_clone = Arc::clone(&stop_signal);
 
         let handle = thread::spawn(move || {
             let mut peak = initial_peak;
             let mut samples = 1_u64;
-            while flag.load(Ordering::Relaxed) {
+            let (lock, cvar) = &*signal_clone;
+            let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            while *guard {
+                drop(guard);
                 let snap = capture_memory_snapshot(Some(server_pid));
                 merge_peak(&mut peak, &snap);
                 samples = samples.saturating_add(1);
-                thread::sleep(Duration::from_millis(250));
+
+                guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                if !*guard {
+                    break;
+                }
+                let (next_guard, _) = cvar
+                    .wait_timeout(guard, Duration::from_millis(250))
+                    .unwrap_or_else(|e| e.into_inner());
+                guard = next_guard;
             }
             (peak, samples)
         });
@@ -148,14 +158,21 @@ impl MemoryMonitor {
         Self {
             pre_load,
             idle_loaded,
-            running,
+            stop_signal,
             handle: Some(handle),
         }
     }
 
+    fn signal_stop(&self) {
+        let (lock, cvar) = &*self.stop_signal;
+        let mut running = lock.lock().unwrap_or_else(|e| e.into_inner());
+        *running = false;
+        cvar.notify_all();
+    }
+
     /// Stops background polling and returns the aggregated [`MemoryTelemetry`].
     pub fn stop(mut self) -> MemoryTelemetry {
-        self.running.store(false, Ordering::Relaxed);
+        self.signal_stop();
         let (peak, samples_collected) = self
             .handle
             .take()
@@ -172,7 +189,7 @@ impl MemoryMonitor {
 
 impl Drop for MemoryMonitor {
     fn drop(&mut self) {
-        self.running.store(false, Ordering::Relaxed);
+        self.signal_stop();
         if let Some(handle) = self.handle.take() {
             let _ = handle.join();
         }
@@ -415,6 +432,10 @@ mod tests {
                 attention_key_length: None,
                 attention_value_length: None,
                 attention_sliding_window: None,
+                attention_key_length_swa: None,
+                attention_value_length_swa: None,
+                attention_sliding_window_pattern: None,
+                attention_shared_kv_layers: None,
                 full_attention_interval: None,
                 ssm_state_size: None,
                 ssm_conv_kernel: None,
@@ -496,5 +517,21 @@ mod tests {
         let gpt_oss = sample_model("unsloth/gpt-oss-20b-Q4_K_M", "gpt-oss", false);
         let (_, gpt_think, _) = resolve_sampling_params(&gpt_oss, &server_defaults, &runtime);
         assert!(gpt_think);
+    }
+
+    #[test]
+    fn memory_monitor_stop_wakes_immediately() {
+        let pre = MemorySnapshot::default();
+        let idle = MemorySnapshot::default();
+        let monitor = MemoryMonitor::start(pre, idle, std::process::id());
+        thread::sleep(Duration::from_millis(20));
+        let start = std::time::Instant::now();
+        let telemetry = monitor.stop();
+        assert!(
+            start.elapsed() < Duration::from_millis(100),
+            "MemoryMonitor::stop took {:?}",
+            start.elapsed()
+        );
+        assert!(telemetry.samples_collected >= 2);
     }
 }

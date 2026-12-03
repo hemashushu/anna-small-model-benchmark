@@ -932,7 +932,52 @@ fn deduplicate_exact(
     Ok((final_models, exact_duplicates))
 }
 
+fn clean_repo_stem(repo: &str) -> &str {
+    let trimmed = repo.trim();
+    trimmed
+        .strip_suffix("-GGUF")
+        .or_else(|| trimmed.strip_suffix("-gguf"))
+        .unwrap_or(trimmed)
+}
+
 fn ensure_unique_ids(models: &mut [DiscoveredModel]) {
+    // Pass 1: Disambiguate colliding IDs using repository name when two repos differ
+    // (e.g., `unsloth/Qwen3.5-4B-GGUF` vs `unsloth/Qwen3.5-4B-MTP-GGUF`).
+    let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
+    for (idx, m) in models.iter().enumerate() {
+        groups.entry(m.id.clone()).or_default().push(idx);
+    }
+    for indices in groups.into_values() {
+        if indices.len() <= 1 {
+            continue;
+        }
+        let distinct_repos: HashSet<&str> = indices
+            .iter()
+            .map(|&i| clean_repo_stem(&models[i].repo))
+            .collect();
+        if distinct_repos.len() > 1 {
+            for &i in &indices {
+                let m = &mut models[i];
+                let repo_clean = clean_repo_stem(&m.repo);
+                let stem_low = m.model_stem.to_ascii_lowercase();
+                let repo_low = repo_clean.to_ascii_lowercase();
+                let matches_prefix = stem_low == repo_low
+                    || stem_low.starts_with(&format!("{repo_low}-"))
+                    || stem_low.starts_with(&format!("{repo_low}_"));
+                if !matches_prefix {
+                    if !m.quantization.is_empty()
+                        && stem_low.ends_with(&format!("-{}", m.quantization.to_ascii_lowercase()))
+                    {
+                        m.id = format!("{}/{}-{}", m.publisher, repo_clean, m.quantization);
+                    } else {
+                        m.id = format!("{}/{}__{}", m.publisher, repo_clean, m.model_stem);
+                    }
+                }
+            }
+        }
+    }
+
+    // Pass 2: Prepend source_name if distinct sources still produce identical IDs.
     let mut counts: HashMap<String, usize> = HashMap::new();
     for m in models.iter() {
         *counts.entry(m.id.clone()).or_default() += 1;
@@ -940,6 +985,17 @@ fn ensure_unique_ids(models: &mut [DiscoveredModel]) {
     for m in models.iter_mut() {
         if counts.get(&m.id).copied().unwrap_or(0) > 1 {
             m.id = format!("{}:{}", m.source_name, m.id);
+        }
+    }
+
+    // Pass 3: Guarantee strict uniqueness even if source + repo + stem collide.
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    for m in models.iter_mut() {
+        let base_id = m.id.clone();
+        let entry = seen.entry(base_id.clone()).or_insert(0);
+        *entry += 1;
+        if *entry > 1 {
+            m.id = format!("{base_id}-{}", *entry);
         }
     }
 }
@@ -1336,5 +1392,111 @@ mod tests {
         assert_eq!(inv, roundtrip);
 
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn ensure_unique_ids_disambiguates_mtp_repos_and_cross_source_duplicates() {
+        use crate::gguf::GgufMetadata;
+
+        fn stub_model(source: &str, repo: &str, stem: &str, quant: &str) -> DiscoveredModel {
+            DiscoveredModel {
+                id: format!("unsloth/{stem}"),
+                source_name: source.to_string(),
+                source_layout: RepoLayout::HuggingFaceHub,
+                publisher: "unsloth".to_string(),
+                repo: repo.to_string(),
+                model_stem: stem.to_string(),
+                normalized_model_name: "qwen3.5-4b".to_string(),
+                quantization: quant.to_string(),
+                normalized_quant: quant.to_string(),
+                primary_path: PathBuf::from(format!("/tmp/{repo}/{stem}.gguf")),
+                canonical_paths: vec![],
+                part_paths: vec![],
+                total_size_bytes: 1,
+                exact_param_count: 1,
+                split_complete: true,
+                ready_for_benchmark: true,
+                associated_mmproj: vec![],
+                associated_draft_models: vec![],
+                capabilities: ModelCapabilities::default(),
+                metadata: GgufMetadata {
+                    gguf_version: 3,
+                    tensor_count: 0,
+                    kv_count: 0,
+                    exact_param_count: 0,
+                    architecture: None,
+                    model_type: None,
+                    name: None,
+                    basename: None,
+                    size_label: None,
+                    file_type_id: None,
+                    file_type_name: None,
+                    quantization_version: None,
+                    context_length: None,
+                    block_count: None,
+                    embedding_length: None,
+                    feed_forward_length: None,
+                    attention_head_count: None,
+                    attention_head_count_kv: None,
+                    attention_key_length: None,
+                    attention_value_length: None,
+                    attention_sliding_window: None,
+                    attention_key_length_swa: None,
+                    attention_value_length_swa: None,
+                    attention_sliding_window_pattern: None,
+                    attention_shared_kv_layers: None,
+                    full_attention_interval: None,
+                    ssm_state_size: None,
+                    ssm_conv_kernel: None,
+                    ssm_inner_size: None,
+                    expert_count: None,
+                    expert_used_count: None,
+                    split_no: None,
+                    split_count: None,
+                    split_tensors_count: None,
+                    has_chat_template: false,
+                    chat_template_mentions_tools: false,
+                    chat_template_mentions_thinking: false,
+                    chat_template_mentions_vision: false,
+                    chat_template_mentions_audio: false,
+                    has_vision_encoder: false,
+                    has_audio_encoder: false,
+                    projector_type: None,
+                    has_mtp_tensors: false,
+                    is_draft_model: false,
+                    is_auxiliary: false,
+                },
+            }
+        }
+
+        let mut models = vec![
+            stub_model(
+                "huggingface",
+                "Qwen3.5-4B-GGUF",
+                "Qwen3.5-4B-Q4_K_M",
+                "Q4_K_M",
+            ),
+            stub_model(
+                "huggingface",
+                "Qwen3.5-4B-MTP-GGUF",
+                "Qwen3.5-4B-Q4_K_M",
+                "Q4_K_M",
+            ),
+            stub_model("lmstudio", "Qwen3.5-9B-GGUF", "Qwen3.5-9B-Q4_K_M", "Q4_K_M"),
+            stub_model(
+                "huggingface",
+                "Qwen3.5-9B-GGUF",
+                "Qwen3.5-9B-Q4_K_M",
+                "Q4_K_M",
+            ),
+        ];
+        ensure_unique_ids(&mut models);
+
+        let ids: HashSet<&str> = models.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids.len(), 4);
+        assert_eq!(models[0].id, "unsloth/Qwen3.5-4B-Q4_K_M");
+        assert_eq!(models[1].id, "unsloth/Qwen3.5-4B-MTP-Q4_K_M");
+        assert_eq!(models[2].id, "lmstudio:unsloth/Qwen3.5-9B-Q4_K_M");
+        assert_eq!(models[3].id, "huggingface:unsloth/Qwen3.5-9B-Q4_K_M");
     }
 }

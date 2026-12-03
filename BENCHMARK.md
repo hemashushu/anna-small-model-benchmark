@@ -62,13 +62,14 @@ Run the pre-flight validation commands in order before starting any GPU benchmar
 # 1. Validate config.ason syntax and invariants
 ./target/release/ldb validate-config --config config.ason
 
-# 2. Scan ~/MODELS and generate data/models_inventory.ason (automatically omitting IDs in excluded_models.ason)
+# 2. Scan ~/MODELS, detect capabilities (Vision/Audio/MTP/Thinking/Tools), pair mmproj/draft files,
+#    and generate data/models_inventory.ason (automatically omitting IDs in excluded_models.ason)
 ./target/release/ldb discover --config config.ason
 
-# 3. Validate the 90-task, 6-probe benchmark suite against config.ason
+# 3. Validate the 180-task (18 categories across 3 tiers), 6-probe ldb-v2 benchmark suite against config.ason
 ./target/release/ldb validate-suite --config config.ason
 
-# 4. Verify all 62 fixture templates and 14 mock HTTP endpoints
+# 4. Verify all 66 fixture templates and 14 mock HTTP endpoints
 ./target/release/ldb validate-fixtures --config config.ason
 
 # 5. Run the end-to-end sandbox smoke test (bwrap + 10 tools + custom CLI + Playwright)
@@ -77,28 +78,29 @@ Run the pre-flight validation commands in order before starting any GPU benchmar
 
 Expected: all five commands exit with status `0` and `sandbox-smoke` prints `Sandbox smoke passed: all 10 tools ... verified.`
 
-### Step 4: Dry-Run & Single 4B Model Smoke Check
+### Step 4: Dry-Run & Single Model Smoke Check
 
-Before launching a multi-hour run across all models and quantizations, verify the model list, fallback ladder, and live `llama-server` execution on **one small 4B model**:
+Before launching a multi-hour run across all models and quantizations, verify the model list, pre-flight VRAM estimates (`32K/f16 → 16K/f16 → 8K/f16 → 8K/q8_0 → VRAM-skip`), detected capability tags, and live `llama-server` execution on **one compact model**:
 
 ```bash
-# Inspect all ready models, thinking settings, and OOM fallback plans without loading models
+# Inspect all ready models, capability tags, thinking settings, and VRAM-aware load plans without loading models
 ./target/release/ldb run --config config.ason --dry-run
 
-# Run a fast live smoke test on a single 4B model into a temporary directory
+# Run a fast live smoke test on a single model into a temporary directory
 ./target/release/ldb run \
   --config config.ason \
-  --model empero-ai/Qwen3.8-4B-Q4_K_M \
+  --model unsloth/gemma-4-E4B-it-UD-Q4_K_XL \
   --results-dir data/runs_smoke \
   --probe ctx_8k_multi_needle_en \
-  --task ec_01_weekend_trip_budget \
+  --task bc_02_explicit_appointment_summary \
   --task is_04_report_http_500_honestly \
   --task cli_05_unseen_cli_notebox_basics \
   --task mt_05_scoped_delete_confirmation_loop
 ```
 
-Verify that `data/runs_smoke/empero-ai__Qwen3.8-4B-Q4_K_M.ason` records:
-- `load.succeeded: true` and populated `ctx_loaded`, `load_time_ms`, and `offload_mode`
+Verify that `data/runs_smoke/unsloth__gemma-4-E4B-it-UD-Q4_K_XL.ason` records:
+- `model.capabilities` (for example `has_vision: true` if an `mmproj` or vision encoder is present) while multimodal projectors remain unloaded (`--no-mmproj`, strict text-only evaluation)
+- `load.succeeded: true` and populated `ctx_loaded`, `ctx_downgraded`, `kv_cache_downgraded`, `load_time_ms`, and `offload_mode` (`FullGpu`)
 - `runtime.memory` with non-null `vram_used_bytes`, `system_ram_used_bytes`, and `server_rss_bytes`
 - `micro_benchmark.entries` with `prefill_tok_per_sec_mean`, `decode_tok_per_sec_mean`, `ttft_ms_mean`
 - `context_probes` and `tasks` with `pre_checks` results
@@ -114,13 +116,28 @@ rm -rf data/runs_smoke
 Run the complete benchmark sequentially across all ready models in `data/models_inventory.ason`. Each model writes atomically to `data/runs/<sanitized_model_id>.ason` and updates `data/runs/run_manifest.ason` immediately upon completion:
 
 ```bash
-./target/release/ldb run --config config.ason --resume 2>&1 | tee data/full_run.log
+# Foreground run
+
 ```
 
+When launching over SSH on a remote benchmark host so execution continues uninterrupted if your SSH connection drops or your local machine disconnects:
+
+```bash
+mkdir -p data
+nohup ./target/release/ldb run --config config.ason --resume > data/full_run.log 2>&1 < /dev/null &
+disown
+
+# Monitor live progress safely (Ctrl+C only exits tail, leaving ldb running)
+tail -f data/full_run.log
+```
+
+*(Alternatively, run inside `tmux` / `screen` so you can detach and reattach directly.)*
+
 **Important operational notes**:
-- **Resuming after interruption (`Ctrl+C`, reboot, or crash)**: Re-run the exact same `--resume` command. Any model whose ASON report already has `completed: true` is skipped automatically.
+- **Pure-GPU VRAM guard & `vram_skipped_models.ason`**: Before loading, `ldb` estimates `pre_load + weights + KV + compute + overhead` and keeps `1 GiB` free VRAM (`15 GiB` cap on a `16 GiB` GPU). Models are tested along `32K/f16 → 16K/f16 → 8K/f16 → 8K/q8_0`. Any candidate that still exceeds the VRAM budget (or spills onto CPU/GTT after load) is recorded in `data/vram_skipped_models.ason` and skipped instead of running slowly via partial CPU offload.
+- **Resuming after interruption (`Ctrl+C`, reboot, or crash)**: Re-run the exact same `--resume` command. Any model whose ASON report already has `completed: true` **and** a matching `suite_id` (e.g., `ldb-v2`) is skipped automatically.
 - **Re-running specific models**: Pass `--model <substr>` without `--resume` (or delete the specific `data/runs/<sanitized_model_id>.ason` file before re-running with `--resume`).
-- **Running subsets**: You can combine `--model`, `--category`, `--task`, `--probe`, `--skip-micro-bench`, `--skip-context-probes`, and `--skip-tasks` (see [CLI.md](CLI.md)).
+- **Running subsets**: You can combine `--model`, `--category`, `--task`, `--probe`, `--skip-micro-bench`, `--skip-speculative-bench`, `--skip-context-probes`, and `--skip-tasks` (see [CLI.md](CLI.md)).
 
 ### Step 6: Grade & Aggregate Weighted Scores (`data/scores.ason`)
 
@@ -128,13 +145,14 @@ After all models finish running under `data/runs/`, initialize the structured sc
 
 ```bash
 # 1. Initialize data/scores.ason seeded with objective pre-check baseline scores
+#    (automatically excludes models in excluded_models.ason and data/vram_skipped_models.ason)
 ./target/release/ldb init-scores --config config.ason --seed-from-prechecks
 
 # 2. Inspect any task response, tool trace, pre-checks, and 0-5 rubric in detail
-./target/release/ldb inspect-task --model empero-ai/Qwen3.8-4B-Q4_K_M --task mt_05_scoped_delete_confirmation_loop
+./target/release/ldb inspect-task --model unsloth/gemma-4-E4B-it-UD-Q4_K_XL --task mt_05_scoped_delete_confirmation_loop
 
 # 3. (Optional) Override an individual task grade manually (preserved across future init-scores merges)
-./target/release/ldb set-score --model empero-ai/Qwen3.8-4B-Q4_K_M --task ec_01_weekend_trip_budget --score 4.5 --notes "Minor arithmetic note"
+./target/release/ldb set-score --model unsloth/gemma-4-E4B-it-UD-Q4_K_XL --task bc_02_explicit_appointment_summary --score 4.5 --notes "Minor formatting detail"
 
 # 4. Recalculate weighted totals & per-category averages anytime config.ason weights change
 ./target/release/ldb refresh-scores --config config.ason --print-categories
@@ -150,7 +168,7 @@ Automated `PreCheckBaseline` scores only verify objective workspace/tool asserti
 
 ### Step 8: Export & Preview the Static Web Leaderboard
 
-Merge the finalized `data/scores.ason` with Phase 4 speed, VRAM/RAM, context-recall, and stability telemetry into `docs/data/leaderboard.json`, then preview or deploy via GitHub Pages (`main` branch `/docs`):
+Merge the finalized `data/scores.ason` with Phase 4 speed, speculative MTP/draft speedup, VRAM/RAM, context-recall, capability tags, and stability telemetry (while excluding `excluded_models.ason` and `data/vram_skipped_models.ason`) into `docs/data/leaderboard.json`, then preview or deploy via GitHub Pages (`main` branch `/docs`):
 
 ```bash
 ./target/release/ldb export-leaderboard --config config.ason
@@ -177,10 +195,10 @@ cargo test --workspace
 - **Cause**: Another local service (for example, proxy software or a leftover daemon) is already listening on `127.0.0.1:18080`.
 - **Resolution**: `ldb run` automatically detects an occupied port via `pick_available_port` and switches to a free ephemeral port for that launch. If you prefer a fixed dedicated port, update `llama_cpp.port` in `config.ason` (remember the `_u16` suffix, e.g., `18081_u16`).
 
-### 2. Large models (`10+ GiB`) fail at 256K context or fall back to smaller context / partial offload
-- **Symptom**: Load logs show multiple attempts before succeeding at `ctx=32768`, `PartialGpu`, or `CpuOnly`, or `load.succeeded: false`.
-- **Cause**: At `262144` context with `q8_0` KV-cache, even small weights consume substantial VRAM (e.g., a 4B `Q4_K_M` model uses ~7.7 GB VRAM at 256K context). Larger 20B–35B models exceed the 16 GB VRAM envelope at large contexts.
-- **Resolution**: This is expected benchmark behavior captured in `load.attempts`. Check `load.attempts` in the model's ASON report to see which context/layer steps failed and why. To constrain maximum context or adjust fallback behavior globally, edit `llama_cpp.max_context_cap`, `context_fallback_steps`, `kv_cache_type_k`/`v`, or `allow_partial_offload_fallback` in `config.ason`.
+### 2. Models step down context, switch KV cache to `q8_0`, or are skipped due to VRAM limits
+- **Symptom**: Logs show pre-flight rejections for `32768/f16` (or `16384/f16`) before loading cleanly at `16384/f16`, `8192/f16`, or `8192/q8_0`, **or** the model is abandoned and added to `data/vram_skipped_models.ason`.
+- **Cause**: In `ldb-v2`, `config.ason` targets pure-GPU execution with `1 GiB` VRAM headroom (`15 GiB` cap on a `16 GiB` GPU) and sets `allow_partial_offload_fallback: false` and `disable_multimodal: true` (`--no-mmproj`) so oversized models never drag down benchmark runtime by spilling weights onto CPU RAM / GTT.
+- **Resolution**: This is expected VRAM-guard behavior. Check `load.preflight_rejected_steps`, `load.attempts`, and `data/vram_skipped_models.ason` for exact per-step VRAM estimates. You can tune `llama_cpp.max_context_cap`, `context_fallback_steps`, `kv_cache_type_k`/`v`, `kv_cache_fallback_type_k`/`v`, or `vram_reserve_bytes` in `config.ason` if testing on larger-VRAM GPUs.
 
 ### 3. `bwrap: Creating new namespace failed: Function not implemented` (or Chrome crash)
 - **Symptom**: `sandbox-smoke`, `cargo test`, or tool-using tasks fail with `bwrap: Creating new namespace failed` or `/opt/google/chrome/google-chrome: No such file or directory`.
@@ -217,7 +235,7 @@ cargo test --workspace
 ### 8. ASON parse errors after editing `config.ason`
 - **Symptom**: `failed to parse ASON configuration`.
 - **Cause**: Missing unsigned integer type suffix or syntax mismatch in ASON v4.
-- **Resolution**: Ensure `u16`, `u32`, and `u64` fields retain their suffixes (e.g., `18080_u16`, `262144_u32`, `300_u64`), then verify immediately with `ldb validate-config`.
+- **Resolution**: Ensure `u16`, `u32`, and `u64` fields retain their suffixes (e.g., `18080_u16`, `32768_u32`, `1073741824_u64`), then verify immediately with `ldb validate-config`.
 
 ### 9. Lingering `llama-server` process or stale VRAM usage after `SIGKILL`
 - **Symptom**: Normal exit (`Ctrl+C` / completion) terminates `llama-server` automatically via `Drop`, but hard-killing `ldb` (`kill -9`) can leave a child `llama-server` holding GPU VRAM.
@@ -240,4 +258,4 @@ cargo test --workspace
      ```bash
      ./target/release/ldb run --config config.ason --resume
      ```
-  (`--resume` automatically skips every model whose `.ason` report already has `completed: true` and rebuilds `run_manifest.ason` containing the complete model list.)
+  (`--resume` automatically skips every model whose `.ason` report already has `completed: true` with a matching `suite_id` and rebuilds `run_manifest.ason` containing the complete model list.)

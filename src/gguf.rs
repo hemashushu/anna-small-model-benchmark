@@ -104,6 +104,18 @@ pub struct GgufMetadata {
     pub attention_value_length: Option<u64>,
     /// Sliding window attention length (`<arch>.attention.sliding_window`).
     pub attention_sliding_window: Option<u64>,
+    /// Per-head key dimension used by SWA layers (`<arch>.attention.key_length_swa`).
+    #[serde(default)]
+    pub attention_key_length_swa: Option<u64>,
+    /// Per-head value dimension used by SWA layers (`<arch>.attention.value_length_swa`).
+    #[serde(default)]
+    pub attention_value_length_swa: Option<u64>,
+    /// Per-layer boolean pattern where `true` marks sliding-window layers (`<arch>.attention.sliding_window_pattern`).
+    #[serde(default)]
+    pub attention_sliding_window_pattern: Option<Vec<bool>>,
+    /// Number of top layers reusing earlier KV caches without allocating new KV buffers (`<arch>.attention.shared_kv_layers`).
+    #[serde(default)]
+    pub attention_shared_kv_layers: Option<u64>,
     /// Full-attention layer interval for hybrid recurrent models (`<arch>.full_attention_interval`).
     pub full_attention_interval: Option<u64>,
     /// State-space model recurrent state size (`<arch>.ssm.state_size`).
@@ -205,6 +217,7 @@ enum ParsedScalar {
     U64(u64),
     Bool(bool),
     U64Array(Vec<u64>),
+    BoolArray(Vec<bool>),
 }
 
 /// Parses GGUF header metadata and tensor dimensions from `path`.
@@ -327,6 +340,10 @@ fn should_capture_key(key: &str) -> bool {
         || key.ends_with(".attention.key_length")
         || key.ends_with(".attention.value_length")
         || key.ends_with(".attention.sliding_window")
+        || key.ends_with(".attention.key_length_swa")
+        || key.ends_with(".attention.value_length_swa")
+        || key.ends_with(".attention.sliding_window_pattern")
+        || key.ends_with(".attention.shared_kv_layers")
         || key.ends_with(".full_attention_interval")
         || key.ends_with(".ssm.state_size")
         || key.ends_with(".ssm.conv_kernel")
@@ -370,6 +387,17 @@ fn build_metadata(
         resolve_arch_u64(kv, architecture.as_deref(), "attention.value_length");
     let attention_sliding_window =
         resolve_arch_u64(kv, architecture.as_deref(), "attention.sliding_window");
+    let attention_key_length_swa =
+        resolve_arch_u64(kv, architecture.as_deref(), "attention.key_length_swa");
+    let attention_value_length_swa =
+        resolve_arch_u64(kv, architecture.as_deref(), "attention.value_length_swa");
+    let attention_sliding_window_pattern = resolve_arch_bool_list(
+        kv,
+        architecture.as_deref(),
+        "attention.sliding_window_pattern",
+    );
+    let attention_shared_kv_layers =
+        resolve_arch_u64(kv, architecture.as_deref(), "attention.shared_kv_layers");
     let full_attention_interval =
         resolve_arch_u64(kv, architecture.as_deref(), "full_attention_interval");
     let ssm_state_size = resolve_arch_u64(kv, architecture.as_deref(), "ssm.state_size");
@@ -422,6 +450,10 @@ fn build_metadata(
         attention_key_length,
         attention_value_length,
         attention_sliding_window,
+        attention_key_length_swa,
+        attention_value_length_swa,
+        attention_sliding_window_pattern,
+        attention_shared_kv_layers,
         full_attention_interval,
         ssm_state_size,
         ssm_conv_kernel,
@@ -519,6 +551,34 @@ fn resolve_arch_u64_list(
     None
 }
 
+fn resolve_arch_bool_list(
+    kv: &HashMap<String, ParsedScalar>,
+    architecture: Option<&str>,
+    suffix: &str,
+) -> Option<Vec<bool>> {
+    let extract = |val: &ParsedScalar| -> Option<Vec<bool>> {
+        match val {
+            ParsedScalar::BoolArray(arr) if !arr.is_empty() => Some(arr.clone()),
+            _ => None,
+        }
+    };
+    if let Some(arch) = architecture {
+        let exact_key = format!("{arch}.{suffix}");
+        if let Some(val) = kv.get(&exact_key).and_then(extract) {
+            return Some(val);
+        }
+    }
+    let dotted_suffix = format!(".{suffix}");
+    for (k, v) in kv {
+        if k.ends_with(&dotted_suffix)
+            && let Some(val) = extract(v)
+        {
+            return Some(val);
+        }
+    }
+    None
+}
+
 fn inspect_chat_template(template: Option<&str>) -> (bool, bool, bool, bool) {
     let Some(tpl) = template else {
         return (false, false, false, false);
@@ -562,7 +622,8 @@ fn is_draft_metadata(model_type: Option<&str>, architecture: Option<&str>) -> bo
         if matches!(
             lower.as_str(),
             "dflash" | "dspark" | "eagle" | "eagle3" | "mtp"
-        ) {
+        ) || lower.ends_with("-assistant")
+        {
             return true;
         }
     }
@@ -698,6 +759,16 @@ fn read_scalar_for_capture<R: Read + Seek>(
             let raw_elem = read_u32(reader, path)?;
             let elem_type = GgufValueType::from_u32(raw_elem, path)?;
             let count = read_u64(reader, path)?;
+            if count <= MAX_CAPTURED_ARRAY_LEN && elem_type == GgufValueType::Bool {
+                let mut vals = Vec::with_capacity(count as usize);
+                for _ in 0..count {
+                    match read_scalar_for_capture(reader, elem_type, path)? {
+                        Some(ParsedScalar::Bool(b)) => vals.push(b),
+                        _ => vals.push(false),
+                    }
+                }
+                return Ok(Some(ParsedScalar::BoolArray(vals)));
+            }
             if count <= MAX_CAPTURED_ARRAY_LEN
                 && matches!(
                     elem_type,
@@ -1078,5 +1149,15 @@ mod tests {
         let df_meta = parse_gguf_metadata(&dflash).unwrap();
         assert!(df_meta.is_draft_model);
         assert!(df_meta.is_auxiliary);
+
+        let gemma_assist = temp_gguf_path("gemma4_assistant.gguf");
+        write_synthetic_gguf(
+            &gemma_assist,
+            &[("general.architecture", SynthKv::Str("gemma4-assistant"))],
+            &[("blk.0.weight", &[64, 64])],
+        );
+        let ga_meta = parse_gguf_metadata(&gemma_assist).unwrap();
+        assert!(ga_meta.is_draft_model);
+        assert!(ga_meta.is_auxiliary);
     }
 }
