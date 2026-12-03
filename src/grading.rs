@@ -80,6 +80,8 @@ pub struct ExportGradingPacketsOptions {
     pub category_filters: Vec<String>,
     /// Restrict export to task IDs matching exact ID or substring (empty = all tasks).
     pub task_filters: Vec<String>,
+    /// Model IDs (excluded + VRAM-skipped) to exclude completely from grading packets.
+    pub excluded_model_ids: HashSet<String>,
     /// Destination directory for `<task_id>.ason`, `index.ason`, and `mapping.ason`.
     pub output_dir: PathBuf,
 }
@@ -91,6 +93,7 @@ impl Default for ExportGradingPacketsOptions {
             include_reviewed: false,
             category_filters: Vec::new(),
             task_filters: Vec::new(),
+            excluded_model_ids: HashSet::new(),
             output_dir: PathBuf::from(DEFAULT_PACKETS_DIR),
         }
     }
@@ -361,9 +364,20 @@ pub fn export_grading_packets(
         )));
     }
 
+    let active_entries: Vec<_> = manifest
+        .models
+        .iter()
+        .filter(|m| !opts.excluded_model_ids.contains(&m.model_id))
+        .collect();
+    if active_entries.is_empty() {
+        return Err(GradingError::Validation(
+            "no active (non-excluded) models remain in manifest".to_string(),
+        ));
+    }
+
     let mut reports_by_model: HashMap<String, ModelRunReport> =
-        HashMap::with_capacity(manifest.models.len());
-    for entry in &manifest.models {
+        HashMap::with_capacity(active_entries.len());
+    for entry in &active_entries {
         let report_path = results_dir.join(&entry.report_file);
         let report = read_model_report_ason(&report_path)?;
         reports_by_model.insert(report.model.id.clone(), report);
@@ -398,17 +412,14 @@ pub fn export_grading_packets(
         source,
     })?;
 
-    let cand_width = manifest.models.len().to_string().len().max(2);
+    let cand_width = active_entries.len().to_string().len().max(2);
     let mut index_entries = Vec::new();
-    let mut mapping_entries = Vec::with_capacity(matched_tasks.len() * manifest.models.len());
+    let mut mapping_entries = Vec::with_capacity(matched_tasks.len() * active_entries.len());
     let mut total_candidates_exported = 0usize;
 
     for task in &matched_tasks {
-        let mut ordered_models: Vec<&str> = manifest
-            .models
-            .iter()
-            .map(|m| m.model_id.as_str())
-            .collect();
+        let mut ordered_models: Vec<&str> =
+            active_entries.iter().map(|m| m.model_id.as_str()).collect();
         if opts.blind {
             ordered_models.sort_by(|a, b| {
                 blind_order_key(&task.id, a)

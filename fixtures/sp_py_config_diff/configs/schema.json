@@ -1,0 +1,32 @@
+{
+  "required_sections": [
+    "server",
+    "storage"
+  ],
+  "rules": {
+    "server.port": {
+      "type": "int",
+      "min": 1024,
+      "max": 65535
+    },
+    "server.workers": {
+      "type": "int",
+      "min": 1,
+      "max": 32
+    },
+    "server.log_level": {
+      "type": "enum",
+      "values": [
+        "DEBUG",
+        "INFO",
+        "WARN",
+        "ERROR"
+      ]
+    },
+    "storage.max_gb": {
+      "type": "int",
+      "min": 1,
+      "max": 2000
+    }
+  }
+}

@@ -1,9 +1,10 @@
 //! Sequential `llama-server` lifecycle controller with OOM fallback ladder.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, BufReader};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -13,6 +14,7 @@ use crate::config::{AppConfig, LlamaCppConfig};
 use crate::discovery::DiscoveredModel;
 use crate::llama_client::{LlamaClient, ServerProps};
 use crate::telemetry::{MemorySnapshot, capture_memory_snapshot, resolve_thinking_enabled};
+use crate::vram::{LoadPlanCandidate, build_vram_aware_load_plan};
 
 /// GPU/CPU layer offload mode achieved when loading a model.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -30,16 +32,24 @@ pub enum OffloadMode {
     CpuOnly,
 }
 
-/// Outcome of a single attempt on the OOM fallback ladder.
+/// Outcome of a single attempt on the VRAM-aware OOM fallback ladder.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct LoadAttemptRecord {
     /// Context size requested for this attempt.
     pub ctx_requested: u32,
+    /// KV-cache key type requested for this attempt.
+    pub kv_cache_type_k: String,
+    /// KV-cache value type requested for this attempt.
+    pub kv_cache_type_v: String,
     /// `--n-gpu-layers` argument passed for this attempt.
     pub gpu_layers: i32,
     /// Intended offload mode for this attempt.
     pub offload_mode: OffloadMode,
-    /// Whether `llama-server` reached `/health` `"ok"`.
+    /// Pre-flight estimated total VRAM in bytes.
+    pub estimated_vram_bytes: Option<u64>,
+    /// Measured idle GPU VRAM usage in bytes after server startup, if reached.
+    pub actual_idle_vram_bytes: Option<u64>,
+    /// Whether `llama-server` reached `/health` `"ok"` and passed VRAM/offload guards.
     pub succeeded: bool,
     /// Duration of this load attempt in milliseconds.
     pub elapsed_ms: f64,
@@ -60,16 +70,96 @@ pub struct ModelLoadReport {
     pub offload_mode: Option<OffloadMode>,
     /// `--n-gpu-layers` value used by the successful load.
     pub gpu_layers_loaded: Option<i32>,
-    /// Configured KV-cache type for K.
+    /// Effective KV-cache type for K.
     pub kv_cache_type_k: String,
-    /// Configured KV-cache type for V.
+    /// Effective KV-cache type for V.
     pub kv_cache_type_v: String,
     /// Whether Flash Attention was enabled.
     pub flash_attn: bool,
+    /// Configured GPU VRAM budget in bytes (`total - reserve`), if known.
+    pub vram_budget_bytes: Option<u64>,
+    /// Total GPU VRAM in bytes, if detected.
+    pub vram_total_bytes: Option<u64>,
+    /// Pre-flight estimated VRAM for the loaded configuration (or minimum across rejected steps).
+    pub estimated_vram_bytes: Option<u64>,
+    /// Whether context length was stepped down below the primary target (e.g., 32K -> 16K/8K).
+    pub ctx_downgraded: bool,
+    /// Whether KV-cache quantization was downgraded (e.g., `f16` -> `q8_0`).
+    pub kv_cache_downgraded: bool,
+    /// Whether this model was abandoned because no configuration fits inside the VRAM budget.
+    pub vram_skipped: bool,
+    /// Diagnostic summaries of candidates rejected pre-flight for exceeding VRAM budget.
+    pub preflight_rejected_steps: Vec<String>,
     /// Chronological list of all load attempts executed.
     pub attempts: Vec<LoadAttemptRecord>,
     /// Terminal error summary when `succeeded == false`.
     pub error: Option<String>,
+}
+
+/// CLI flag capabilities probed from `<server_bin> --help`.
+#[derive(Debug, Clone, Default)]
+pub struct ServerCliCapabilities {
+    /// Supports `--no-mmproj` to disable automatic multimodal projector loading.
+    pub supports_no_mmproj: bool,
+    /// Supports `--no-mmproj-auto`.
+    pub supports_no_mmproj_auto: bool,
+    /// Supports `--model-draft` / `--spec-draft-model`.
+    pub supports_model_draft: bool,
+    /// Supports `--spec-type`.
+    pub supports_spec_type: bool,
+    /// Supports `--spec-type none`.
+    pub supports_spec_type_none: bool,
+    /// Supports `--spec-type draft-mtp`.
+    pub supports_spec_draft_mtp: bool,
+    /// Supports `--spec-type draft-dflash`.
+    pub supports_spec_draft_dflash: bool,
+    /// Supports `--spec-type draft-dspark`.
+    pub supports_spec_draft_dspark: bool,
+    /// Supports `--spec-type draft-eagle3`.
+    pub supports_spec_draft_eagle3: bool,
+}
+
+/// Probes `<server_bin> --help` once and caches the supported optional CLI flags.
+pub fn probe_server_cli_capabilities(server_bin: &str) -> ServerCliCapabilities {
+    static CACHE: OnceLock<Mutex<HashMap<String, ServerCliCapabilities>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(guard) = cache.lock()
+        && let Some(caps) = guard.get(server_bin)
+    {
+        return caps.clone();
+    }
+
+    let caps = match Command::new(server_bin).arg("--help").output() {
+        Ok(out) => {
+            let text = format!(
+                "{}\n{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            parse_server_help_capabilities(&text)
+        }
+        Err(_) => ServerCliCapabilities::default(),
+    };
+
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(server_bin.to_string(), caps.clone());
+    }
+    caps
+}
+
+fn parse_server_help_capabilities(help_text: &str) -> ServerCliCapabilities {
+    ServerCliCapabilities {
+        supports_no_mmproj: help_text.contains("--no-mmproj"),
+        supports_no_mmproj_auto: help_text.contains("--no-mmproj-auto"),
+        supports_model_draft: help_text.contains("--model-draft")
+            || help_text.contains("--spec-draft-model"),
+        supports_spec_type: help_text.contains("--spec-type"),
+        supports_spec_type_none: help_text.contains("--spec-type") && help_text.contains("none"),
+        supports_spec_draft_mtp: help_text.contains("draft-mtp"),
+        supports_spec_draft_dflash: help_text.contains("draft-dflash"),
+        supports_spec_draft_dspark: help_text.contains("draft-dspark"),
+        supports_spec_draft_eagle3: help_text.contains("draft-eagle3"),
+    }
 }
 
 /// Active running `llama-server` instance owned by the benchmark runner.
@@ -84,23 +174,66 @@ pub struct LlamaServerHandle {
 }
 
 impl LlamaServerHandle {
-    /// Launches `llama-server` sequentially across the configured OOM fallback ladder.
+    /// Launches `llama-server` sequentially across the VRAM-aware fallback ladder.
     ///
-    /// Returns `(Ok(handle))` on the first successful configuration or `(Err(load_report))`
-    /// after all fallback steps fail.
+    /// Returns `Ok(handle)` on the first configuration that fits within the GPU VRAM budget
+    /// without silent CPU layer spill, or `Err(load_report)` (with `vram_skipped = true`
+    /// when VRAM constraints prevented loading).
     pub fn launch_with_fallback(
         model: &DiscoveredModel,
         config: &AppConfig,
     ) -> Result<Self, Box<ModelLoadReport>> {
         let cfg = &config.llama_cpp;
         let thinking_enabled = resolve_thinking_enabled(model, &config.runtime);
-        let plan = build_load_plan(model, cfg);
+        let cli_caps = probe_server_cli_capabilities(&cfg.server_bin);
         let load_timeout = Duration::from_secs(config.runtime.load_timeout_secs);
 
         let pre_load_memory = capture_memory_snapshot(None);
+        let vram_plan = build_vram_aware_load_plan(model, cfg, &pre_load_memory);
+
+        let preflight_rejected_steps: Vec<String> = vram_plan
+            .rejected_candidates
+            .iter()
+            .map(format_candidate_estimate)
+            .collect();
+
+        if vram_plan.eligible_candidates.is_empty() {
+            let reason = format!(
+                "pre-flight VRAM estimate exceeds budget ({}) even at lowest context/KV step",
+                vram_plan
+                    .vram_budget_bytes
+                    .map_or_else(|| "unknown".to_string(), format_gib)
+            );
+            return Err(Box::new(ModelLoadReport {
+                succeeded: false,
+                load_time_ms: None,
+                ctx_loaded: None,
+                offload_mode: None,
+                gpu_layers_loaded: None,
+                kv_cache_type_k: cfg.kv_cache_type_k.clone(),
+                kv_cache_type_v: cfg.kv_cache_type_v.clone(),
+                flash_attn: cfg.flash_attn,
+                vram_budget_bytes: vram_plan.vram_budget_bytes,
+                vram_total_bytes: vram_plan.vram_total_bytes,
+                estimated_vram_bytes: vram_plan.min_estimated_vram_bytes,
+                ctx_downgraded: false,
+                kv_cache_downgraded: false,
+                vram_skipped: true,
+                preflight_rejected_steps,
+                attempts: Vec::new(),
+                error: Some(reason),
+            }));
+        }
+
+        let mut baseline_extra = Vec::new();
+        if cli_caps.supports_spec_type_none {
+            baseline_extra.push("--spec-type".to_string());
+            baseline_extra.push("none".to_string());
+        }
+
         let mut attempts = Vec::new();
 
-        for (ctx_req, ngl, offload_mode) in plan {
+        for cand in vram_plan.eligible_candidates {
             let effective_port = pick_available_port(&cfg.host, cfg.port);
             if effective_port != cfg.port && attempts.is_empty() {
                 eprintln!(
@@ -113,43 +246,125 @@ impl LlamaServerHandle {
             match try_single_launch(
                 model,
                 cfg,
+                &cli_caps,
                 effective_port,
                 &client,
-                ctx_req,
-                ngl,
+                cand.ctx_requested,
+                &cand.kv_cache_type_k,
+                &cand.kv_cache_type_v,
+                cand.gpu_layers,
                 thinking_enabled,
+                &baseline_extra,
                 load_timeout,
             ) {
-                Ok((mut child, props, log_threads)) => {
+                Ok((mut child, props, log_threads, ring)) => {
                     let elapsed_ms = attempt_start.elapsed().as_secs_f64() * 1000.0;
                     let idle_loaded_memory = capture_memory_snapshot(Some(child.id()));
-                    let ctx_loaded = props.n_ctx.unwrap_or(ctx_req);
+                    let actual_vram = idle_loaded_memory.vram_used_bytes;
 
+                    // Verify process is still alive.
+                    if let Ok(Some(status)) = child.try_wait() {
+                        attempts.push(LoadAttemptRecord {
+                            ctx_requested: cand.ctx_requested,
+                            kv_cache_type_k: cand.kv_cache_type_k,
+                            kv_cache_type_v: cand.kv_cache_type_v,
+                            gpu_layers: cand.gpu_layers,
+                            offload_mode: cand.offload_mode,
+                            estimated_vram_bytes: Some(cand.vram_estimate.total_estimated_bytes),
+                            actual_idle_vram_bytes: actual_vram,
+                            succeeded: false,
+                            elapsed_ms,
+                            error_summary: Some(format!(
+                                "llama-server exited ({status}) immediately after health ok"
+                            )),
+                        });
+                        continue;
+                    }
+
+                    // Post-load VRAM budget guard.
+                    if let (Some(budget), Some(used)) = (vram_plan.vram_budget_bytes, actual_vram)
+                        && used > budget
+                    {
+                        let msg = format!(
+                            "post-load VRAM {} exceeds budget {}",
+                            format_gib(used),
+                            format_gib(budget)
+                        );
+                        eprintln!("  [vram-guard] {} -> retrying lower tier", msg);
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        thread::sleep(Duration::from_millis(250));
+                        attempts.push(LoadAttemptRecord {
+                            ctx_requested: cand.ctx_requested,
+                            kv_cache_type_k: cand.kv_cache_type_k,
+                            kv_cache_type_v: cand.kv_cache_type_v,
+                            gpu_layers: cand.gpu_layers,
+                            offload_mode: cand.offload_mode,
+                            estimated_vram_bytes: Some(cand.vram_estimate.total_estimated_bytes),
+                            actual_idle_vram_bytes: actual_vram,
+                            succeeded: false,
+                            elapsed_ms,
+                            error_summary: Some(msg),
+                        });
+                        continue;
+                    }
+
+                    // Silent partial CPU offload guard when FullGpu was required.
+                    if cand.offload_mode == OffloadMode::FullGpu
+                        && let Some((offloaded, total)) = detect_partial_offload_from_logs(&ring)
+                    {
+                        let msg = format!(
+                            "detected silent partial CPU offload ({offloaded}/{total} layers on GPU)"
+                        );
+                        eprintln!("  [vram-guard] {} -> retrying lower tier", msg);
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        thread::sleep(Duration::from_millis(250));
+                        attempts.push(LoadAttemptRecord {
+                            ctx_requested: cand.ctx_requested,
+                            kv_cache_type_k: cand.kv_cache_type_k,
+                            kv_cache_type_v: cand.kv_cache_type_v,
+                            gpu_layers: cand.gpu_layers,
+                            offload_mode: cand.offload_mode,
+                            estimated_vram_bytes: Some(cand.vram_estimate.total_estimated_bytes),
+                            actual_idle_vram_bytes: actual_vram,
+                            succeeded: false,
+                            elapsed_ms,
+                            error_summary: Some(msg),
+                        });
+                        continue;
+                    }
+
+                    let ctx_loaded = props.n_ctx.unwrap_or(cand.ctx_requested);
                     attempts.push(LoadAttemptRecord {
-                        ctx_requested: ctx_req,
-                        gpu_layers: ngl,
-                        offload_mode: offload_mode.clone(),
+                        ctx_requested: cand.ctx_requested,
+                        kv_cache_type_k: cand.kv_cache_type_k.clone(),
+                        kv_cache_type_v: cand.kv_cache_type_v.clone(),
+                        gpu_layers: cand.gpu_layers,
+                        offload_mode: cand.offload_mode.clone(),
+                        estimated_vram_bytes: Some(cand.vram_estimate.total_estimated_bytes),
+                        actual_idle_vram_bytes: actual_vram,
                         succeeded: true,
                         elapsed_ms,
                         error_summary: None,
                     });
 
-                    // Verify process is still alive before returning handle.
-                    if let Ok(Some(status)) = child.try_wait() {
-                        attempts.last_mut().expect_none_cleanup_note();
-                        let _ = status;
-                        continue;
-                    }
-
                     let load_report = ModelLoadReport {
                         succeeded: true,
                         load_time_ms: Some(elapsed_ms),
                         ctx_loaded: Some(ctx_loaded),
-                        offload_mode: Some(offload_mode),
-                        gpu_layers_loaded: Some(ngl),
-                        kv_cache_type_k: cfg.kv_cache_type_k.clone(),
-                        kv_cache_type_v: cfg.kv_cache_type_v.clone(),
+                        offload_mode: Some(cand.offload_mode),
+                        gpu_layers_loaded: Some(cand.gpu_layers),
+                        kv_cache_type_k: cand.kv_cache_type_k,
+                        kv_cache_type_v: cand.kv_cache_type_v,
                         flash_attn: cfg.flash_attn,
+                        vram_budget_bytes: vram_plan.vram_budget_bytes,
+                        vram_total_bytes: vram_plan.vram_total_bytes,
+                        estimated_vram_bytes: Some(cand.vram_estimate.total_estimated_bytes),
+                        ctx_downgraded: cand.ctx_downgraded,
+                        kv_cache_downgraded: cand.kv_cache_downgraded,
+                        vram_skipped: false,
+                        preflight_rejected_steps,
                         attempts,
                         error: None,
                     };
@@ -167,9 +382,13 @@ impl LlamaServerHandle {
                 Err(err_msg) => {
                     let elapsed_ms = attempt_start.elapsed().as_secs_f64() * 1000.0;
                     attempts.push(LoadAttemptRecord {
-                        ctx_requested: ctx_req,
-                        gpu_layers: ngl,
-                        offload_mode,
+                        ctx_requested: cand.ctx_requested,
+                        kv_cache_type_k: cand.kv_cache_type_k,
+                        kv_cache_type_v: cand.kv_cache_type_v,
+                        gpu_layers: cand.gpu_layers,
+                        offload_mode: cand.offload_mode,
+                        estimated_vram_bytes: Some(cand.vram_estimate.total_estimated_bytes),
+                        actual_idle_vram_bytes: None,
                         succeeded: false,
                         elapsed_ms,
                         error_summary: Some(err_msg),
@@ -182,6 +401,7 @@ impl LlamaServerHandle {
             .last()
             .and_then(|a| a.error_summary.clone())
             .unwrap_or_else(|| "all load attempts failed".to_string());
+        let vram_skipped = !cfg.allow_partial_offload_fallback;
 
         Err(Box::new(ModelLoadReport {
             succeeded: false,
@@ -192,9 +412,131 @@ impl LlamaServerHandle {
             kv_cache_type_k: cfg.kv_cache_type_k.clone(),
             kv_cache_type_v: cfg.kv_cache_type_v.clone(),
             flash_attn: cfg.flash_attn,
+            vram_budget_bytes: vram_plan.vram_budget_bytes,
+            vram_total_bytes: vram_plan.vram_total_bytes,
+            estimated_vram_bytes: vram_plan.min_estimated_vram_bytes,
+            ctx_downgraded: false,
+            kv_cache_downgraded: false,
+            vram_skipped,
+            preflight_rejected_steps,
             attempts,
             error: Some(last_err),
         }))
+    }
+
+    /// Launches a short-lived `llama-server` instance with speculative decoding enabled
+    /// (native MTP or external draft model) for speed & VRAM delta measurement.
+    pub fn launch_speculative(
+        model: &DiscoveredModel,
+        config: &AppConfig,
+        ctx_req: u32,
+        kv_k: &str,
+        kv_v: &str,
+        spec_type_arg: Option<&str>,
+        draft_model_path: Option<&Path>,
+    ) -> Result<Self, String> {
+        let cfg = &config.llama_cpp;
+        let cli_caps = probe_server_cli_capabilities(&cfg.server_bin);
+        let thinking_enabled = resolve_thinking_enabled(model, &config.runtime);
+        let load_timeout = Duration::from_secs(config.runtime.load_timeout_secs);
+
+        let mut extra_flags = Vec::new();
+        if let Some(st) = spec_type_arg
+            && cli_caps.supports_spec_type
+        {
+            extra_flags.push("--spec-type".to_string());
+            extra_flags.push(st.to_string());
+        }
+        if let Some(dp) = draft_model_path {
+            if !cli_caps.supports_model_draft {
+                return Err("llama-server does not support --model-draft".to_string());
+            }
+            extra_flags.push("--model-draft".to_string());
+            extra_flags.push(dp.to_string_lossy().into_owned());
+        }
+        if extra_flags.is_empty() {
+            return Err("llama-server lacks speculative decoding CLI flags".to_string());
+        }
+
+        let pre_load_memory = capture_memory_snapshot(None);
+        let (_, budget) = crate::vram::resolve_vram_budget(cfg, &pre_load_memory);
+        let effective_port = pick_available_port(&cfg.host, cfg.port);
+        let client = LlamaClient::new(cfg.host.clone(), effective_port);
+        let attempt_start = Instant::now();
+
+        let (mut child, props, log_threads, ring) = try_single_launch(
+            model,
+            cfg,
+            &cli_caps,
+            effective_port,
+            &client,
+            ctx_req,
+            kv_k,
+            kv_v,
+            cfg.gpu_layers,
+            thinking_enabled,
+            &extra_flags,
+            load_timeout,
+        )?;
+        let elapsed_ms = attempt_start.elapsed().as_secs_f64() * 1000.0;
+        let idle_loaded_memory = capture_memory_snapshot(Some(child.id()));
+
+        if let Ok(Some(status)) = child.try_wait() {
+            return Err(format!(
+                "speculative llama-server exited immediately ({status})"
+            ));
+        }
+        if let (Some(b), Some(used)) = (budget, idle_loaded_memory.vram_used_bytes)
+            && used > b
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!(
+                "speculative load exceeded VRAM budget ({} > {})",
+                format_gib(used),
+                format_gib(b)
+            ));
+        }
+        if cfg.gpu_layers > 0
+            && let Some((offloaded, total)) = detect_partial_offload_from_logs(&ring)
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!(
+                "speculative load triggered CPU offload ({offloaded}/{total} layers)"
+            ));
+        }
+
+        let ctx_loaded = props.n_ctx.unwrap_or(ctx_req);
+        let load_report = ModelLoadReport {
+            succeeded: true,
+            load_time_ms: Some(elapsed_ms),
+            ctx_loaded: Some(ctx_loaded),
+            offload_mode: Some(OffloadMode::FullGpu),
+            gpu_layers_loaded: Some(cfg.gpu_layers),
+            kv_cache_type_k: kv_k.to_string(),
+            kv_cache_type_v: kv_v.to_string(),
+            flash_attn: cfg.flash_attn,
+            vram_budget_bytes: budget,
+            vram_total_bytes: pre_load_memory.vram_total_bytes,
+            estimated_vram_bytes: None,
+            ctx_downgraded: false,
+            kv_cache_downgraded: false,
+            vram_skipped: false,
+            preflight_rejected_steps: Vec::new(),
+            attempts: Vec::new(),
+            error: None,
+        };
+
+        Ok(Self {
+            child,
+            client,
+            load_report,
+            props,
+            pre_load_memory,
+            idle_loaded_memory,
+            _log_threads: log_threads,
+        })
     }
 
     /// Returns the OS PID of the running `llama-server` child process.
@@ -237,17 +579,36 @@ impl Drop for LlamaServerHandle {
     }
 }
 
-trait AttemptNoteHelper {
-    fn expect_none_cleanup_note(&mut self);
+/// Formats a candidate step summary (`"<ctx>/<kv>: est X.XX GiB"`).
+pub fn format_candidate_estimate(cand: &LoadPlanCandidate) -> String {
+    format!(
+        "{}/{}-{}: est {}",
+        cand.ctx_requested,
+        cand.kv_cache_type_k,
+        cand.kv_cache_type_v,
+        format_gib(cand.vram_estimate.total_estimated_bytes)
+    )
 }
 
-impl AttemptNoteHelper for Option<&mut LoadAttemptRecord> {
-    fn expect_none_cleanup_note(&mut self) {
-        if let Some(rec) = self {
-            rec.succeeded = false;
-            rec.error_summary = Some("llama-server exited immediately after health ok".to_string());
+fn format_gib(bytes: u64) -> String {
+    format!("{:.2} GiB", bytes as f64 / (1024.0 * 1024.0 * 1024.0))
+}
+
+fn detect_partial_offload_from_logs(ring: &Arc<Mutex<VecDeque<String>>>) -> Option<(u64, u64)> {
+    let guard = ring.lock().ok()?;
+    for line in guard.iter() {
+        let lower = line.to_ascii_lowercase();
+        if let Some(pos) = lower.find("offloaded ")
+            && let Some(after) = lower[pos + "offloaded ".len()..].split_whitespace().next()
+            && let Some((a_str, b_str)) = after.split_once('/')
+            && let (Ok(offloaded), Ok(total)) = (a_str.parse::<u64>(), b_str.parse::<u64>())
+            && total > 0
+            && offloaded < total
+        {
+            return Some((offloaded, total));
         }
     }
+    None
 }
 
 /// Computes the deterministic `(ctx_requested, gpu_layers, OffloadMode)` fallback ladder.
@@ -255,65 +616,11 @@ pub fn build_load_plan(
     model: &DiscoveredModel,
     cfg: &LlamaCppConfig,
 ) -> Vec<(u32, i32, OffloadMode)> {
-    let initial_ctx = model
-        .metadata
-        .context_length
-        .map(|c| c.min(u64::from(cfg.max_context_cap)) as u32)
-        .filter(|&c| c > 0)
-        .unwrap_or(cfg.max_context_cap);
-
-    let mut ctx_ladder = vec![initial_ctx];
-    for &step in &cfg.context_fallback_steps {
-        if step < initial_ctx && !ctx_ladder.contains(&step) {
-            ctx_ladder.push(step);
-        }
-    }
-
-    let primary_mode = if cfg.gpu_layers == 0 {
-        OffloadMode::CpuOnly
-    } else {
-        OffloadMode::FullGpu
-    };
-
-    let mut plan = Vec::new();
-    for &ctx in &ctx_ladder {
-        plan.push((ctx, cfg.gpu_layers, primary_mode.clone()));
-    }
-
-    if cfg.allow_partial_offload_fallback && cfg.gpu_layers > 0 {
-        let total_layers = model.metadata.block_count;
-        let mut partial_layers: Vec<i32> = match total_layers {
-            Some(total) if total > 4 => {
-                let t = i32::try_from(total).unwrap_or(32);
-                vec![(t * 3) / 4, t / 2, t / 4, 0]
-            }
-            _ => vec![24, 16, 8, 0],
-        };
-        partial_layers.retain(|&n| n >= 0 && n < cfg.gpu_layers);
-        partial_layers.dedup();
-
-        let mut partial_ctxs: Vec<u32> =
-            ctx_ladder.iter().copied().filter(|&c| c <= 32768).collect();
-        if partial_ctxs.is_empty() {
-            partial_ctxs.push(initial_ctx);
-        }
-
-        for ngl in partial_layers {
-            let mode = if ngl == 0 {
-                OffloadMode::CpuOnly
-            } else {
-                OffloadMode::PartialGpu {
-                    gpu_layers: ngl,
-                    total_layers,
-                }
-            };
-            for &ctx in &partial_ctxs {
-                plan.push((ctx, ngl, mode.clone()));
-            }
-        }
-    }
-
-    plan
+    let plan = build_vram_aware_load_plan(model, cfg, &MemorySnapshot::default());
+    plan.eligible_candidates
+        .into_iter()
+        .map(|c| (c.ctx_requested, c.gpu_layers, c.offload_mode))
+        .collect()
 }
 
 /// Queries `<server_bin> --version` once for runtime metadata logging.
@@ -345,17 +652,28 @@ fn pick_available_port(host: &str, preferred_port: u16) -> u16 {
     preferred_port
 }
 
+type LaunchSuccess = (
+    Child,
+    ServerProps,
+    Vec<JoinHandle<()>>,
+    Arc<Mutex<VecDeque<String>>>,
+);
+
 #[allow(clippy::too_many_arguments)]
 fn try_single_launch(
     model: &DiscoveredModel,
     cfg: &LlamaCppConfig,
+    cli_caps: &ServerCliCapabilities,
     port: u16,
     client: &LlamaClient,
     ctx_req: u32,
+    kv_cache_type_k: &str,
+    kv_cache_type_v: &str,
     gpu_layers: i32,
     thinking_enabled: bool,
+    extra_launch_args: &[String],
     load_timeout: Duration,
-) -> Result<(Child, ServerProps, Vec<JoinHandle<()>>), String> {
+) -> Result<LaunchSuccess, String> {
     let model_path = model.canonical_paths.first().unwrap_or(&model.primary_path);
 
     let mut cmd = Command::new(&cfg.server_bin);
@@ -375,14 +693,24 @@ fn try_single_launch(
         .arg("-c")
         .arg(ctx_req.to_string())
         .arg("-ctk")
-        .arg(&cfg.kv_cache_type_k)
+        .arg(kv_cache_type_k)
         .arg("-ctv")
-        .arg(&cfg.kv_cache_type_v)
+        .arg(kv_cache_type_v)
         .arg("--flash-attn")
         .arg(if cfg.flash_attn { "on" } else { "off" })
         .arg("--reasoning")
         .arg(if thinking_enabled { "on" } else { "off" })
-        .arg("--no-warmup")
+        .arg("--no-warmup");
+
+    if cfg.disable_multimodal {
+        if cli_caps.supports_no_mmproj {
+            cmd.arg("--no-mmproj");
+        } else if cli_caps.supports_no_mmproj_auto {
+            cmd.arg("--no-mmproj-auto");
+        }
+    }
+
+    cmd.args(extra_launch_args)
         .args(&cfg.extra_args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -440,7 +768,7 @@ fn try_single_launch(
         }
     };
 
-    Ok((child, props, log_threads))
+    Ok((child, props, log_threads, ring))
 }
 
 fn spawn_log_drainer<R: std::io::Read + Send + 'static>(
@@ -482,6 +810,7 @@ mod tests {
 
     use super::*;
     use crate::config::RepoLayout;
+    use crate::discovery::ModelCapabilities;
     use crate::gguf::GgufMetadata;
 
     fn sample_cfg(allow_partial: bool) -> LlamaCppConfig {
@@ -492,11 +821,17 @@ mod tests {
             host: "127.0.0.1".to_string(),
             port: 18080,
             gpu_layers: 999,
-            kv_cache_type_k: "q8_0".to_string(),
-            kv_cache_type_v: "q8_0".to_string(),
-            max_context_cap: 262_144,
-            context_fallback_steps: vec![131_072, 65_536, 32_768, 16_384, 8192],
+            kv_cache_type_k: "f16".to_string(),
+            kv_cache_type_v: "f16".to_string(),
+            kv_cache_fallback_type_k: "q8_0".to_string(),
+            kv_cache_fallback_type_v: "q8_0".to_string(),
+            max_context_cap: 32_768,
+            context_fallback_steps: vec![16_384, 8192],
             allow_partial_offload_fallback: allow_partial,
+            vram_reserve_bytes: 1_073_741_824,
+            vram_budget_override_bytes: None,
+            disable_multimodal: true,
+            enable_speculative_benchmark: true,
             flash_attn: true,
             extra_args: vec![],
             extra_env: vec![],
@@ -522,6 +857,8 @@ mod tests {
             split_complete: true,
             ready_for_benchmark: true,
             associated_mmproj: vec![],
+            associated_draft_models: vec![],
+            capabilities: ModelCapabilities::default(),
             metadata: GgufMetadata {
                 gguf_version: 3,
                 tensor_count: 1,
@@ -537,6 +874,17 @@ mod tests {
                 quantization_version: None,
                 context_length: ctx,
                 block_count: blocks,
+                embedding_length: None,
+                feed_forward_length: None,
+                attention_head_count: None,
+                attention_head_count_kv: None,
+                attention_key_length: None,
+                attention_value_length: None,
+                attention_sliding_window: None,
+                full_attention_interval: None,
+                ssm_state_size: None,
+                ssm_conv_kernel: None,
+                ssm_inner_size: None,
                 expert_count: None,
                 expert_used_count: None,
                 split_no: None,
@@ -545,40 +893,63 @@ mod tests {
                 has_chat_template: true,
                 chat_template_mentions_tools: true,
                 chat_template_mentions_thinking: true,
+                chat_template_mentions_vision: false,
+                chat_template_mentions_audio: false,
+                has_vision_encoder: false,
+                has_audio_encoder: false,
+                projector_type: None,
+                has_mtp_tensors: false,
+                is_draft_model: false,
                 is_auxiliary: false,
             },
         }
     }
 
     #[test]
-    fn builds_load_plan_for_262k_and_128k_models() {
-        let cfg = sample_cfg(true);
-        let m262 = sample_model(Some(262_144), Some(32));
-        let plan262 = build_load_plan(&m262, &cfg);
-
-        // First 6 entries should be FullGpu descending from 262144 to 8192.
-        let full_ctxs: Vec<u32> = plan262
-            .iter()
-            .filter(|(_, _, mode)| *mode == OffloadMode::FullGpu)
-            .map(|(ctx, _, _)| *ctx)
-            .collect();
+    fn builds_load_plan_for_v2_32k_and_partial_flag() {
+        let cfg = sample_cfg(false);
+        let m128 = sample_model(Some(131_072), Some(32));
+        let plan128 = build_load_plan(&m128, &cfg);
+        assert_eq!(plan128.len(), 4);
         assert_eq!(
-            full_ctxs,
-            vec![262_144, 131_072, 65_536, 32_768, 16_384, 8192]
+            plan128.iter().map(|(c, _, _)| *c).collect::<Vec<_>>(),
+            vec![32_768, 16_384, 8192, 8192]
+        );
+        assert!(
+            plan128
+                .iter()
+                .all(|(_, _, mode)| *mode == OffloadMode::FullGpu)
         );
 
-        // Partial GPU entries should use 24, 16, 8, 0 across <= 32768 contexts.
-        assert!(plan262.iter().any(|(c, ngl, _)| *c == 32_768 && *ngl == 24));
+        let cfg_partial = sample_cfg(true);
+        let plan_partial = build_load_plan(&m128, &cfg_partial);
+        assert!(plan_partial.iter().any(|(_, ngl, _)| *ngl == 24));
         assert!(
-            plan262
+            plan_partial
                 .iter()
                 .any(|(c, ngl, m)| *c == 8192 && *ngl == 0 && *m == OffloadMode::CpuOnly)
         );
+    }
 
-        let m128 = sample_model(Some(131_072), None);
-        let cfg_no_partial = sample_cfg(false);
-        let plan128 = build_load_plan(&m128, &cfg_no_partial);
-        assert_eq!(plan128.len(), 5);
-        assert_eq!(plan128[0].0, 131_072);
+    #[test]
+    fn detects_partial_offload_and_help_flags() {
+        let ring = Arc::new(Mutex::new(VecDeque::from([
+            "llm_load_tensors: offloaded 20/32 layers to GPU".to_string(),
+        ])));
+        assert_eq!(detect_partial_offload_from_logs(&ring), Some((20, 32)));
+
+        let ring_full = Arc::new(Mutex::new(VecDeque::from([
+            "llm_load_tensors: offloaded 32/32 layers to GPU".to_string(),
+        ])));
+        assert_eq!(detect_partial_offload_from_logs(&ring_full), None);
+
+        let caps = parse_server_help_capabilities(
+            "--no-mmproj --model-draft FNAME --spec-type none,draft-mtp,draft-dflash",
+        );
+        assert!(caps.supports_no_mmproj);
+        assert!(caps.supports_model_draft);
+        assert!(caps.supports_spec_type_none);
+        assert!(caps.supports_spec_draft_mtp);
+        assert!(caps.supports_spec_draft_dflash);
     }
 }

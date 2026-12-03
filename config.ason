@@ -21,17 +21,20 @@
         host: "127.0.0.1"
         port: 18080_u16
         gpu_layers: 999
-        kv_cache_type_k: "q8_0"
-        kv_cache_type_v: "q8_0"
-        max_context_cap: 262144_u32
+        kv_cache_type_k: "f16"
+        kv_cache_type_v: "f16"
+        kv_cache_fallback_type_k: "q8_0"
+        kv_cache_fallback_type_v: "q8_0"
+        max_context_cap: 32768_u32
         context_fallback_steps: [
-            131072_u32
-            65536_u32
-            32768_u32
             16384_u32
             8192_u32
         ]
-        allow_partial_offload_fallback: true
+        allow_partial_offload_fallback: false
+        vram_reserve_bytes: 1073741824_u64
+        vram_budget_override_bytes: None
+        disable_multimodal: true
+        enable_speculative_benchmark: true
         flash_attn: true
         extra_args: []
         extra_env: []
@@ -71,6 +74,7 @@
     paths: {
         inventory_file: "data/models_inventory.ason"
         excluded_models_file: "excluded_models.ason"
+        vram_skipped_models_file: "data/vram_skipped_models.ason"
         suite_file: "suite/benchmark_suite.ason"
         results_dir: "data/runs"
         scores_file: "data/scores.ason"
@@ -81,19 +85,59 @@
         max_score_per_task: 5.0
         category_weights: [
             {
-                id: "everyday_communication"
-                display_name: "Everyday Assistance & Communication"
+                id: "basic_communication"
+                display_name: "Basic Communication & Language"
                 weight: 1.5
             }
             {
                 id: "multi_turn_dialogue"
-                display_name: "Multi-Turn Conversation & State Tracking"
+                display_name: "Multi-Turn Dialogue & State Tracking"
                 weight: 1.5
+            }
+            {
+                id: "health_everyday_life"
+                display_name: "Health, Safety & Everyday Life"
+                weight: 1.2
+            }
+            {
+                id: "biology_basics"
+                display_name: "Biology: Animals & Plants"
+                weight: 0.8
+            }
+            {
+                id: "culture_arts_history"
+                display_name: "Culture, Arts & History"
+                weight: 0.8
+            }
+            {
+                id: "logical_reasoning"
+                display_name: "Logical Reasoning"
+                weight: 1.2
+            }
+            {
+                id: "mathematics_spatial"
+                display_name: "Mathematics & Spatial Reasoning"
+                weight: 1.2
+            }
+            {
+                id: "economics_finance"
+                display_name: "Economics & Personal Finance"
+                weight: 0.8
+            }
+            {
+                id: "physics_chemistry"
+                display_name: "Physics & Everyday Chemistry"
+                weight: 0.8
+            }
+            {
+                id: "astronomy_geography"
+                display_name: "Astronomy & Geography"
+                weight: 0.8
             }
             {
                 id: "info_gathering"
                 display_name: "Information Gathering & Synthesis"
-                weight: 1.5
+                weight: 1.2
             }
             {
                 id: "office_productivity"
@@ -111,8 +155,8 @@
                 weight: 1.2
             }
             {
-                id: "cross_platform_cli"
-                display_name: "Cross-Platform CLI & Unfamiliar Tools"
+                id: "cli_operations"
+                display_name: "CLI Operations (Bash & Zsh)"
                 weight: 1.2
             }
             {
@@ -121,9 +165,14 @@
                 weight: 1.2
             }
             {
-                id: "basic_coding_web"
-                display_name: "Basic Coding & Web Creation"
-                weight: 0.6
+                id: "shell_python_coding"
+                display_name: "Shell Script & Python Coding"
+                weight: 0.8
+            }
+            {
+                id: "web_development"
+                display_name: "Web Creation (HTML/CSS/JS)"
+                weight: 0.8
             }
         ]
     }

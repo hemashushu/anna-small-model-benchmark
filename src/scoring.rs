@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::config::{AppConfig, CategoryWeight};
+use crate::config::{AppConfig, CategoryWeight, ConfigError, load_all_excluded_model_ids};
 use crate::runner::{
     RUN_MANIFEST_FILENAME, RunnerError, TaskRunResult, TaskRunStatus, read_model_report_ason,
     read_run_manifest_ason,
@@ -35,6 +35,10 @@ pub enum ScoringError {
     /// Error reading Phase 4 manifest or model run reports.
     #[error(transparent)]
     Runner(#[from] RunnerError),
+
+    /// Error reading excluded or VRAM-skipped model lists.
+    #[error(transparent)]
+    Config(#[from] ConfigError),
 
     /// Score table contents or inputs violated semantic invariants.
     #[error("invalid score table: {0}")]
@@ -246,10 +250,14 @@ pub fn init_score_table(
         })
         .unwrap_or_default();
 
+    let excluded_ids = load_all_excluded_model_ids(config, None, None)?;
     let max_score = config.scoring.max_score_per_task;
     let mut model_records = Vec::with_capacity(manifest.models.len());
 
     for entry in &manifest.models {
+        if excluded_ids.contains(&entry.model_id) {
+            continue;
+        }
         let report_path = results_dir.join(&entry.report_file);
         let report = read_model_report_ason(&report_path)?;
 
@@ -415,6 +423,11 @@ pub fn refresh_score_table(
         .map(|c| c.weight)
         .sum();
     let max_weighted_score = max_score * total_weight;
+
+    let excluded_ids = load_all_excluded_model_ids(config, None, None)?;
+    if !excluded_ids.is_empty() {
+        table.models.retain(|m| !excluded_ids.contains(&m.model_id));
+    }
 
     let mut seen_models = HashSet::new();
     for model in &mut table.models {

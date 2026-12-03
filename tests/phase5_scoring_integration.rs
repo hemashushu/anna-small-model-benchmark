@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use local_desk_bench::config::{AppConfig, RepoLayout};
+use local_desk_bench::discovery::ModelCapabilities;
 use local_desk_bench::grading::{
     ApplyGradesOptions, ExportGradingPacketsOptions, apply_grade_items, compute_grading_status,
     export_grading_packets, read_blind_mapping_ason, read_grade_batch_files,
@@ -36,7 +37,7 @@ fn synthetic_report_for_suite(
             .iter()
             .map(|t| {
                 let total = t.pre_checks.len();
-                let passed = if pass_all || t.category_id == "basic_coding_web" {
+                let passed = if pass_all || t.category_id == "shell_python_coding" {
                     total
                 } else {
                     0
@@ -137,23 +138,33 @@ fn synthetic_report_for_suite(
             primary_path: PathBuf::from("/tmp/m.gguf"),
             part_paths: vec![PathBuf::from("/tmp/m.gguf")],
             associated_mmproj: vec![],
+            associated_draft_models: vec![],
+            capabilities: ModelCapabilities::default(),
             chat_template_mentions_tools: true,
             chat_template_mentions_thinking: true,
         },
         load: ModelLoadReport {
             succeeded: load_succeeded,
             load_time_ms: load_succeeded.then_some(500.0),
-            ctx_loaded: load_succeeded.then_some(131_072),
+            ctx_loaded: load_succeeded.then_some(32_768),
             offload_mode: None,
             gpu_layers_loaded: load_succeeded.then_some(999),
-            kv_cache_type_k: "q8_0".to_string(),
-            kv_cache_type_v: "q8_0".to_string(),
+            kv_cache_type_k: "f16".to_string(),
+            kv_cache_type_v: "f16".to_string(),
             flash_attn: true,
+            vram_budget_bytes: None,
+            vram_total_bytes: None,
+            estimated_vram_bytes: None,
+            ctx_downgraded: false,
+            kv_cache_downgraded: false,
+            vram_skipped: false,
+            preflight_rejected_steps: vec![],
             attempts: vec![],
             error: (!load_succeeded).then_some("OOM".to_string()),
         },
         runtime: None,
         micro_benchmark: None,
+        speculative_benchmark: None,
         context_probes: vec![],
         context_recall_summary: BTreeMap::new(),
         tasks,
@@ -232,9 +243,9 @@ fn init_manual_override_merge_and_weight_refresh_work_end_to_end() {
     .expect("unseeded init");
     assert_eq!(unseeded.models.len(), 3);
     assert_eq!(unseeded.models[0].graded_tasks, 0);
-    assert_eq!(unseeded.models[0].total_tasks, 90);
+    assert_eq!(unseeded.models[0].total_tasks, 180);
 
-    // 2. Seeded init computes weighted scores across all 9 categories
+    // 2. Seeded init computes weighted scores across all 18 categories
     let mut seeded = init_score_table(
         &cfg,
         &suite,
@@ -247,7 +258,7 @@ fn init_manual_override_merge_and_weight_refresh_work_end_to_end() {
     )
     .expect("seeded init");
     assert_eq!(seeded.models[0].model_id, "test/strong-4b");
-    assert_eq!(seeded.models[0].graded_tasks, 90);
+    assert_eq!(seeded.models[0].graded_tasks, 180);
     assert!((seeded.models[0].weighted_pct - 100.0).abs() < 1e-9);
     assert_eq!(seeded.models[2].model_id, "test/failed-load");
     assert!((seeded.models[2].weighted_total_score - 0.0).abs() < 1e-9);
@@ -300,7 +311,7 @@ fn init_manual_override_merge_and_weight_refresh_work_end_to_end() {
     cfg.scoring
         .category_weights
         .iter_mut()
-        .find(|c| c.id == "basic_coding_web")
+        .find(|c| c.id == "shell_python_coding")
         .expect("coding weight")
         .weight = 10.0;
     refresh_score_table(&mut refreshed, &cfg, Some(&suite)).expect("refresh");
@@ -377,7 +388,7 @@ fn blind_grading_packet_export_unblinding_and_resume_work_end_to_end() {
     .expect("seeded init");
 
     // Pick 1 single-turn task and 1 ScriptedMultiTurn task for focused verification.
-    let text_task_id = "ec_01_weekend_trip_budget";
+    let text_task_id = "bc_02_explicit_appointment_summary";
     let mt_task = suite
         .tasks
         .iter()
@@ -389,6 +400,7 @@ fn blind_grading_packet_export_unblinding_and_resume_work_end_to_end() {
         include_reviewed: false,
         category_filters: Vec::new(),
         task_filters: vec![text_task_id.to_string(), mt_task.id.clone()],
+        excluded_model_ids: std::collections::HashSet::new(),
         output_dir: packets_dir.clone(),
     };
     let report = export_grading_packets(&suite, &results_dir, Some(&table), &export_opts)
@@ -520,7 +532,124 @@ fn blind_grading_packet_export_unblinding_and_resume_work_end_to_end() {
 
     let status_check = compute_grading_status(&table);
     assert_eq!(status_check.rubric_reviewed, 3);
-    assert_eq!(status_check.pending_tasks.len(), 89);
+    assert_eq!(status_check.pending_tasks.len(), 179);
+
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn vram_skipped_models_are_excluded_from_scores_and_packets() {
+    use local_desk_bench::config::{
+        ExcludedModelsConfig, VramSkippedModelRecord, VramSkippedModelsFile,
+        load_all_excluded_model_ids,
+    };
+
+    let mut cfg = AppConfig::load_from_file(&repo_path("config.ason")).expect("load config");
+    let suite =
+        BenchmarkSuite::load_from_file(&repo_path("suite/benchmark_suite.ason"), Some(&cfg))
+            .expect("load suite");
+
+    let base = std::env::temp_dir().join("ldb_phase5_vram_skip_exclusion");
+    let _ = fs::remove_dir_all(&base);
+    let results_dir = base.join("runs");
+    let packets_dir = base.join("packets");
+    fs::create_dir_all(&results_dir).expect("mkdir runs");
+
+    let kept = synthetic_report_for_suite("test/kept-8b", &suite, true, true);
+    let skipped = synthetic_report_for_suite("test/too-big-27b", &suite, true, false);
+    let mut entries = Vec::new();
+    for r in [&kept, &skipped] {
+        let fname = model_report_filename(&r.model.id);
+        fs::write(
+            results_dir.join(&fname),
+            ason::ser_to_string(r).expect("ser"),
+        )
+        .expect("write report");
+        entries.push(RunManifestEntry {
+            model_id: r.model.id.clone(),
+            report_file: fname,
+            completed: true,
+            load_succeeded: true,
+            tasks_completed: r.stability.tasks_completed,
+            tasks_attempted: r.stability.tasks_attempted,
+        });
+    }
+    let manifest = RunManifest {
+        schema_version: 1,
+        updated_at_unix_secs: 1020,
+        suite_id: suite.suite_id.clone(),
+        models: entries,
+    };
+    fs::write(
+        results_dir.join(RUN_MANIFEST_FILENAME),
+        ason::ser_to_string(&manifest).expect("ser manifest"),
+    )
+    .expect("write manifest");
+
+    let excluded_file = base.join("excluded.ason");
+    let vram_skipped_file = base.join("vram_skipped_models.ason");
+    fs::write(
+        &excluded_file,
+        ason::ser_to_string(&ExcludedModelsConfig {
+            excluded_model_ids: Vec::new(),
+        })
+        .expect("ser excluded"),
+    )
+    .expect("write empty excluded");
+    let vram_reg = VramSkippedModelsFile {
+        schema_version: 1,
+        updated_at_unix_secs: 1020,
+        skipped_models: vec![VramSkippedModelRecord {
+            model_id: "test/too-big-27b".to_string(),
+            quantization: "Q4_K_M".to_string(),
+            total_size_bytes: 17_000_000_000,
+            vram_total_bytes: Some(16_000_000_000),
+            vram_budget_bytes: 15_000_000_000,
+            min_estimated_vram_bytes: Some(18_500_000_000),
+            reason: "Exceeds 15 GiB pure-GPU budget even at 8K/q8_0".to_string(),
+            attempted_steps: vec!["8K/q8_0: 17.2 GiB > 15.0 GiB".to_string()],
+            recorded_at_unix_secs: 1020,
+        }],
+    };
+    vram_reg
+        .save_atomic(&vram_skipped_file)
+        .expect("write vram_skipped_models.ason");
+
+    cfg.paths.excluded_models_file = excluded_file.to_string_lossy().into_owned();
+    cfg.paths.vram_skipped_models_file = vram_skipped_file.to_string_lossy().into_owned();
+
+    let all_excluded = load_all_excluded_model_ids(&cfg, None, None).expect("load excluded ids");
+    assert!(all_excluded.contains("test/too-big-27b"));
+
+    let table = init_score_table(
+        &cfg,
+        &suite,
+        &results_dir,
+        None,
+        &InitScoresOptions {
+            seed_from_prechecks: true,
+            overwrite_baseline: false,
+        },
+    )
+    .expect("init table");
+    assert_eq!(table.models.len(), 1);
+    assert_eq!(table.models[0].model_id, "test/kept-8b");
+
+    let export = export_grading_packets(
+        &suite,
+        &results_dir,
+        Some(&table),
+        &ExportGradingPacketsOptions {
+            blind: true,
+            include_reviewed: false,
+            category_filters: Vec::new(),
+            task_filters: vec!["bc_02_explicit_appointment_summary".to_string()],
+            excluded_model_ids: all_excluded,
+            output_dir: packets_dir,
+        },
+    )
+    .expect("export packets excluding vram-skipped");
+    assert_eq!(export.index.total_candidates_exported, 1);
 
     let _ = fs::remove_dir_all(&base);
 }

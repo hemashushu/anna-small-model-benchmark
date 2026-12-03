@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="128x128" href="./assets/logo-128.png" />
   <meta
     name="description"
-    content="Everyday Local AI Benchmark for consumer desktops and laptops (8–16 GB VRAM, 16–32 GB RAM). Blind rubric-graded across 90 real-world agentic tasks."
+    content="Everyday Local AI Benchmark for consumer desktops and laptops (8–16 GB VRAM, 16–32 GB RAM). Blind rubric-graded across 180 real-world text-only agentic and knowledge tasks."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -99,13 +99,21 @@
 
       <p class="intro-copy">
         Evaluates compact open-weight GGUF models acting as everyday local AI assistants on
-        <strong>consumer desktops and laptops (8–16 GB VRAM, 16–32 GB RAM)</strong> across 90
-        sandboxed tasks. Datacenter GPUs and medium-to-large server models (70B+) are intentionally
-        excluded.
+        <strong>consumer desktops and laptops (8–16 GB VRAM, 16–32 GB RAM)</strong> across
+        <strong>180 sandboxed tasks in 18 categories (3 capability tiers)</strong>. Datacenter GPUs,
+        70B+ server models, and models that cannot fit strictly in VRAM at 8K context are excluded.
       </p>
 
       <div id="meta-strip" class="meta-strip" aria-live="polite">
         <span class="meta-pill">Loading dataset…</span>
+      </div>
+
+      <div id="text-only-notice" class="text-only-notice" role="note">
+        <strong>Text-Only Evaluation:</strong>
+        Multimodal vision/audio projectors (<code>mmproj</code>) are intentionally <strong>not loaded</strong>
+        (<code>--no-mmproj</code>) to preserve VRAM for context &amp; weights and ensure fair text-generation comparison.
+        Detected model capabilities (<code>Vision</code>, <code>MTP</code>, <code>Thinking</code>, <code>Tools</code>)
+        are tagged alongside each entry.
       </div>
     </header>
 
@@ -146,9 +154,34 @@
               <button type="button" class="chip" data-filter="moe">MoE</button>
               <button type="button" class="chip" data-filter="dense">Dense</button>
             </div>
+
+            <div class="filter-chips cap-filter-chips" role="group" aria-label="Capability filters">
+              <button type="button" class="chip chip-cap" data-cap-filter="vision" aria-pressed="false" title="Models with multimodal vision weights detected (mmproj not loaded)">Vision</button>
+              <button type="button" class="chip chip-cap" data-cap-filter="mtp" aria-pressed="false" title="Models supporting native MTP or paired draft speculative decoding">MTP</button>
+              <button type="button" class="chip chip-cap" data-cap-filter="thinking" aria-pressed="false" title="Models supporting reasoning / thinking traces">Thinking</button>
+              <button type="button" class="chip chip-cap" data-cap-filter="tools" aria-pressed="false" title="Models with tool-use / function-calling templates">Tools</button>
+            </div>
           </div>
 
           <div class="toolbar-right">
+            <div class="segmented" role="group" aria-label="Leaderboard column granularity">
+              <span class="segmented-label">Cols</span>
+              <button
+                type="button"
+                class="seg-btn is-active"
+                data-col-mode="tiers"
+                aria-pressed="true"
+                title="Show 3 aggregated capability tier columns"
+              >3 Tiers</button>
+              <button
+                type="button"
+                class="seg-btn"
+                data-col-mode="cats"
+                aria-pressed="false"
+                title="Show all 18 individual category columns"
+              >18 Cats</button>
+            </div>
+
             <div class="segmented" role="group" aria-label="Leaderboard view mode">
               <span class="segmented-label">View</span>
               <button
@@ -221,10 +254,10 @@
           <div class="table-scroll">
             <table id="leaderboard-table" class="leaderboard-table">
               <thead>
-                <tr class="group-row">
+                <tr id="table-group-row" class="group-row">
                   <th colspan="3" class="group-cap">Model &amp; Weighted Capability</th>
-                  <th colspan="9" class="group-cats">
-                    Category Mean Scores (0–5)
+                  <th colspan="3" class="group-cats">
+                    Capability Tiers (0–5)
                   </th>
                   <th colspan="5" class="group-runtime group-divider">
                     Specs &amp; Speed <span class="unweighted-tag">(Unweighted)</span>
@@ -234,7 +267,7 @@
               </thead>
               <tbody id="leaderboard-body">
                 <tr>
-                  <td colspan="17" class="loading-cell">Loading leaderboard data…</td>
+                  <td colspan="11" class="loading-cell">Loading leaderboard data…</td>
                 </tr>
               </tbody>
             </table>
@@ -258,7 +291,7 @@
         <div class="section-head">
           <h2 id="methodology-heading">Evaluation Methodology &amp; Categories</h2>
           <p class="section-sub">
-            90 tasks across 9 practical categories tailored for everyday consumer local-agent use, weighted toward communication, multi-turn reliability, and safe tool use.
+            180 tasks across 18 practical categories organized into 3 capability tiers (Basic, General &amp; K12 Knowledge, Professional &amp; Desktop), tailored for everyday consumer local-agent use.
           </p>
         </div>
 
@@ -268,23 +301,33 @@
             <p>
               Every task runs inside an isolated <code>bwrap</code> workspace with 10 standardized
               tools (file read/write/edit/delete, deterministic mock HTTP APIs, Python <code>uv</code>,
-              Node.js <code>fnm</code>, cross-platform CLI simulation, and headless Playwright).
+              Node.js <code>fnm</code>, Linux/macOS Bash CLI, and headless Playwright).
             </p>
           </article>
           <article class="info-card">
-            <h3>Blind Rubric Grading (0–5)</h3>
+            <h3>Pre-Flight VRAM Guard (Pure GPU)</h3>
             <p>
-              All 2,430 model-task outputs were anonymized per task, verified against automated
-              objective pre-checks and full tool traces, and scored <code>0.0–5.0</code> against
-              explicit task rubrics.
+              Before loading any model, an Unsloth-style VRAM estimator reserves 1 GiB headroom
+              (15 GiB cap on 16 GiB GPUs) and selects the highest stable context along
+              <code>32K/f16 → 16K/f16 → 8K/f16 → 8K/q8_0</code>. Silent CPU/GTT spillover is rejected,
+              and models exceeding 15 GiB at 8K/q8_0 are recorded in <code>vram_skipped_models.ason</code>.
             </p>
           </article>
           <article class="info-card">
-            <h3>Runtime &amp; Recall Telemetry</h3>
+            <h3>Text-Only Multimodal &amp; Rubric Grading</h3>
+            <p>
+              GGUF metadata and <code>mmproj</code> sidecars are inspected to tag <code>Vision</code>,
+              <code>Audio</code>, <code>MTP</code>, <code>Thinking</code>, and <code>Tools</code>,
+              but multimodal projectors are disabled via <code>--no-mmproj</code> during inference.
+              Outputs are blind rubric-graded <code>0.0–5.0</code> against objective pre-checks and traces.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>Runtime, MTP &amp; Recall Telemetry</h3>
             <p id="host-summary-copy">
-              Speed micro-benchmarks (512p / 4Kp), VRAM &amp; CPU RAM peaks, and 8K/16K/32K
-              needle-in-haystack recall probes are measured on a single reference desktop host and
-              reported separately from capability scores.
+              Speed micro-benchmarks (512p / 4Kp), optional MTP/draft speculative decoding speedup,
+              VRAM &amp; CPU RAM peaks, and 8K/16K/32K needle-in-haystack recall probes are measured
+              on a single reference desktop host and reported separately from capability scores.
             </p>
           </article>
         </div>
@@ -294,6 +337,7 @@
             <thead>
               <tr>
                 <th>Badge</th>
+                <th>Tier</th>
                 <th>Category</th>
                 <th class="num">Tasks</th>
                 <th class="num">Default Weight</th>
@@ -309,7 +353,7 @@
         <div class="section-head">
           <h2 id="takeaways-heading">Practical Takeaways</h2>
           <p class="section-sub">
-            Key hardware and model-selection insights from evaluating 27 consumer-scale GGUF candidates.
+            Key hardware and model-selection insights from evaluating consumer-scale GGUF candidates on strict VRAM budgets.
           </p>
         </div>
         <div id="takeaways-grid" class="takeaways-grid"></div>

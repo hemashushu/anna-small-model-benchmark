@@ -90,6 +90,28 @@ pub struct GgufMetadata {
     pub context_length: Option<u64>,
     /// Transformer block/layer count (`<arch>.block_count`).
     pub block_count: Option<u64>,
+    /// Model embedding dimension (`<arch>.embedding_length`).
+    pub embedding_length: Option<u64>,
+    /// Feed-forward intermediate dimension (`<arch>.feed_forward_length`).
+    pub feed_forward_length: Option<u64>,
+    /// Query attention head count (`<arch>.attention.head_count`).
+    pub attention_head_count: Option<u64>,
+    /// Key/value attention head counts (`<arch>.attention.head_count_kv`, scalar or per-layer).
+    pub attention_head_count_kv: Option<Vec<u64>>,
+    /// Per-head key dimension (`<arch>.attention.key_length`).
+    pub attention_key_length: Option<u64>,
+    /// Per-head value dimension (`<arch>.attention.value_length`).
+    pub attention_value_length: Option<u64>,
+    /// Sliding window attention length (`<arch>.attention.sliding_window`).
+    pub attention_sliding_window: Option<u64>,
+    /// Full-attention layer interval for hybrid recurrent models (`<arch>.full_attention_interval`).
+    pub full_attention_interval: Option<u64>,
+    /// State-space model recurrent state size (`<arch>.ssm.state_size`).
+    pub ssm_state_size: Option<u64>,
+    /// State-space model conv kernel size (`<arch>.ssm.conv_kernel`).
+    pub ssm_conv_kernel: Option<u64>,
+    /// State-space model inner dimension (`<arch>.ssm.inner_size`).
+    pub ssm_inner_size: Option<u64>,
     /// Mixture-of-Experts total expert count (`<arch>.expert_count`).
     pub expert_count: Option<u64>,
     /// Mixture-of-Experts active experts per token (`<arch>.expert_used_count`).
@@ -106,7 +128,21 @@ pub struct GgufMetadata {
     pub chat_template_mentions_tools: bool,
     /// Heuristic: whether the chat template appears to handle thinking/reasoning tags.
     pub chat_template_mentions_thinking: bool,
-    /// True if metadata identifies this file as an auxiliary non-LLM artifact (e.g., `mmproj`).
+    /// Heuristic: whether the chat template references vision/image inputs.
+    pub chat_template_mentions_vision: bool,
+    /// Heuristic: whether the chat template references audio inputs.
+    pub chat_template_mentions_audio: bool,
+    /// True if GGUF metadata declares a vision encoder (`clip.has_vision_encoder` or `<arch>.vision.*`).
+    pub has_vision_encoder: bool,
+    /// True if GGUF metadata declares an audio encoder (`clip.has_audio_encoder` or `<arch>.audio.*`).
+    pub has_audio_encoder: bool,
+    /// Multimodal projector type (`clip.projector_type`), if present.
+    pub projector_type: Option<String>,
+    /// True if GGUF metadata or tensor names indicate built-in Multi-Token Prediction (MTP) heads.
+    pub has_mtp_tensors: bool,
+    /// True if metadata identifies this file as a standalone speculative draft model (`dflash`, `dspark`, `eagle`, `mtp`).
+    pub is_draft_model: bool,
+    /// True if metadata identifies this file as an auxiliary non-LLM artifact (e.g., `mmproj` or draft model).
     pub is_auxiliary: bool,
 }
 
@@ -161,10 +197,14 @@ impl GgufValueType {
     }
 }
 
+const MAX_CAPTURED_ARRAY_LEN: u64 = 2048;
+
 #[derive(Debug, Clone)]
 enum ParsedScalar {
     String(String),
     U64(u64),
+    Bool(bool),
+    U64Array(Vec<u64>),
 }
 
 /// Parses GGUF header metadata and tensor dimensions from `path`.
@@ -193,11 +233,24 @@ pub fn parse_gguf_metadata(path: &Path) -> Result<GgufMetadata, GgufError> {
     let kv_count = read_u64(&mut reader, path)?;
 
     let mut kv_scalars: HashMap<String, ParsedScalar> = HashMap::new();
+    let mut saw_vision_key = false;
+    let mut saw_audio_key = false;
+    let mut saw_mtp_key = false;
 
     for _ in 0..kv_count {
         let key = read_gguf_string_checked(&mut reader, path, MAX_CAPTURED_STRING_LEN)?;
         let raw_type = read_u32(&mut reader, path)?;
         let vtype = GgufValueType::from_u32(raw_type, path)?;
+
+        if key.contains(".vision.") || key.starts_with("vision.") {
+            saw_vision_key = true;
+        }
+        if key.contains(".audio.") || key.starts_with("audio.") {
+            saw_audio_key = true;
+        }
+        if key.contains(".mtp.") || key.ends_with(".nextn_predict_layers") {
+            saw_mtp_key = true;
+        }
 
         if should_capture_key(&key) {
             if let Some(val) = read_scalar_for_capture(&mut reader, vtype, path)? {
@@ -209,9 +262,14 @@ pub fn parse_gguf_metadata(path: &Path) -> Result<GgufMetadata, GgufError> {
     }
 
     let mut exact_param_count: u64 = 0;
+    let mut has_mtp_tensors = saw_mtp_key;
     for _ in 0..tensor_count {
-        // Tensor name
-        skip_gguf_string(&mut reader, path)?;
+        // Tensor name (inspect for MTP/NextN tensors)
+        let tname = read_gguf_string_checked(&mut reader, path, MAX_CAPTURED_STRING_LEN)?;
+        let tname_low = tname.to_ascii_lowercase();
+        if tname_low.contains("mtp") || tname_low.contains("nextn") {
+            has_mtp_tensors = true;
+        }
         let n_dims = read_u32(&mut reader, path)?;
         if n_dims > MAX_TENSOR_DIMS {
             return Err(GgufError::Corrupt {
@@ -237,6 +295,9 @@ pub fn parse_gguf_metadata(path: &Path) -> Result<GgufMetadata, GgufError> {
         kv_count,
         exact_param_count,
         &kv_scalars,
+        saw_vision_key,
+        saw_audio_key,
+        has_mtp_tensors,
     ))
 }
 
@@ -254,18 +315,36 @@ fn should_capture_key(key: &str) -> bool {
             | "split.count"
             | "split.tensors.count"
             | "tokenizer.chat_template"
+            | "clip.has_vision_encoder"
+            | "clip.has_audio_encoder"
+            | "clip.projector_type"
     ) || key.ends_with(".context_length")
         || key.ends_with(".block_count")
+        || key.ends_with(".embedding_length")
+        || key.ends_with(".feed_forward_length")
+        || key.ends_with(".attention.head_count")
+        || key.ends_with(".attention.head_count_kv")
+        || key.ends_with(".attention.key_length")
+        || key.ends_with(".attention.value_length")
+        || key.ends_with(".attention.sliding_window")
+        || key.ends_with(".full_attention_interval")
+        || key.ends_with(".ssm.state_size")
+        || key.ends_with(".ssm.conv_kernel")
+        || key.ends_with(".ssm.inner_size")
         || key.ends_with(".expert_count")
         || key.ends_with(".expert_used_count")
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_metadata(
     gguf_version: u32,
     tensor_count: u64,
     kv_count: u64,
     exact_param_count: u64,
     kv: &HashMap<String, ParsedScalar>,
+    saw_vision_key: bool,
+    saw_audio_key: bool,
+    has_mtp_tensors: bool,
 ) -> GgufMetadata {
     let architecture = get_string(kv, "general.architecture");
     let model_type = get_string(kv, "general.type");
@@ -279,6 +358,23 @@ fn build_metadata(
 
     let context_length = resolve_arch_u64(kv, architecture.as_deref(), "context_length");
     let block_count = resolve_arch_u64(kv, architecture.as_deref(), "block_count");
+    let embedding_length = resolve_arch_u64(kv, architecture.as_deref(), "embedding_length");
+    let feed_forward_length = resolve_arch_u64(kv, architecture.as_deref(), "feed_forward_length");
+    let attention_head_count =
+        resolve_arch_u64(kv, architecture.as_deref(), "attention.head_count");
+    let attention_head_count_kv =
+        resolve_arch_u64_list(kv, architecture.as_deref(), "attention.head_count_kv");
+    let attention_key_length =
+        resolve_arch_u64(kv, architecture.as_deref(), "attention.key_length");
+    let attention_value_length =
+        resolve_arch_u64(kv, architecture.as_deref(), "attention.value_length");
+    let attention_sliding_window =
+        resolve_arch_u64(kv, architecture.as_deref(), "attention.sliding_window");
+    let full_attention_interval =
+        resolve_arch_u64(kv, architecture.as_deref(), "full_attention_interval");
+    let ssm_state_size = resolve_arch_u64(kv, architecture.as_deref(), "ssm.state_size");
+    let ssm_conv_kernel = resolve_arch_u64(kv, architecture.as_deref(), "ssm.conv_kernel");
+    let ssm_inner_size = resolve_arch_u64(kv, architecture.as_deref(), "ssm.inner_size");
     let expert_count = resolve_arch_u64(kv, architecture.as_deref(), "expert_count");
     let expert_used_count = resolve_arch_u64(kv, architecture.as_deref(), "expert_used_count");
 
@@ -288,10 +384,21 @@ fn build_metadata(
 
     let chat_template = get_string(kv, "tokenizer.chat_template");
     let has_chat_template = chat_template.is_some();
-    let (chat_template_mentions_tools, chat_template_mentions_thinking) =
-        inspect_chat_template(chat_template.as_deref());
+    let (
+        chat_template_mentions_tools,
+        chat_template_mentions_thinking,
+        chat_template_mentions_vision,
+        chat_template_mentions_audio,
+    ) = inspect_chat_template(chat_template.as_deref());
 
-    let is_auxiliary = is_auxiliary_metadata(model_type.as_deref(), architecture.as_deref());
+    let has_vision_encoder =
+        get_bool(kv, "clip.has_vision_encoder").unwrap_or(false) || saw_vision_key;
+    let has_audio_encoder =
+        get_bool(kv, "clip.has_audio_encoder").unwrap_or(false) || saw_audio_key;
+    let projector_type = get_string(kv, "clip.projector_type");
+    let is_draft_model = is_draft_metadata(model_type.as_deref(), architecture.as_deref());
+    let is_auxiliary =
+        is_auxiliary_metadata(model_type.as_deref(), architecture.as_deref()) || is_draft_model;
 
     GgufMetadata {
         gguf_version,
@@ -308,6 +415,17 @@ fn build_metadata(
         quantization_version,
         context_length,
         block_count,
+        embedding_length,
+        feed_forward_length,
+        attention_head_count,
+        attention_head_count_kv,
+        attention_key_length,
+        attention_value_length,
+        attention_sliding_window,
+        full_attention_interval,
+        ssm_state_size,
+        ssm_conv_kernel,
+        ssm_inner_size,
         expert_count,
         expert_used_count,
         split_no,
@@ -316,6 +434,13 @@ fn build_metadata(
         has_chat_template,
         chat_template_mentions_tools,
         chat_template_mentions_thinking,
+        chat_template_mentions_vision,
+        chat_template_mentions_audio,
+        has_vision_encoder,
+        has_audio_encoder,
+        projector_type,
+        has_mtp_tensors,
+        is_draft_model,
         is_auxiliary,
     }
 }
@@ -330,6 +455,13 @@ fn get_string(kv: &HashMap<String, ParsedScalar>, key: &str) -> Option<String> {
 fn get_u64(kv: &HashMap<String, ParsedScalar>, key: &str) -> Option<u64> {
     match kv.get(key) {
         Some(ParsedScalar::U64(n)) => Some(*n),
+        _ => None,
+    }
+}
+
+fn get_bool(kv: &HashMap<String, ParsedScalar>, key: &str) -> Option<bool> {
+    match kv.get(key) {
+        Some(ParsedScalar::Bool(b)) => Some(*b),
         _ => None,
     }
 }
@@ -358,9 +490,38 @@ fn resolve_arch_u64(
     fallback
 }
 
-fn inspect_chat_template(template: Option<&str>) -> (bool, bool) {
+fn resolve_arch_u64_list(
+    kv: &HashMap<String, ParsedScalar>,
+    architecture: Option<&str>,
+    suffix: &str,
+) -> Option<Vec<u64>> {
+    let extract = |val: &ParsedScalar| -> Option<Vec<u64>> {
+        match val {
+            ParsedScalar::U64(n) => Some(vec![*n]),
+            ParsedScalar::U64Array(arr) if !arr.is_empty() => Some(arr.clone()),
+            _ => None,
+        }
+    };
+    if let Some(arch) = architecture {
+        let exact_key = format!("{arch}.{suffix}");
+        if let Some(val) = kv.get(&exact_key).and_then(extract) {
+            return Some(val);
+        }
+    }
+    let dotted_suffix = format!(".{suffix}");
+    for (k, v) in kv {
+        if k.ends_with(&dotted_suffix)
+            && let Some(val) = extract(v)
+        {
+            return Some(val);
+        }
+    }
+    None
+}
+
+fn inspect_chat_template(template: Option<&str>) -> (bool, bool, bool, bool) {
     let Some(tpl) = template else {
-        return (false, false);
+        return (false, false, false, false);
     };
     let lower = tpl.to_ascii_lowercase();
     let mentions_tools = lower.contains("tools")
@@ -372,7 +533,40 @@ fn inspect_chat_template(template: Option<&str>) -> (bool, bool) {
         || lower.contains("<|thought|>")
         || lower.contains("reasoning_content")
         || lower.contains("<|channel>thought");
-    (mentions_tools, mentions_thinking)
+    let mentions_vision = lower.contains("<|image")
+        || lower.contains("<start_of_image>")
+        || lower.contains("<|vision_start|>")
+        || lower.contains("image_url")
+        || lower.contains("<image>");
+    let mentions_audio = lower.contains("<|audio")
+        || lower.contains("<start_of_audio>")
+        || lower.contains("audio_url")
+        || lower.contains("<audio>");
+    (
+        mentions_tools,
+        mentions_thinking,
+        mentions_vision,
+        mentions_audio,
+    )
+}
+
+fn is_draft_metadata(model_type: Option<&str>, architecture: Option<&str>) -> bool {
+    if let Some(mt) = model_type {
+        let lower = mt.to_ascii_lowercase();
+        if lower == "draft" {
+            return true;
+        }
+    }
+    if let Some(arch) = architecture {
+        let lower = arch.to_ascii_lowercase();
+        if matches!(
+            lower.as_str(),
+            "dflash" | "dspark" | "eagle" | "eagle3" | "mtp"
+        ) {
+            return true;
+        }
+    }
+    false
 }
 
 fn is_auxiliary_metadata(model_type: Option<&str>, architecture: Option<&str>) -> bool {
@@ -489,14 +683,56 @@ fn read_scalar_for_capture<R: Read + Seek>(
                 Ok(Some(ParsedScalar::String(s)))
             }
         }
-        GgufValueType::Bool | GgufValueType::Float32 | GgufValueType::Float64 => {
+        GgufValueType::Bool => {
+            let mut b = [0u8; 1];
+            read_exact(reader, &mut b, path)?;
+            Ok(Some(ParsedScalar::Bool(b[0] != 0)))
+        }
+        GgufValueType::Float32 | GgufValueType::Float64 => {
             if let Some(size) = vtype.fixed_byte_size() {
                 skip_bytes(reader, size, path)?;
             }
             Ok(None)
         }
         GgufValueType::Array => {
-            skip_value(reader, GgufValueType::Array, path, 0)?;
+            let raw_elem = read_u32(reader, path)?;
+            let elem_type = GgufValueType::from_u32(raw_elem, path)?;
+            let count = read_u64(reader, path)?;
+            if count <= MAX_CAPTURED_ARRAY_LEN
+                && matches!(
+                    elem_type,
+                    GgufValueType::Uint8
+                        | GgufValueType::Uint16
+                        | GgufValueType::Uint32
+                        | GgufValueType::Uint64
+                        | GgufValueType::Int8
+                        | GgufValueType::Int16
+                        | GgufValueType::Int32
+                        | GgufValueType::Int64
+                )
+            {
+                let mut vals = Vec::with_capacity(count as usize);
+                for _ in 0..count {
+                    match read_scalar_for_capture(reader, elem_type, path)? {
+                        Some(ParsedScalar::U64(n)) => vals.push(n),
+                        _ => vals.push(0),
+                    }
+                }
+                return Ok(Some(ParsedScalar::U64Array(vals)));
+            }
+            if let Some(elem_size) = elem_type.fixed_byte_size() {
+                let total = count
+                    .checked_mul(elem_size)
+                    .ok_or_else(|| GgufError::Corrupt {
+                        path: path.to_path_buf(),
+                        reason: "array byte length overflow".to_string(),
+                    })?;
+                skip_bytes(reader, total, path)?;
+            } else {
+                for _ in 0..count {
+                    skip_value(reader, elem_type, path, 1)?;
+                }
+            }
             Ok(None)
         }
     }
@@ -644,6 +880,18 @@ pub(crate) mod test_helpers {
                     out.extend_from_slice(&10u32.to_le_bytes());
                     out.extend_from_slice(&n.to_le_bytes());
                 }
+                SynthKv::Bool(b) => {
+                    out.extend_from_slice(&7u32.to_le_bytes());
+                    out.push(u8::from(*b));
+                }
+                SynthKv::U32Array(items) => {
+                    out.extend_from_slice(&9u32.to_le_bytes());
+                    out.extend_from_slice(&4u32.to_le_bytes());
+                    out.extend_from_slice(&(items.len() as u64).to_le_bytes());
+                    for item in *items {
+                        out.extend_from_slice(&item.to_le_bytes());
+                    }
+                }
                 SynthKv::StrArray(items) => {
                     out.extend_from_slice(&9u32.to_le_bytes());
                     out.extend_from_slice(&8u32.to_le_bytes());
@@ -681,6 +929,8 @@ pub(crate) mod test_helpers {
         Str(&'a str),
         U32(u32),
         U64(u64),
+        Bool(bool),
+        U32Array(&'a [u32]),
         StrArray(&'a [&'a str]),
         F32Array(&'a [f32]),
     }
@@ -763,5 +1013,70 @@ mod tests {
             parse_gguf_metadata(&bad),
             Err(GgufError::InvalidMagic(_))
         ));
+    }
+
+    #[test]
+    fn parses_kv_geometry_multimodal_mtp_and_draft_metadata() {
+        let hybrid = temp_gguf_path("hybrid_mtp.gguf");
+        write_synthetic_gguf(
+            &hybrid,
+            &[
+                ("general.architecture", SynthKv::Str("gemma4")),
+                ("gemma4.block_count", SynthKv::U32(4)),
+                ("gemma4.embedding_length", SynthKv::U32(2048)),
+                ("gemma4.attention.head_count", SynthKv::U32(8)),
+                (
+                    "gemma4.attention.head_count_kv",
+                    SynthKv::U32Array(&[2, 0, 2, 4]),
+                ),
+                ("gemma4.attention.key_length", SynthKv::U32(256)),
+                ("gemma4.attention.value_length", SynthKv::U32(256)),
+                ("gemma4.full_attention_interval", SynthKv::U32(4)),
+                (
+                    "tokenizer.chat_template",
+                    SynthKv::Str("<start_of_image><start_of_audio><|thought|>"),
+                ),
+            ],
+            &[
+                ("blk.0.attn_q.weight", &[2048, 2048]),
+                ("mtp.blk.0.fc.weight", &[2048, 2048]),
+            ],
+        );
+        let meta = parse_gguf_metadata(&hybrid).unwrap();
+        assert_eq!(meta.attention_head_count_kv, Some(vec![2, 0, 2, 4]));
+        assert_eq!(meta.attention_key_length, Some(256));
+        assert_eq!(meta.full_attention_interval, Some(4));
+        assert!(meta.chat_template_mentions_vision);
+        assert!(meta.chat_template_mentions_audio);
+        assert!(meta.has_mtp_tensors);
+        assert!(!meta.is_draft_model);
+
+        let mmproj_av = temp_gguf_path("mmproj_av.gguf");
+        write_synthetic_gguf(
+            &mmproj_av,
+            &[
+                ("general.type", SynthKv::Str("mmproj")),
+                ("general.architecture", SynthKv::Str("clip")),
+                ("clip.has_vision_encoder", SynthKv::Bool(true)),
+                ("clip.has_audio_encoder", SynthKv::Bool(true)),
+                ("clip.projector_type", SynthKv::Str("gemma4")),
+            ],
+            &[],
+        );
+        let mm_meta = parse_gguf_metadata(&mmproj_av).unwrap();
+        assert!(mm_meta.is_auxiliary);
+        assert!(mm_meta.has_vision_encoder);
+        assert!(mm_meta.has_audio_encoder);
+        assert_eq!(mm_meta.projector_type.as_deref(), Some("gemma4"));
+
+        let dflash = temp_gguf_path("dflash_draft.gguf");
+        write_synthetic_gguf(
+            &dflash,
+            &[("general.architecture", SynthKv::Str("dflash"))],
+            &[("blk.0.weight", &[64, 64])],
+        );
+        let df_meta = parse_gguf_metadata(&dflash).unwrap();
+        assert!(df_meta.is_draft_model);
+        assert!(df_meta.is_auxiliary);
     }
 }

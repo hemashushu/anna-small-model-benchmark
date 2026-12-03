@@ -369,6 +369,7 @@ mod tests {
 
     use super::*;
     use crate::config::RepoLayout;
+    use crate::discovery::{DiscoveredModel, ModelCapabilities};
     use crate::gguf::GgufMetadata;
 
     fn sample_model(id: &str, arch: &str, mentions_thinking: bool) -> DiscoveredModel {
@@ -390,6 +391,8 @@ mod tests {
             split_complete: true,
             ready_for_benchmark: true,
             associated_mmproj: vec![],
+            associated_draft_models: vec![],
+            capabilities: ModelCapabilities::default(),
             metadata: GgufMetadata {
                 gguf_version: 3,
                 tensor_count: 1,
@@ -405,6 +408,17 @@ mod tests {
                 quantization_version: None,
                 context_length: Some(131_072),
                 block_count: Some(32),
+                embedding_length: None,
+                feed_forward_length: None,
+                attention_head_count: None,
+                attention_head_count_kv: None,
+                attention_key_length: None,
+                attention_value_length: None,
+                attention_sliding_window: None,
+                full_attention_interval: None,
+                ssm_state_size: None,
+                ssm_conv_kernel: None,
+                ssm_inner_size: None,
                 expert_count: None,
                 expert_used_count: None,
                 split_no: None,
@@ -413,6 +427,13 @@ mod tests {
                 has_chat_template: true,
                 chat_template_mentions_tools: true,
                 chat_template_mentions_thinking: mentions_thinking,
+                chat_template_mentions_vision: false,
+                chat_template_mentions_audio: false,
+                has_vision_encoder: false,
+                has_audio_encoder: false,
+                projector_type: None,
+                has_mtp_tensors: false,
+                is_draft_model: false,
                 is_auxiliary: false,
             },
         }

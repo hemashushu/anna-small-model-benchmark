@@ -1,0 +1,2 @@
+2026-05-03T12:00:00Z req_id=REQ-007 level=INFO service=billing msg=ok
+2026-05-03T12:01:00Z req_id=REQ-006 level=INFO service=auth msg=retry_dup

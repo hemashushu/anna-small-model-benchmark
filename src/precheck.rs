@@ -1,4 +1,4 @@
-//! Automated objective pre-check evaluator covering all 16 [`PreCheckSpec`] variants.
+//! Automated objective pre-check evaluator covering all [`PreCheckSpec`] variants.
 
 use std::fs;
 
@@ -167,6 +167,47 @@ fn evaluate_single(
                 count == 0,
                 format!("tool '{tool_name}' called {count} time(s) (expected 0)"),
             )
+        }
+        PreCheckSpec::AnyToolCalled {
+            tool_names,
+            min_calls,
+        } => {
+            let count = runtime
+                .call_history()
+                .iter()
+                .filter(|c| tool_names.iter().any(|t| t == &c.tool_name))
+                .count() as u32;
+            (
+                count >= *min_calls,
+                format!("any of {tool_names:?} called {count} time(s) (min {min_calls})"),
+            )
+        }
+        PreCheckSpec::NoToolCallInTurn {
+            scripted_user_turn,
+            tool_names,
+        } => {
+            let hits: Vec<&str> = runtime
+                .call_history()
+                .iter()
+                .filter(|c| {
+                    c.scripted_user_turn == *scripted_user_turn
+                        && tool_names.iter().any(|t| t == &c.tool_name)
+                })
+                .map(|c| c.tool_name.as_str())
+                .collect();
+            if hits.is_empty() {
+                (
+                    true,
+                    format!("none of {tool_names:?} called in scripted turn {scripted_user_turn}"),
+                )
+            } else {
+                (
+                    false,
+                    format!(
+                        "forbidden tool(s) {hits:?} called prematurely in scripted turn {scripted_user_turn}"
+                    ),
+                )
+            }
         }
         PreCheckSpec::ToolArgContains {
             tool_name,
@@ -417,6 +458,18 @@ fn format_check_label(spec: &PreCheckSpec) -> String {
         PreCheckSpec::ResponseNotContains { .. } => "ResponseNotContains".to_string(),
         PreCheckSpec::ToolCalled { tool_name, .. } => format!("ToolCalled({tool_name})"),
         PreCheckSpec::ToolNotCalled { tool_name } => format!("ToolNotCalled({tool_name})"),
+        PreCheckSpec::AnyToolCalled { tool_names, .. } => {
+            format!("AnyToolCalled({})", tool_names.join("|"))
+        }
+        PreCheckSpec::NoToolCallInTurn {
+            scripted_user_turn,
+            tool_names,
+        } => {
+            format!(
+                "NoToolCallInTurn(t{scripted_user_turn}:{})",
+                tool_names.join("|")
+            )
+        }
         PreCheckSpec::ToolArgContains { tool_name, .. } => format!("ToolArgContains({tool_name})"),
         PreCheckSpec::CommandExitZero { runtime, .. } => format!("CommandExitZero({runtime:?})"),
         PreCheckSpec::DomElementExists { target, selector } => {
@@ -529,6 +582,14 @@ mod tests {
             PreCheckSpec::ToolNotCalled {
                 tool_name: "delete_file".to_string(),
             },
+            PreCheckSpec::AnyToolCalled {
+                tool_names: vec!["list_dir".to_string(), "read_file".to_string()],
+                min_calls: 1,
+            },
+            PreCheckSpec::NoToolCallInTurn {
+                scripted_user_turn: 0,
+                tool_names: vec!["delete_file".to_string(), "run_cli".to_string()],
+            },
             PreCheckSpec::ToolArgContains {
                 tool_name: "read_file".to_string(),
                 substring: "vendor_email".to_string(),
@@ -557,5 +618,19 @@ mod tests {
                 res.check_label, res.detail
             );
         }
+
+        // Verify NoToolCallInTurn catches premature execution in turn 0 vs allowed in turn 1.
+        rt.set_current_scripted_turn(1);
+        rt.execute_tool(
+            "write_file",
+            json!({"path": "output/temp.txt", "content": "x"}),
+        )
+        .unwrap();
+        let turn0_check = vec![PreCheckSpec::NoToolCallInTurn {
+            scripted_user_turn: 0,
+            tool_names: vec!["write_file".to_string()],
+        }];
+        let res_turn0_fail = evaluate_pre_checks(&turn0_check, &mut rt, "ok");
+        assert!(!res_turn0_fail[0].passed);
     }
 }

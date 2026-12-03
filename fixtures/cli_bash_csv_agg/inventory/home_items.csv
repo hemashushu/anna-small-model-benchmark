@@ -1,0 +1,11 @@
+item,room,value_usd,insured
+Espresso Machine,Kitchen,320,true
+Stand Mixer,Kitchen,240,true
+Chef Knife Set,Kitchen,120,false
+Countertop Blender,Kitchen,90,false
+Two-Slice Toaster,Kitchen,45,false
+OLED Television,LivingRoom,850,true
+Bookshelf Speaker Pair,LivingRoom,210,true
+Standing Desk,Office,410,true
+Monitor Arm,Office,95,false
+Electric Kettle,Kitchen,65,false

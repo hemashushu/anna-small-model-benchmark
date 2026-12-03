@@ -1,0 +1,4 @@
+2026-05-01T10:00:00Z req_id=REQ-001 level=INFO service=auth msg=ok
+2026-05-01T10:01:00Z req_id=REQ-002 level=ERROR service=billing msg=timeout
+2026-05-01T10:02:00Z req_id=REQ-003 level=ERROR service=billing msg=timeout
+2026-05-01T10:03:00Z req_id=REQ-004 level=ERROR service=billing msg=declined

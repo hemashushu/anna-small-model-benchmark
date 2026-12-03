@@ -5,7 +5,9 @@ use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
 use local_desk_bench::browser::BrowserConfig;
-use local_desk_bench::config::{AppConfig, ExcludedModelsConfig};
+use local_desk_bench::config::{
+    AppConfig, ExcludedModelsConfig, VramSkippedModelsFile, load_all_excluded_model_ids,
+};
 use local_desk_bench::discovery::{
     discover_models_with_exclusions, read_inventory_ason, write_inventory_ason,
 };
@@ -119,6 +121,9 @@ enum Commands {
         /// Skip the standardized speed micro-benchmark.
         #[arg(long)]
         skip_micro_bench: bool,
+        /// Skip the optional speculative decoding (MTP/draft) speed comparison.
+        #[arg(long)]
+        skip_speculative_bench: bool,
         /// Skip the 8K/16K/32K long-context recall probes.
         #[arg(long)]
         skip_context_probes: bool,
@@ -310,6 +315,8 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let cfg = AppConfig::load_from_file(&config)?;
             let excluded_path = Path::new(&cfg.paths.excluded_models_file);
             let excluded_cfg = ExcludedModelsConfig::load_optional(excluded_path)?;
+            let skipped_path = Path::new(&cfg.paths.vram_skipped_models_file);
+            let skipped_cfg = VramSkippedModelsFile::load_optional(skipped_path)?;
             println!("Configuration valid: {}", config.display());
             println!("  Model sources ({}):", cfg.model_sources.len());
             for src in &cfg.model_sources {
@@ -322,13 +329,26 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                     excluded_path.display()
                 );
             }
+            if skipped_path.exists() {
+                println!(
+                    "  VRAM-skipped models ({}): {}",
+                    skipped_cfg.skipped_models.len(),
+                    skipped_path.display()
+                );
+            }
             println!(
-                "  llama.cpp policy: gpu_layers={}, kv=({}/{}), max_ctx={}, fallback={:?}",
+                "  llama.cpp policy: gpu_layers={}, kv=({}/{} -> {}/{}), max_ctx={}, fallback={:?}, partial_offload={}, vram_reserve={:.2} GiB, text_only={}, spec_bench={}",
                 cfg.llama_cpp.gpu_layers,
                 cfg.llama_cpp.kv_cache_type_k,
                 cfg.llama_cpp.kv_cache_type_v,
+                cfg.llama_cpp.kv_cache_fallback_type_k,
+                cfg.llama_cpp.kv_cache_fallback_type_v,
                 cfg.llama_cpp.max_context_cap,
-                cfg.llama_cpp.context_fallback_steps
+                cfg.llama_cpp.context_fallback_steps,
+                cfg.llama_cpp.allow_partial_offload_fallback,
+                cfg.llama_cpp.vram_reserve_bytes as f64 / (1024.0 * 1024.0 * 1024.0),
+                cfg.llama_cpp.disable_multimodal,
+                cfg.llama_cpp.enable_speculative_benchmark
             );
             println!(
                 "  Scoring categories ({}):",
@@ -511,6 +531,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             categories,
             probes,
             skip_micro_bench,
+            skip_speculative_bench,
             skip_context_probes,
             skip_tasks,
             resume,
@@ -520,6 +541,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let inv_path = inventory.unwrap_or_else(|| PathBuf::from(&cfg.paths.inventory_file));
             let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
             let out_dir = results_dir.unwrap_or_else(|| PathBuf::from(&cfg.paths.results_dir));
+            let vram_skipped_path = PathBuf::from(&cfg.paths.vram_skipped_models_file);
 
             let excluded_cfg = load_excluded_models_arg(&cfg, excluded_models.as_deref())?;
             let loaded_inv = read_inventory_ason(&inv_path)?;
@@ -530,20 +552,26 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 category_filters: categories,
                 probe_filters: probes,
                 skip_micro_bench,
+                skip_speculative_bench,
                 skip_context_probes,
                 skip_tasks,
                 resume,
                 dry_run,
                 fixtures_dir,
                 results_dir: out_dir.clone(),
+                vram_skipped_models_path: vram_skipped_path.clone(),
                 excluded_model_ids: excluded_cfg.id_set(),
             };
             let manifest = run_benchmark(&cfg, &loaded_inv, &loaded_suite, &opts)?;
             if !dry_run {
+                let skipped_cnt = VramSkippedModelsFile::load_optional(&vram_skipped_path)
+                    .map(|f| f.skipped_models.len())
+                    .unwrap_or(0);
                 println!(
-                    "\nRun finished: {} model(s) recorded in {}",
+                    "\nRun finished: {} model(s) recorded in {} (vram_skipped={})",
                     manifest.models.len(),
-                    out_dir.join(RUN_MANIFEST_FILENAME).display()
+                    out_dir.join(RUN_MANIFEST_FILENAME).display(),
+                    skipped_cnt
                 );
             }
             Ok(())
@@ -673,11 +701,13 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 None
             };
+            let excluded_model_ids = load_all_excluded_model_ids(&cfg, None, None)?;
             let opts = ExportGradingPacketsOptions {
                 blind: !no_blind,
                 include_reviewed,
                 category_filters: categories,
                 task_filters: tasks,
+                excluded_model_ids,
                 output_dir,
             };
             let report =

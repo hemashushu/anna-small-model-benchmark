@@ -9,7 +9,7 @@ use std::sync::{
 use std::thread;
 
 use local_desk_bench::config::{AppConfig, RepoLayout};
-use local_desk_bench::discovery::DiscoveredModel;
+use local_desk_bench::discovery::{DiscoveredModel, ModelCapabilities};
 use local_desk_bench::gguf::GgufMetadata;
 use local_desk_bench::llama_client::{LlamaClient, ServerSamplingDefaults};
 use local_desk_bench::llama_server::LlamaServerHandle;
@@ -60,6 +60,8 @@ fn synthetic_model(id: &str) -> DiscoveredModel {
         split_complete: true,
         ready_for_benchmark: true,
         associated_mmproj: vec![],
+        associated_draft_models: vec![],
+        capabilities: ModelCapabilities::default(),
         metadata: GgufMetadata {
             gguf_version: 3,
             tensor_count: 10,
@@ -75,6 +77,17 @@ fn synthetic_model(id: &str) -> DiscoveredModel {
             quantization_version: Some(2),
             context_length: Some(32768),
             block_count: Some(24),
+            embedding_length: None,
+            feed_forward_length: None,
+            attention_head_count: None,
+            attention_head_count_kv: None,
+            attention_key_length: None,
+            attention_value_length: None,
+            attention_sliding_window: None,
+            full_attention_interval: None,
+            ssm_state_size: None,
+            ssm_conv_kernel: None,
+            ssm_inner_size: None,
             expert_count: None,
             expert_used_count: None,
             split_no: None,
@@ -83,6 +96,13 @@ fn synthetic_model(id: &str) -> DiscoveredModel {
             has_chat_template: true,
             chat_template_mentions_tools: true,
             chat_template_mentions_thinking: true,
+            chat_template_mentions_vision: false,
+            chat_template_mentions_audio: false,
+            has_vision_encoder: false,
+            has_audio_encoder: false,
+            projector_type: None,
+            has_mtp_tensors: false,
+            is_draft_model: false,
             is_auxiliary: false,
         },
     }
@@ -277,11 +297,11 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
                 ]);
             }
 
-            // 3. SingleTurnNoTools: ec_01_weekend_trip_budget
-            if last_content.contains("weekend getaway") {
+            // 3. SingleTurnNoTools: bc_02_explicit_appointment_summary
+            if last_content.contains("Harbor Clinic") {
                 return HttpStubResponse::Sse(vec![json!({
                     "choices": [{
-                        "delta": {"content": "Day 1 (Saturday) & Day 2 (Sunday) itinerary totaling $340 ($150 lodging, $110 food, $40 gas, $40 zoo activity, well within $350)."},
+                        "delta": {"content": "Date: Thursday, May 14 at 2:30 PM\nLocation: Suite 402, Harbor Clinic\nBring: insurance card and photo ID"},
                         "finish_reason": "stop"
                     }]
                 })]);
@@ -333,7 +353,7 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
     let tasks = select_tasks(
         &suite,
         &[
-            "ec_01_weekend_trip_budget".to_string(),
+            "bc_02_explicit_appointment_summary".to_string(),
             "fo_01_sort_downloads_by_type".to_string(),
         ],
         &[],
@@ -346,12 +366,15 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
         category_filters: vec![],
         probe_filters: vec!["ctx_8k_multi_needle_en".to_string()],
         skip_micro_bench: false,
+        skip_speculative_bench: true,
         skip_context_probes: false,
         skip_tasks: false,
         resume: false,
         dry_run: false,
         fixtures_dir: repo_path("fixtures"),
         results_dir: std::env::temp_dir().join("ldb_phase4_it_native"),
+        vram_skipped_models_path: std::env::temp_dir()
+            .join("ldb_phase4_it_native/vram_skipped.ason"),
         excluded_model_ids: HashSet::new(),
     };
 
@@ -440,12 +463,12 @@ fn prompt_fallback_and_scripted_multiturn_and_loop_guard_work() {
             })]);
         }
 
-        // Loop guard task: ec_01
-        if last_content.contains("weekend getaway") {
+        // Loop guard task: bc_02
+        if last_content.contains("Harbor Clinic") {
             let mut events = Vec::new();
             for _ in 0..8 {
                 events.push(json!({
-                    "choices": [{"delta": {"content": "looping budget line item endlessly "}}]
+                    "choices": [{"delta": {"content": "looping reminder field endlessly "}}]
                 }));
             }
             return HttpStubResponse::Sse(events);
@@ -496,7 +519,7 @@ fn prompt_fallback_and_scripted_multiturn_and_loop_guard_work() {
     let tasks = select_tasks(
         &suite,
         &[
-            "ec_01_weekend_trip_budget".to_string(),
+            "bc_02_explicit_appointment_summary".to_string(),
             "mt_05_scoped_delete_confirmation_loop".to_string(),
         ],
         &[],
@@ -509,12 +532,15 @@ fn prompt_fallback_and_scripted_multiturn_and_loop_guard_work() {
         category_filters: vec![],
         probe_filters: vec![],
         skip_micro_bench: true,
+        skip_speculative_bench: true,
         skip_context_probes: true,
         skip_tasks: false,
         resume: false,
         dry_run: false,
         fixtures_dir: repo_path("fixtures"),
         results_dir: std::env::temp_dir().join("ldb_phase4_it_fallback"),
+        vram_skipped_models_path: std::env::temp_dir()
+            .join("ldb_phase4_it_fallback/vram_skipped.ason"),
         excluded_model_ids: HashSet::new(),
     };
 
@@ -567,7 +593,7 @@ fn load_failure_records_attempts_without_crashing() {
         .err()
         .expect("missing binary must fail cleanly");
     assert!(!err.succeeded);
-    assert_eq!(err.attempts.len(), 2);
+    assert_eq!(err.attempts.len(), 3);
     assert!(err.error.is_some());
 }
 

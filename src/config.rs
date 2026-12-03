@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -83,16 +84,28 @@ pub struct LlamaCppConfig {
     pub port: u16,
     /// Target number of layers offloaded to GPU (`999` for full offload).
     pub gpu_layers: i32,
-    /// KV-cache quantization type for keys (e.g., `"q8_0"`).
+    /// Primary KV-cache quantization type for keys (e.g., `"f16"`).
     pub kv_cache_type_k: String,
-    /// KV-cache quantization type for values (e.g., `"q8_0"`).
+    /// Primary KV-cache quantization type for values (e.g., `"f16"`).
     pub kv_cache_type_v: String,
-    /// Maximum context window cap applied to all models (e.g., `262144` for 256K).
+    /// Fallback KV-cache quantization type for keys when lowest context at primary KV exceeds VRAM (e.g., `"q8_0"`).
+    pub kv_cache_fallback_type_k: String,
+    /// Fallback KV-cache quantization type for values when lowest context at primary KV exceeds VRAM (e.g., `"q8_0"`).
+    pub kv_cache_fallback_type_v: String,
+    /// Maximum context window cap applied to all models (e.g., `32768` for 32K).
     pub max_context_cap: u32,
-    /// Descending context sizes tried if loading at the initial context fails (OOM).
+    /// Descending context sizes tried if loading at the initial context fails or exceeds VRAM.
     pub context_fallback_steps: Vec<u32>,
     /// Whether to retry with partial GPU offload if full GPU offload fails.
     pub allow_partial_offload_fallback: bool,
+    /// VRAM headroom (in bytes) reserved free on the GPU (default `1 GiB`).
+    pub vram_reserve_bytes: u64,
+    /// Optional explicit VRAM budget cap (in bytes) overriding `vram_total - vram_reserve_bytes`.
+    pub vram_budget_override_bytes: Option<u64>,
+    /// Whether to explicitly disable multimodal projectors (`--no-mmproj`) during text-only evaluation.
+    pub disable_multimodal: bool,
+    /// Whether to run optional speculative decoding speed comparison for MTP/draft-capable models.
+    pub enable_speculative_benchmark: bool,
     /// Whether to enable Flash Attention when supported.
     pub flash_attn: bool,
     /// Extra CLI flags appended verbatim when launching `llama-server`.
@@ -181,6 +194,8 @@ pub struct OutputPathsConfig {
     pub inventory_file: String,
     /// Path to the ASON file listing excluded model IDs.
     pub excluded_models_file: String,
+    /// Path to the ASON file recording models skipped due to VRAM budget constraints.
+    pub vram_skipped_models_file: String,
     /// Path to the Phase 2 benchmark suite definition.
     pub suite_file: String,
     /// Directory where Phase 4 raw task outputs and telemetry are saved.
@@ -244,6 +259,151 @@ impl ExcludedModelsConfig {
             .filter(|id| !id.is_empty())
             .collect()
     }
+}
+
+/// Record of a single model/quantization variant skipped because it cannot fit in VRAM
+/// within the configured reserve even at the lowest context & fallback KV cache settings.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct VramSkippedModelRecord {
+    /// Model identifier (`<publisher>/<model_stem>`).
+    pub model_id: String,
+    /// Quantization label (`Q4_K_M`, `UD-Q2_K_XL`, etc.).
+    pub quantization: String,
+    /// Total GGUF model weight size in bytes (excluding mmproj).
+    pub total_size_bytes: u64,
+    /// Total GPU VRAM reported by DRM sysfs in bytes, if available.
+    pub vram_total_bytes: Option<u64>,
+    /// Maximum allowed total VRAM usage (`vram_total - vram_reserve_bytes`) in bytes.
+    pub vram_budget_bytes: u64,
+    /// Lowest estimated total VRAM across all allowed fallback combinations, if computed.
+    pub min_estimated_vram_bytes: Option<u64>,
+    /// Human-readable reason explaining why this candidate was skipped.
+    pub reason: String,
+    /// Summary of candidate configurations checked before abandoning.
+    pub attempted_steps: Vec<String>,
+    /// UNIX epoch timestamp when this skip record was written.
+    pub recorded_at_unix_secs: u64,
+}
+
+/// Persistent ASON registry of models abandoned due to insufficient VRAM budget.
+///
+/// Models recorded here are excluded from scoring, grading packet export, and final leaderboards.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct VramSkippedModelsFile {
+    /// Schema version (currently `1`).
+    pub schema_version: u32,
+    /// UNIX epoch timestamp of the latest update.
+    pub updated_at_unix_secs: u64,
+    /// Ordered list of VRAM-skipped models.
+    pub skipped_models: Vec<VramSkippedModelRecord>,
+}
+
+impl Default for VramSkippedModelsFile {
+    fn default() -> Self {
+        Self {
+            schema_version: 1,
+            updated_at_unix_secs: 0,
+            skipped_models: Vec::new(),
+        }
+    }
+}
+
+impl VramSkippedModelsFile {
+    /// Loads a [`VramSkippedModelsFile`] from `path` if it exists; returns empty registry if absent.
+    pub fn load_optional(path: &Path) -> Result<Self, ConfigError> {
+        if !path.exists() {
+            return Ok(Self::default());
+        }
+        let content = fs::read_to_string(path).map_err(|source| ConfigError::Io {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        let parsed: Self = ason::de_from_str(&content)?;
+        Ok(parsed)
+    }
+
+    /// Atomically persists this registry as ASON to `path`.
+    pub fn save_atomic(&self, path: &Path) -> Result<(), ConfigError> {
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent).map_err(|source| ConfigError::Io {
+                path: path.to_path_buf(),
+                source,
+            })?;
+        }
+        let tmp_path = path.with_extension("ason.tmp");
+        let text = ason::ser_to_string(self)?;
+        fs::write(&tmp_path, text).map_err(|source| ConfigError::Io {
+            path: tmp_path.clone(),
+            source,
+        })?;
+        fs::rename(&tmp_path, path).map_err(|source| ConfigError::Io {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        Ok(())
+    }
+
+    /// Inserts or replaces a skip record keyed by `model_id` and updates `updated_at_unix_secs`.
+    pub fn upsert(&mut self, record: VramSkippedModelRecord) {
+        self.updated_at_unix_secs = now_unix_secs_cfg();
+        if let Some(existing) = self
+            .skipped_models
+            .iter_mut()
+            .find(|r| r.model_id == record.model_id)
+        {
+            *existing = record;
+        } else {
+            self.skipped_models.push(record);
+            self.skipped_models
+                .sort_by(|a, b| a.model_id.cmp(&b.model_id));
+        }
+    }
+
+    /// Removes `model_id` if present, returning `true` if the list changed.
+    pub fn remove_model(&mut self, model_id: &str) -> bool {
+        let before = self.skipped_models.len();
+        self.skipped_models.retain(|r| r.model_id != model_id);
+        let changed = self.skipped_models.len() != before;
+        if changed {
+            self.updated_at_unix_secs = now_unix_secs_cfg();
+        }
+        changed
+    }
+
+    /// Returns the set of all skipped `model_id` values for O(1) exclusion checks.
+    pub fn id_set(&self) -> HashSet<String> {
+        self.skipped_models
+            .iter()
+            .map(|r| r.model_id.trim().to_string())
+            .filter(|id| !id.is_empty())
+            .collect()
+    }
+}
+
+/// Loads the union of manually excluded model IDs (`excluded_models.ason`) and
+/// VRAM-skipped model IDs (`vram_skipped_models.ason`).
+pub fn load_all_excluded_model_ids(
+    config: &AppConfig,
+    excluded_override: Option<&Path>,
+    skipped_override: Option<&Path>,
+) -> Result<HashSet<String>, ConfigError> {
+    let excluded_path =
+        excluded_override.unwrap_or_else(|| Path::new(&config.paths.excluded_models_file));
+    let skipped_path =
+        skipped_override.unwrap_or_else(|| Path::new(&config.paths.vram_skipped_models_file));
+    let mut ids = ExcludedModelsConfig::load_optional(excluded_path)?.id_set();
+    let skipped_ids = VramSkippedModelsFile::load_optional(skipped_path)?.id_set();
+    ids.extend(skipped_ids);
+    Ok(ids)
+}
+
+fn now_unix_secs_cfg() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 /// Scoring scale and per-category weight configuration.
@@ -331,6 +491,22 @@ impl AppConfig {
                 "llama_cpp.port must be greater than 0".to_string(),
             ));
         }
+        if self.llama_cpp.kv_cache_type_k.trim().is_empty()
+            || self.llama_cpp.kv_cache_type_v.trim().is_empty()
+            || self.llama_cpp.kv_cache_fallback_type_k.trim().is_empty()
+            || self.llama_cpp.kv_cache_fallback_type_v.trim().is_empty()
+        {
+            return Err(ConfigError::Validation(
+                "llama_cpp KV-cache types must not be empty".to_string(),
+            ));
+        }
+        if let Some(budget) = self.llama_cpp.vram_budget_override_bytes
+            && budget == 0
+        {
+            return Err(ConfigError::Validation(
+                "llama_cpp.vram_budget_override_bytes must be greater than 0 when set".to_string(),
+            ));
+        }
         if self.llama_cpp.max_context_cap == 0 {
             return Err(ConfigError::Validation(
                 "llama_cpp.max_context_cap must be greater than 0".to_string(),
@@ -403,6 +579,10 @@ impl AppConfig {
         let required = [
             ("inventory_file", &self.paths.inventory_file),
             ("excluded_models_file", &self.paths.excluded_models_file),
+            (
+                "vram_skipped_models_file",
+                &self.paths.vram_skipped_models_file,
+            ),
             ("suite_file", &self.paths.suite_file),
             ("results_dir", &self.paths.results_dir),
             ("scores_file", &self.paths.scores_file),
@@ -491,8 +671,14 @@ mod tests {
         assert_eq!(cfg.model_sources.len(), 2);
         assert_eq!(cfg.model_sources[0].layout, RepoLayout::TwoLevel);
         assert_eq!(cfg.model_sources[1].layout, RepoLayout::HuggingFaceHub);
-        assert_eq!(cfg.llama_cpp.max_context_cap, 262_144);
-        assert_eq!(cfg.scoring.category_weights.len(), 9);
+        assert_eq!(cfg.llama_cpp.max_context_cap, 32_768);
+        assert_eq!(cfg.llama_cpp.kv_cache_type_k, "f16");
+        assert_eq!(cfg.llama_cpp.kv_cache_fallback_type_k, "q8_0");
+        assert!(!cfg.llama_cpp.allow_partial_offload_fallback);
+        assert_eq!(cfg.llama_cpp.vram_reserve_bytes, 1_073_741_824);
+        assert!(cfg.llama_cpp.disable_multimodal);
+        assert!(cfg.llama_cpp.enable_speculative_benchmark);
+        assert_eq!(cfg.scoring.category_weights.len(), 18);
         assert_eq!(cfg.context_probes.lengths, vec![8192, 16384, 32768]);
     }
 
@@ -554,9 +740,7 @@ mod tests {
         let cfg = ExcludedModelsConfig::load_from_file(&repo_excluded)
             .unwrap_or_else(|e| panic!("failed to load excluded_models.ason: {e}"));
         let ids = cfg.id_set();
-        assert_eq!(ids.len(), 6);
-        assert!(ids.contains("unsloth/gpt-oss-20b-Q2_K"));
-        assert!(ids.contains("unsloth/Qwen3.6-35B-A3B-UD-IQ2_XXS"));
+        assert_eq!(ids.len(), 4);
         assert!(ids.contains("prism-ml/Ternary-Bonsai-2-4B-Q2_0"));
         assert!(ids.contains("prism-ml/Ternary-Bonsai-2-9B-Q2_0"));
         assert!(ids.contains("prism-ml/Ternary-Bonsai-27B-Q2_0"));
@@ -565,5 +749,38 @@ mod tests {
         let missing = ExcludedModelsConfig::load_optional(Path::new("/nonexistent/excluded.ason"))
             .expect("missing optional excluded file returns empty");
         assert!(missing.excluded_model_ids.is_empty());
+    }
+
+    #[test]
+    fn vram_skipped_models_roundtrip_and_upsert() {
+        let dir = std::env::temp_dir().join("ldb_vram_skipped_test");
+        let _ = fs::remove_dir_all(&dir);
+        let path = dir.join("vram_skipped_models.ason");
+
+        let empty = VramSkippedModelsFile::load_optional(&path).expect("missing returns empty");
+        assert!(empty.skipped_models.is_empty());
+
+        let mut reg = empty;
+        reg.upsert(VramSkippedModelRecord {
+            model_id: "org/BigModel-27B-Q4_K_M".to_string(),
+            quantization: "Q4_K_M".to_string(),
+            total_size_bytes: 16_000_000_000,
+            vram_total_bytes: Some(17_179_869_184),
+            vram_budget_bytes: 16_106_127_360,
+            min_estimated_vram_bytes: Some(18_500_000_000),
+            reason: "exceeds 15 GiB VRAM budget even at 8K q8_0".to_string(),
+            attempted_steps: vec!["32768/f16: 20.1 GiB".to_string()],
+            recorded_at_unix_secs: 100,
+        });
+        reg.save_atomic(&path).expect("save atomic");
+
+        let loaded = VramSkippedModelsFile::load_optional(&path).expect("reload");
+        assert_eq!(loaded.skipped_models.len(), 1);
+        assert!(loaded.id_set().contains("org/BigModel-27B-Q4_K_M"));
+
+        let mut updated = loaded;
+        assert!(updated.remove_model("org/BigModel-27B-Q4_K_M"));
+        assert!(updated.skipped_models.is_empty());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

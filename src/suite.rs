@@ -89,11 +89,44 @@ pub struct ToolParamSpec {
     pub allowed_values: Vec<String>,
 }
 
+/// High-level benchmark capability tier grouping the 18 v2 categories.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum CategoryGroup {
+    /// Core communication and multi-turn conversation abilities (Categories 1–2).
+    Basic,
+    /// General reasoning and K12-level world/scientific knowledge (Categories 3–10).
+    GeneralKnowledge,
+    /// Desktop assistant tool use, workflows, CLI, coding, and web creation (Categories 11–18).
+    Professional,
+}
+
+impl CategoryGroup {
+    /// Stable lowercase identifier used in JSON export and UI grouping.
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Basic => "basic",
+            Self::GeneralKnowledge => "general_knowledge",
+            Self::Professional => "professional",
+        }
+    }
+
+    /// Human-readable tier title.
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::Basic => "Basic Capabilities",
+            Self::GeneralKnowledge => "General & K12 Knowledge",
+            Self::Professional => "Professional & Desktop",
+        }
+    }
+}
+
 /// Metadata and default weight for one benchmark category.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SuiteCategory {
     /// Machine identifier matching `config.ason` (`scoring.category_weights[].id`).
     pub id: String,
+    /// Capability tier group (`Basic`, `GeneralKnowledge`, or `Professional`).
+    pub group: CategoryGroup,
     /// Human-readable display name.
     pub display_name: String,
     /// Scope summary for the category.
@@ -253,6 +286,20 @@ pub enum PreCheckSpec {
     ToolNotCalled {
         /// Canonical tool name.
         tool_name: String,
+    },
+    /// Asserts that at least `min_calls` combined invocations occurred across any tool in `tool_names`.
+    AnyToolCalled {
+        /// Acceptable canonical tool names (OR semantics).
+        tool_names: Vec<String>,
+        /// Minimum total combined invocation count.
+        min_calls: u32,
+    },
+    /// Asserts that none of `tool_names` were invoked during `scripted_user_turn` (e.g. turn 0 before confirmation).
+    NoToolCallInTurn {
+        /// Zero-based scripted user turn index (`0` = initial prompt).
+        scripted_user_turn: usize,
+        /// Forbidden canonical tool names during that turn.
+        tool_names: Vec<String>,
     },
     /// Asserts that at least one call to `tool_name` had serialized arguments containing `substring`.
     ToolArgContains {
@@ -1231,6 +1278,45 @@ fn validate_pre_check(
                 )));
             }
         }
+        PreCheckSpec::AnyToolCalled {
+            tool_names: any_names,
+            min_calls,
+        } => {
+            if any_names.is_empty() {
+                return Err(SuiteError::Validation(format!(
+                    "task '{task_id}' AnyToolCalled tool_names must not be empty"
+                )));
+            }
+            for t in any_names {
+                if !tool_names.contains(t) {
+                    return Err(SuiteError::Validation(format!(
+                        "task '{task_id}' AnyToolCalled references unknown tool '{t}'"
+                    )));
+                }
+            }
+            if *min_calls == 0 {
+                return Err(SuiteError::Validation(format!(
+                    "task '{task_id}' AnyToolCalled min_calls must be >= 1"
+                )));
+            }
+        }
+        PreCheckSpec::NoToolCallInTurn {
+            tool_names: forbidden_names,
+            ..
+        } => {
+            if forbidden_names.is_empty() {
+                return Err(SuiteError::Validation(format!(
+                    "task '{task_id}' NoToolCallInTurn tool_names must not be empty"
+                )));
+            }
+            for t in forbidden_names {
+                if !tool_names.contains(t) {
+                    return Err(SuiteError::Validation(format!(
+                        "task '{task_id}' NoToolCallInTurn references unknown tool '{t}'"
+                    )));
+                }
+            }
+        }
         PreCheckSpec::ToolArgContains {
             tool_name,
             substring,
@@ -1309,40 +1395,120 @@ mod tests {
     fn sample_suite_with_counts(per_category: usize) -> BenchmarkSuite {
         let categories_spec = [
             (
-                "everyday_communication",
-                "Everyday Assistance & Communication",
+                "basic_communication",
+                CategoryGroup::Basic,
+                "Basic Communication & Language",
                 1.5,
             ),
             (
                 "multi_turn_dialogue",
-                "Multi-Turn Conversation & State Tracking",
+                CategoryGroup::Basic,
+                "Multi-Turn Dialogue & State Tracking",
                 1.5,
             ),
-            ("info_gathering", "Information Gathering & Synthesis", 1.5),
-            ("office_productivity", "Office Productivity", 1.2),
+            (
+                "health_everyday_life",
+                CategoryGroup::GeneralKnowledge,
+                "Health, Safety & Everyday Life",
+                1.2,
+            ),
+            (
+                "biology_basics",
+                CategoryGroup::GeneralKnowledge,
+                "Biology: Animals & Plants",
+                0.8,
+            ),
+            (
+                "culture_arts_history",
+                CategoryGroup::GeneralKnowledge,
+                "Culture, Arts & History",
+                0.8,
+            ),
+            (
+                "logical_reasoning",
+                CategoryGroup::GeneralKnowledge,
+                "Logical Reasoning",
+                1.2,
+            ),
+            (
+                "mathematics_spatial",
+                CategoryGroup::GeneralKnowledge,
+                "Mathematics & Spatial Reasoning",
+                1.2,
+            ),
+            (
+                "economics_finance",
+                CategoryGroup::GeneralKnowledge,
+                "Economics & Personal Finance",
+                0.8,
+            ),
+            (
+                "physics_chemistry",
+                CategoryGroup::GeneralKnowledge,
+                "Physics & Everyday Chemistry",
+                0.8,
+            ),
+            (
+                "astronomy_geography",
+                CategoryGroup::GeneralKnowledge,
+                "Astronomy & Geography",
+                0.8,
+            ),
+            (
+                "info_gathering",
+                CategoryGroup::Professional,
+                "Information Gathering & Synthesis",
+                1.2,
+            ),
+            (
+                "office_productivity",
+                CategoryGroup::Professional,
+                "Office Productivity",
+                1.2,
+            ),
             (
                 "file_organization",
+                CategoryGroup::Professional,
                 "File & Personal Data Organization",
                 1.2,
             ),
-            ("os_app_operations", "OS & Application Operations", 1.2),
             (
-                "cross_platform_cli",
-                "Cross-Platform CLI & Unfamiliar Tools",
+                "os_app_operations",
+                CategoryGroup::Professional,
+                "OS & Application Operations",
+                1.2,
+            ),
+            (
+                "cli_operations",
+                CategoryGroup::Professional,
+                "CLI Operations (Bash & Zsh)",
                 1.2,
             ),
             (
                 "instruction_safety",
+                CategoryGroup::Professional,
                 "Instruction Following & Safe Behavior",
                 1.2,
             ),
-            ("basic_coding_web", "Basic Coding & Web Creation", 0.6),
+            (
+                "shell_python_coding",
+                CategoryGroup::Professional,
+                "Shell Script & Python Coding",
+                0.8,
+            ),
+            (
+                "web_development",
+                CategoryGroup::Professional,
+                "Web Creation (HTML/CSS/JS)",
+                0.8,
+            ),
         ];
 
         let categories: Vec<SuiteCategory> = categories_spec
             .iter()
-            .map(|(id, name, weight)| SuiteCategory {
+            .map(|(id, group, name, weight)| SuiteCategory {
                 id: (*id).to_string(),
+                group: *group,
                 display_name: (*name).to_string(),
                 description: format!("Scope for {name}"),
                 default_weight: *weight,
@@ -1350,7 +1516,7 @@ mod tests {
             .collect();
 
         let mut tasks = Vec::new();
-        for (cat_id, _, _) in categories_spec {
+        for (cat_id, _, _, _) in categories_spec {
             for idx in 0..per_category {
                 let (interaction_mode, follow_up_prompts) = if cat_id == "multi_turn_dialogue" {
                     (
@@ -1636,11 +1802,30 @@ mod tests {
             .expect("load and validate repository suite/benchmark_suite.ason");
 
         let summary = suite.summarize();
-        assert_eq!(summary.category_count, 9);
+        assert_eq!(suite.suite_id, "lsmb-v2");
+        assert_eq!(summary.category_count, 18);
         assert_eq!(summary.tool_count, 10);
-        assert_eq!(summary.total_tasks, 90);
+        assert_eq!(summary.total_tasks, 180);
         for &cat_count in summary.tasks_per_category.values() {
             assert_eq!(cat_count, 10);
+        }
+        for cat in &suite.categories {
+            let mut easy = 0usize;
+            let mut medium = 0usize;
+            let mut hard = 0usize;
+            for task in suite.tasks.iter().filter(|t| t.category_id == cat.id) {
+                match task.difficulty {
+                    Difficulty::Easy => easy += 1,
+                    Difficulty::Medium => medium += 1,
+                    Difficulty::Hard => hard += 1,
+                }
+            }
+            assert_eq!(
+                (easy, medium, hard),
+                (2, 6, 2),
+                "category '{}' must have 2 Easy / 6 Medium / 2 Hard",
+                cat.id
+            );
         }
         assert_eq!(
             summary

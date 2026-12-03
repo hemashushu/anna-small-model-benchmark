@@ -24,7 +24,9 @@ pub enum BrowserError {
     Unavailable(String),
 
     /// Caller requested navigation to a forbidden external URL or out-of-workspace file.
-    #[error("forbidden browser target '{0}'")]
+    #[error(
+        "forbidden browser target '{0}': use 'http://mock.local/...' or a workspace-relative path like 'output/index.html' (do not use file:// or /workspace/...)"
+    )]
     ForbiddenTarget(String),
 
     /// Browser action parameters were invalid.

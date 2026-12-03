@@ -92,6 +92,37 @@ pub struct SourceScanSummary {
     pub total_gguf_files: usize,
 }
 
+/// Detected multimodal, speculative decoding, reasoning, and tool-use capabilities of a model.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ModelCapabilities {
+    /// Whether the model supports vision input (via associated `mmproj` or embedded metadata).
+    pub has_vision: bool,
+    /// Whether the model supports audio input (via associated `mmproj` or embedded metadata).
+    pub has_audio: bool,
+    /// Any additional detected non-text modality labels.
+    pub other_modalities: Vec<String>,
+    /// Whether multimodal projector (`mmproj`) GGUF file(s) exist in the same repository.
+    pub has_mmproj_files: bool,
+    /// Whether the main model natively includes Multi-Token Prediction (MTP) weights/layers.
+    pub supports_native_mtp: bool,
+    /// Whether compatible speculative draft GGUF model(s) were found in the same repository.
+    pub has_draft_model: bool,
+    /// Whether reasoning/thinking tags or architecture support were detected.
+    pub supports_reasoning: bool,
+    /// Whether the chat template indicates tool/function calling support.
+    pub supports_tool_calling: bool,
+}
+
+/// Associated multimodal projector file metadata parsed from its GGUF header.
+#[derive(Debug, Clone)]
+struct MmprojInfo {
+    logical_path: PathBuf,
+    canonical_path: PathBuf,
+    has_vision_encoder: bool,
+    has_audio_encoder: bool,
+    projector_type: Option<String>,
+}
+
 /// A discovered, deduplicated GGUF model (single-file or multi-part split).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DiscoveredModel {
@@ -129,6 +160,10 @@ pub struct DiscoveredModel {
     pub ready_for_benchmark: bool,
     /// Associated multimodal projector (`mmproj`) files found in the same repository.
     pub associated_mmproj: Vec<PathBuf>,
+    /// Associated speculative decoding draft model files (`dflash`, `dspark`, `eagle`, `mtp`) found in the same repository.
+    pub associated_draft_models: Vec<PathBuf>,
+    /// Detected model capabilities (vision, audio, MTP, reasoning, tool calling).
+    pub capabilities: ModelCapabilities,
     /// Parsed GGUF metadata from the primary shard.
     pub metadata: GgufMetadata,
 }
@@ -219,7 +254,9 @@ pub fn discover_models_with_exclusions(
     let mut all_shards = Vec::new();
     let mut excluded_auxiliary_files = Vec::new();
     let mut unreadable_files = Vec::new();
-    let mut mmproj_by_repo: HashMap<(String, String, String), Vec<PathBuf>> = HashMap::new();
+    let mut mmproj_by_repo: HashMap<(String, String, String), Vec<MmprojInfo>> = HashMap::new();
+    let mut draft_by_repo: HashMap<(String, String, String), Vec<(PathBuf, PathBuf)>> =
+        HashMap::new();
 
     for (source_order, source_cfg) in config.model_sources.iter().enumerate() {
         let resolved_root = expand_tilde(&source_cfg.path);
@@ -231,12 +268,13 @@ pub fn discover_models_with_exclusions(
             auxiliary: &mut excluded_auxiliary_files,
             unreadable: &mut unreadable_files,
             mmproj_by_repo: &mut mmproj_by_repo,
+            draft_by_repo: &mut draft_by_repo,
         };
         let summary = scan_source(&mut collector);
         sources_scanned.push(summary);
     }
 
-    let mut grouped = group_shards_into_models(all_shards, &mmproj_by_repo);
+    let mut grouped = group_shards_into_models(all_shards, &mmproj_by_repo, &draft_by_repo);
     if !excluded_ids.is_empty() {
         grouped.retain(|cand| !excluded_ids.contains(&cand.model.id));
     }
@@ -288,6 +326,10 @@ pub fn read_inventory_ason(path: &Path) -> Result<ModelInventory, DiscoveryError
     Ok(ason::de_from_str(&content)?)
 }
 
+type RepoLookupKey = (String, String, String);
+type MmprojInfoMap = HashMap<RepoLookupKey, Vec<MmprojInfo>>;
+type DraftPathMap = HashMap<RepoLookupKey, Vec<(PathBuf, PathBuf)>>;
+
 struct ScanCollector<'a> {
     source_order: usize,
     source_cfg: &'a ModelSourceConfig,
@@ -295,7 +337,8 @@ struct ScanCollector<'a> {
     shards: &'a mut Vec<RawShard>,
     auxiliary: &'a mut Vec<AuxiliaryFile>,
     unreadable: &'a mut Vec<UnreadableFile>,
-    mmproj_by_repo: &'a mut HashMap<(String, String, String), Vec<PathBuf>>,
+    mmproj_by_repo: &'a mut MmprojInfoMap,
+    draft_by_repo: &'a mut DraftPathMap,
 }
 
 fn scan_source(collector: &mut ScanCollector<'_>) -> SourceScanSummary {
@@ -387,17 +430,35 @@ fn process_gguf_entry(
         }
     };
 
-    if let Some(aux_reason) = filename_auxiliary_reason(filename) {
+    if let Some((aux_reason, is_draft)) = filename_auxiliary_reason(filename) {
+        let repo_key_tuple = (
+            collector.source_cfg.name.clone(),
+            publisher.clone(),
+            repo.clone(),
+        );
         if filename.to_ascii_lowercase().contains("mmproj") {
+            let mm_meta = parse_gguf_metadata(&canonical_path).ok();
+            let (has_vision_encoder, has_audio_encoder, projector_type) = match mm_meta {
+                Some(m) => (m.has_vision_encoder, m.has_audio_encoder, m.projector_type),
+                None => (true, false, None),
+            };
             collector
                 .mmproj_by_repo
-                .entry((
-                    collector.source_cfg.name.clone(),
-                    publisher.clone(),
-                    repo.clone(),
-                ))
+                .entry(repo_key_tuple)
                 .or_default()
-                .push(path.clone());
+                .push(MmprojInfo {
+                    logical_path: path.clone(),
+                    canonical_path: canonical_path.clone(),
+                    has_vision_encoder,
+                    has_audio_encoder,
+                    projector_type,
+                });
+        } else if is_draft {
+            collector
+                .draft_by_repo
+                .entry(repo_key_tuple)
+                .or_default()
+                .push((path.clone(), canonical_path.clone()));
         }
         collector.auxiliary.push(AuxiliaryFile {
             source_name: collector.source_cfg.name.clone(),
@@ -421,11 +482,42 @@ fn process_gguf_entry(
     };
 
     if metadata.is_auxiliary {
+        if metadata.is_draft_model {
+            collector
+                .draft_by_repo
+                .entry((
+                    collector.source_cfg.name.clone(),
+                    publisher.clone(),
+                    repo.clone(),
+                ))
+                .or_default()
+                .push((path.clone(), canonical_path.clone()));
+        } else if metadata.model_type.as_deref() == Some("mmproj") {
+            collector
+                .mmproj_by_repo
+                .entry((
+                    collector.source_cfg.name.clone(),
+                    publisher.clone(),
+                    repo.clone(),
+                ))
+                .or_default()
+                .push(MmprojInfo {
+                    logical_path: path.clone(),
+                    canonical_path: canonical_path.clone(),
+                    has_vision_encoder: metadata.has_vision_encoder,
+                    has_audio_encoder: metadata.has_audio_encoder,
+                    projector_type: metadata.projector_type.clone(),
+                });
+        }
         collector.auxiliary.push(AuxiliaryFile {
             source_name: collector.source_cfg.name.clone(),
             repo_key: format!("{publisher}/{repo}"),
             path,
-            reason: "gguf_metadata_auxiliary".to_string(),
+            reason: if metadata.is_draft_model {
+                "gguf_metadata_draft_model".to_string()
+            } else {
+                "gguf_metadata_auxiliary".to_string()
+            },
         });
         return;
     }
@@ -487,13 +579,24 @@ fn extract_repo_coords(
     }
 }
 
-fn filename_auxiliary_reason(filename: &str) -> Option<String> {
+fn filename_auxiliary_reason(filename: &str) -> Option<(String, bool)> {
     let lower = filename.to_ascii_lowercase();
     if lower.contains("mmproj") {
-        return Some("filename_mmproj".to_string());
+        return Some(("filename_mmproj".to_string(), false));
     }
-    if lower.starts_with("mtp-") {
-        return Some("filename_mtp_prefix".to_string());
+    if lower.starts_with("mtp-") || lower.contains("-mtp-") {
+        return Some(("filename_mtp_draft".to_string(), true));
+    }
+    if lower.starts_with("dflash-")
+        || lower.contains("-dflash-")
+        || lower.starts_with("dspark-")
+        || lower.contains("-dspark-")
+        || lower.starts_with("eagle-")
+        || lower.contains("-eagle-")
+        || lower.contains("-draft.")
+        || lower.contains("-draft-")
+    {
+        return Some(("filename_speculative_draft".to_string(), true));
     }
     None
 }
@@ -552,7 +655,8 @@ struct CandidateWithOrder {
 
 fn group_shards_into_models(
     shards: Vec<RawShard>,
-    mmproj_by_repo: &HashMap<(String, String, String), Vec<PathBuf>>,
+    mmproj_by_repo: &MmprojInfoMap,
+    draft_by_repo: &DraftPathMap,
 ) -> Vec<CandidateWithOrder> {
     type GroupKey = (usize, String, String, PathBuf, String);
     let mut groups: BTreeMap<GroupKey, Vec<RawShard>> = BTreeMap::new();
@@ -614,16 +718,52 @@ fn group_shards_into_models(
             extract_quant_and_normalized_name(&first.model_stem, &first.metadata);
         let normalized_quant = quantization.to_ascii_uppercase();
 
-        let mut associated_mmproj = mmproj_by_repo
-            .get(&(
-                first.source_name.clone(),
-                first.publisher.clone(),
-                first.repo.clone(),
-            ))
+        let repo_lookup_key = (
+            first.source_name.clone(),
+            first.publisher.clone(),
+            first.repo.clone(),
+        );
+        let raw_mmproj = mmproj_by_repo
+            .get(&repo_lookup_key)
             .cloned()
             .unwrap_or_default();
-        associated_mmproj.sort();
-        associated_mmproj.dedup();
+        let mut seen_mmproj_keys = HashSet::new();
+        let mut deduped_mmproj_infos = Vec::new();
+        for info in raw_mmproj {
+            let fname_key = info
+                .logical_path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| info.canonical_path.to_string_lossy().into_owned());
+            if seen_mmproj_keys.insert((info.canonical_path.clone(), fname_key)) {
+                deduped_mmproj_infos.push(info);
+            }
+        }
+        deduped_mmproj_infos.sort_by(|a, b| a.logical_path.cmp(&b.logical_path));
+        let associated_mmproj: Vec<PathBuf> = deduped_mmproj_infos
+            .iter()
+            .map(|i| i.logical_path.clone())
+            .collect();
+
+        let raw_drafts = draft_by_repo
+            .get(&repo_lookup_key)
+            .cloned()
+            .unwrap_or_default();
+        let mut seen_draft_canon = HashSet::new();
+        let mut associated_draft_models = Vec::new();
+        for (logical, canon) in raw_drafts {
+            if seen_draft_canon.insert(canon) {
+                associated_draft_models.push(logical);
+            }
+        }
+        associated_draft_models.sort();
+
+        let capabilities = derive_capabilities(
+            &first.model_stem,
+            &first.metadata,
+            &deduped_mmproj_infos,
+            &associated_draft_models,
+        );
 
         let id = format!("{}/{}", first.publisher, first.model_stem);
 
@@ -647,12 +787,64 @@ fn group_shards_into_models(
                 split_complete,
                 ready_for_benchmark: split_complete,
                 associated_mmproj,
+                associated_draft_models,
+                capabilities,
                 metadata: first.metadata,
             },
         });
     }
 
     result
+}
+
+fn derive_capabilities(
+    model_stem: &str,
+    metadata: &GgufMetadata,
+    mmproj_infos: &[MmprojInfo],
+    associated_draft_models: &[PathBuf],
+) -> ModelCapabilities {
+    let mmproj_vision = mmproj_infos
+        .iter()
+        .any(|m| m.has_vision_encoder || !m.has_audio_encoder);
+    let mmproj_audio = mmproj_infos.iter().any(|m| m.has_audio_encoder);
+
+    let has_vision =
+        metadata.has_vision_encoder || metadata.chat_template_mentions_vision || mmproj_vision;
+    let has_audio =
+        metadata.has_audio_encoder || metadata.chat_template_mentions_audio || mmproj_audio;
+
+    let mut other_modalities = Vec::new();
+    for info in mmproj_infos {
+        if let Some(pt) = &info.projector_type {
+            let low = pt.to_ascii_lowercase();
+            if !low.is_empty()
+                && !low.contains("vision")
+                && !low.contains("audio")
+                && !other_modalities.contains(pt)
+            {
+                // Record non-standard projector info only if neither vision nor audio flagged.
+                if !info.has_vision_encoder && !info.has_audio_encoder {
+                    other_modalities.push(pt.clone());
+                }
+            }
+        }
+    }
+
+    let supports_native_mtp =
+        metadata.has_mtp_tensors || model_stem.to_ascii_lowercase().contains("-mtp");
+    let supports_reasoning = metadata.chat_template_mentions_thinking
+        || metadata.architecture.as_deref() == Some("gpt-oss");
+
+    ModelCapabilities {
+        has_vision,
+        has_audio,
+        other_modalities,
+        has_mmproj_files: !mmproj_infos.is_empty(),
+        supports_native_mtp,
+        has_draft_model: !associated_draft_models.is_empty(),
+        supports_reasoning,
+        supports_tool_calling: metadata.chat_template_mentions_tools,
+    }
 }
 
 fn deduplicate_exact(
@@ -934,11 +1126,17 @@ mod tests {
                 host: "127.0.0.1".to_string(),
                 port: 18080,
                 gpu_layers: 999,
-                kv_cache_type_k: "q8_0".to_string(),
-                kv_cache_type_v: "q8_0".to_string(),
-                max_context_cap: 262_144,
-                context_fallback_steps: vec![131_072, 65_536, 32_768],
-                allow_partial_offload_fallback: true,
+                kv_cache_type_k: "f16".to_string(),
+                kv_cache_type_v: "f16".to_string(),
+                kv_cache_fallback_type_k: "q8_0".to_string(),
+                kv_cache_fallback_type_v: "q8_0".to_string(),
+                max_context_cap: 32_768,
+                context_fallback_steps: vec![16_384, 8192],
+                allow_partial_offload_fallback: false,
+                vram_reserve_bytes: 1_073_741_824,
+                vram_budget_override_bytes: None,
+                disable_multimodal: true,
+                enable_speculative_benchmark: true,
                 flash_attn: true,
                 extra_args: vec![],
                 extra_env: vec![],
@@ -967,6 +1165,7 @@ mod tests {
             paths: OutputPathsConfig {
                 inventory_file: "data/models_inventory.ason".to_string(),
                 excluded_models_file: "excluded_models.ason".to_string(),
+                vram_skipped_models_file: "data/vram_skipped_models.ason".to_string(),
                 suite_file: "suite/benchmark_suite.ason".to_string(),
                 results_dir: "data/runs".to_string(),
                 scores_file: "data/scores.ason".to_string(),
@@ -1002,9 +1201,23 @@ mod tests {
             &[("blk.0.weight", &[100, 100])],
         );
         let lm_mmproj = lm_root.join("unsloth/Qwen3.5-9B-GGUF/mmproj-F32.gguf");
-        write_synthetic_gguf(&lm_mmproj, &[("general.type", SynthKv::Str("mmproj"))], &[]);
+        write_synthetic_gguf(
+            &lm_mmproj,
+            &[
+                ("general.type", SynthKv::Str("mmproj")),
+                ("clip.has_vision_encoder", SynthKv::Bool(true)),
+                ("clip.has_audio_encoder", SynthKv::Bool(true)),
+            ],
+            &[],
+        );
         let lm_mtp = lm_root.join("unsloth/Qwen3.5-9B-GGUF/mtp-Qwen3.5-9B.gguf");
         write_synthetic_gguf(&lm_mtp, &[], &[]);
+        let lm_dflash = lm_root.join("unsloth/Qwen3.5-9B-GGUF/dflash-Qwen3.5-9B.gguf");
+        write_synthetic_gguf(
+            &lm_dflash,
+            &[("general.architecture", SynthKv::Str("dflash"))],
+            &[],
+        );
 
         // 2. Exact byte-identical copy in HF Hub (should collapse into lmstudio copy via SHA-256)
         let hf_blob_dir = hf_root.join("models--unsloth--Qwen3.5-9B-GGUF/blobs");
@@ -1070,7 +1283,7 @@ mod tests {
         assert_eq!(inv.exact_duplicates.len(), 2);
         assert_eq!(inv.same_quant_overlaps.len(), 1);
         assert_eq!(inv.same_quant_overlaps[0].candidate_ids.len(), 2);
-        assert_eq!(inv.excluded_auxiliary_files.len(), 2);
+        assert_eq!(inv.excluded_auxiliary_files.len(), 3);
         assert_eq!(inv.unreadable_files.len(), 1);
 
         // Verify excluded model IDs disappear completely from models & overlaps.
@@ -1111,6 +1324,11 @@ mod tests {
             .find(|m| m.id == "unsloth/Qwen3.5-9B-Q4_K_M")
             .unwrap();
         assert_eq!(lm_unsloth_qwen.associated_mmproj.len(), 1);
+        assert_eq!(lm_unsloth_qwen.associated_draft_models.len(), 2);
+        assert!(lm_unsloth_qwen.capabilities.has_vision);
+        assert!(lm_unsloth_qwen.capabilities.has_audio);
+        assert!(lm_unsloth_qwen.capabilities.has_mmproj_files);
+        assert!(lm_unsloth_qwen.capabilities.has_draft_model);
 
         let inv_path = base.join("out/models_inventory.ason");
         write_inventory_ason(&inv, &inv_path).unwrap();

@@ -271,7 +271,7 @@ pub fn parse_safe_relative_path(raw_path: &str) -> Result<PathBuf, SandboxError>
     if trimmed.starts_with('/') || trimmed.starts_with('\\') || trimmed.starts_with("~/") {
         return Err(SandboxError::UnsafePath {
             path: raw_path.to_string(),
-            reason: "absolute or home-relative paths are forbidden".to_string(),
+            reason: "absolute or home-relative paths are forbidden; use a workspace-relative path such as 'notes/file.txt' instead of '/workspace/notes/file.txt'".to_string(),
         });
     }
     let bytes = trimmed.as_bytes();

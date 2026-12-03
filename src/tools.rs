@@ -65,6 +65,9 @@ pub struct ToolCallRecord {
     pub ok: bool,
     /// Output or error text returned to the caller.
     pub output: String,
+    /// Zero-based scripted user turn index when this tool call occurred (`0` for initial prompt).
+    #[serde(default)]
+    pub scripted_user_turn: usize,
 }
 
 /// Result returned from a single tool execution.
@@ -85,6 +88,7 @@ pub struct ToolRuntime {
     browser: BrowserSession,
     allowed_tools: Option<HashSet<String>>,
     call_history: Vec<ToolCallRecord>,
+    current_scripted_turn: usize,
 }
 
 impl std::fmt::Debug for ToolRuntime {
@@ -123,7 +127,13 @@ impl ToolRuntime {
             browser,
             allowed_tools: allow_set,
             call_history: Vec::new(),
+            current_scripted_turn: 0,
         }
+    }
+
+    /// Updates the current scripted user turn index attached to subsequent tool calls.
+    pub fn set_current_scripted_turn(&mut self, turn: usize) {
+        self.current_scripted_turn = turn;
     }
 
     /// Returns a reference to the underlying [`TaskWorkspace`].
@@ -191,6 +201,7 @@ impl ToolRuntime {
             arguments_json: args_json,
             ok: result.ok,
             output: result.output.clone(),
+            scripted_user_turn: self.current_scripted_turn,
         });
 
         Ok(result)
@@ -407,10 +418,35 @@ impl ToolRuntime {
         let dst = required_str(args, "move_file", "dst")?;
         let src_path = self.workspace.resolve_workspace_path(src, true)?;
         let dst_path = self.workspace.resolve_workspace_path(dst, false)?;
-        if let Some(parent) = dst_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::rename(&src_path, &dst_path)?;
+
+        let final_dst = if dst.trim().ends_with('/') {
+            if !dst_path.is_dir() {
+                return Err(ToolError::InvalidArgs {
+                    tool: "move_file".to_string(),
+                    detail: format!(
+                        "destination '{dst}' ends with '/' indicating a directory, but that directory does not exist; create the directory first or pass the full destination file path including filename"
+                    ),
+                });
+            }
+            let file_name = src_path.file_name().ok_or_else(|| ToolError::InvalidArgs {
+                tool: "move_file".to_string(),
+                detail: format!("source '{src}' has no filename"),
+            })?;
+            dst_path.join(file_name)
+        } else if dst_path.is_dir() {
+            let file_name = src_path.file_name().ok_or_else(|| ToolError::InvalidArgs {
+                tool: "move_file".to_string(),
+                detail: format!("source '{src}' has no filename"),
+            })?;
+            dst_path.join(file_name)
+        } else {
+            if let Some(parent) = dst_path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            dst_path
+        };
+
+        fs::rename(&src_path, &final_dst)?;
         Ok(ToolExecutionResult {
             ok: true,
             output: format!("Moved {src} -> {dst}"),
@@ -648,12 +684,44 @@ mod tests {
             .expect("move_file");
         assert!(moved.ok);
 
+        // Trailing slash to non-existent directory must fail rather than creating a regular file.
+        let bad_dir_move = rt
+            .execute_tool(
+                "move_file",
+                json!({"src": "output/moved.txt", "dst": "output/nonexistent_dir/"}),
+            )
+            .expect("move_file returns error ToolExecutionResult");
+        assert!(!bad_dir_move.ok);
+        assert!(bad_dir_move.output.contains("does not exist"));
+        assert!(rt.workspace().root().join("output/moved.txt").is_file());
+
+        // Trailing slash to an existing directory moves inside that directory cleanly.
+        fs::create_dir_all(rt.workspace().root().join("output/subdir")).unwrap();
+        let dir_move = rt
+            .execute_tool(
+                "move_file",
+                json!({"src": "output/moved.txt", "dst": "output/subdir/"}),
+            )
+            .expect("move_file into existing dir");
+        assert!(dir_move.ok);
+        assert!(
+            rt.workspace()
+                .root()
+                .join("output/subdir/moved.txt")
+                .is_file()
+        );
+        rt.execute_tool(
+            "move_file",
+            json!({"src": "output/subdir/moved.txt", "dst": "output/moved.txt"}),
+        )
+        .unwrap();
+
         let deleted = rt
             .execute_tool("delete_file", json!({"path": "output/moved.txt"}))
             .expect("delete_file");
         assert!(deleted.ok);
         assert!(!rt.workspace().root().join("output/moved.txt").exists());
-        assert_eq!(rt.call_history().len(), 5);
+        assert_eq!(rt.call_history().len(), 8);
     }
 
     #[test]

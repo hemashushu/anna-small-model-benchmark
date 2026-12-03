@@ -91,6 +91,10 @@ pub struct LlamaTimings {
     pub predicted_ms: Option<f64>,
     /// Decode throughput in tokens/sec.
     pub predicted_per_second: Option<f64>,
+    /// Number of draft tokens proposed during speculative decoding, if active.
+    pub draft_n: Option<u64>,
+    /// Number of draft tokens accepted during speculative decoding, if active.
+    pub draft_n_accepted: Option<u64>,
 }
 
 /// Reason a streaming generation turn was interrupted early.
@@ -923,6 +927,8 @@ fn parse_timings(val: &Value) -> Option<LlamaTimings> {
         predicted_n: val.get("predicted_n").and_then(Value::as_u64),
         predicted_ms: val.get("predicted_ms").and_then(Value::as_f64),
         predicted_per_second: val.get("predicted_per_second").and_then(Value::as_f64),
+        draft_n: val.get("draft_n").and_then(Value::as_u64),
+        draft_n_accepted: val.get("draft_n_accepted").and_then(Value::as_u64),
     })
 }
 

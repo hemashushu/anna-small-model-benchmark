@@ -12,12 +12,13 @@ use serde_json::{Map, Value, json};
 use thiserror::Error;
 
 use crate::browser::BrowserConfig;
-use crate::config::AppConfig;
+use crate::config::{AppConfig, ConfigError, VramSkippedModelRecord, VramSkippedModelsFile};
 use crate::context_probe::{ContextProbeRunResult, run_context_probes};
-use crate::discovery::{DiscoveredModel, ModelInventory, read_inventory_ason};
+use crate::discovery::{DiscoveredModel, ModelCapabilities, ModelInventory, read_inventory_ason};
 use crate::llama_client::{InterruptReason, LlamaClient, NativeToolCall};
 use crate::llama_server::{
-    LlamaServerHandle, ModelLoadReport, OffloadMode, build_load_plan, query_llama_server_version,
+    LlamaServerHandle, ModelLoadReport, OffloadMode, format_candidate_estimate,
+    probe_server_cli_capabilities, query_llama_server_version,
 };
 use crate::mock_http::{MockHttpError, MockHttpServer};
 use crate::precheck::{PreCheckResult, evaluate_pre_checks};
@@ -25,7 +26,7 @@ use crate::sandbox::{SandboxConfig, TaskWorkspace};
 use crate::suite::{BenchmarkSuite, BenchmarkTask, InteractionMode};
 use crate::telemetry::{
     EffectiveSamplingParams, MemoryMonitor, MemoryTelemetry, SamplingOverridesToSend,
-    resolve_sampling_params, resolve_thinking_enabled,
+    capture_memory_snapshot, resolve_sampling_params, resolve_thinking_enabled,
 };
 use crate::tool_protocol::{
     ToolCallingMode, ToolCallingSupport, build_fallback_system_prompt, build_openai_tools,
@@ -33,6 +34,7 @@ use crate::tool_protocol::{
     probe_native_tool_calling,
 };
 use crate::tools::{ToolCallRecord, ToolRuntime};
+use crate::vram::build_vram_aware_load_plan;
 
 /// Errors returned by the Phase 4 benchmark runner.
 #[derive(Debug, Error)]
@@ -55,6 +57,10 @@ pub enum RunnerError {
     #[error("runner ASON error: {0}")]
     Ason(#[from] ason::AsonError),
 
+    /// Configuration or VRAM-skip registry error.
+    #[error(transparent)]
+    Config(#[from] ConfigError),
+
     /// Invalid filter or no ready models found.
     #[error("runner validation error: {0}")]
     Validation(String),
@@ -73,6 +79,8 @@ pub struct RunOptions {
     pub probe_filters: Vec<String>,
     /// Skip standardized speed micro-benchmarks.
     pub skip_micro_bench: bool,
+    /// Skip optional speculative decoding (MTP/draft) comparison benchmark.
+    pub skip_speculative_bench: bool,
     /// Skip long-context effective recall probes.
     pub skip_context_probes: bool,
     /// Skip capability tasks.
@@ -85,6 +93,8 @@ pub struct RunOptions {
     pub fixtures_dir: PathBuf,
     /// Directory where per-model ASON reports and `run_manifest.ason` are written.
     pub results_dir: PathBuf,
+    /// Path where VRAM-skipped model records are persisted.
+    pub vram_skipped_models_path: PathBuf,
     /// Exact model IDs excluded completely from discovery/execution/reporting.
     pub excluded_model_ids: HashSet<String>,
 }
@@ -124,8 +134,12 @@ pub struct ModelMetadataSnapshot {
     pub primary_path: PathBuf,
     /// All shard paths.
     pub part_paths: Vec<PathBuf>,
-    /// Associated multimodal projector paths (not loaded in text-only benchmark).
+    /// Associated multimodal projector paths (disabled during text-only benchmark).
     pub associated_mmproj: Vec<PathBuf>,
+    /// Associated speculative draft model paths (`dflash`, `dspark`, `eagle`, `mtp`).
+    pub associated_draft_models: Vec<PathBuf>,
+    /// Detected multimodal, MTP, reasoning, and tool-calling capabilities.
+    pub capabilities: ModelCapabilities,
     /// Static GGUF chat template tool-calling hint.
     pub chat_template_mentions_tools: bool,
     /// Static GGUF chat template thinking hint.
@@ -152,6 +166,8 @@ impl From<&DiscoveredModel> for ModelMetadataSnapshot {
             primary_path: m.primary_path.clone(),
             part_paths: m.part_paths.clone(),
             associated_mmproj: m.associated_mmproj.clone(),
+            associated_draft_models: m.associated_draft_models.clone(),
+            capabilities: m.capabilities.clone(),
             chat_template_mentions_tools: m.metadata.chat_template_mentions_tools,
             chat_template_mentions_thinking: m.metadata.chat_template_mentions_thinking,
         }
@@ -173,6 +189,46 @@ pub struct MicroBenchSingleRun {
     pub prefill_tok_per_sec: Option<f64>,
     /// Decode throughput in tokens/sec.
     pub decode_tok_per_sec: Option<f64>,
+    /// Draft tokens proposed when speculative decoding is active.
+    pub draft_tokens_proposed: Option<u64>,
+    /// Draft tokens accepted when speculative decoding is active.
+    pub draft_tokens_accepted: Option<u64>,
+}
+
+/// Speculative decoding mechanism evaluated in the optional short speed comparison.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum SpeculativeMode {
+    /// Built-in Multi-Token Prediction (`--spec-type draft-mtp`).
+    NativeMtp,
+    /// External DFlash / DSpark draft model.
+    DFlash,
+    /// External standalone draft model (`--model-draft`).
+    DraftModel,
+}
+
+/// Independent speculative decoding speed & VRAM comparison measured after main tasks.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SpeculativeBenchmarkReport {
+    /// Speculative decoding mode tested.
+    pub mode: SpeculativeMode,
+    /// Draft model path used, if external draft model.
+    pub draft_model_path: Option<PathBuf>,
+    /// Context length loaded during the speculative run.
+    pub ctx_loaded_speculative: Option<u32>,
+    /// Baseline decode speed (tok/s) at 512 prompt tokens with speculative decoding disabled.
+    pub baseline_decode_tok_per_sec: Option<f64>,
+    /// Speculative decode speed (tok/s) at 512 prompt tokens.
+    pub decode_tok_per_sec_speculative: Option<f64>,
+    /// Speedup ratio (`speculative / baseline`).
+    pub speedup_x: Option<f64>,
+    /// Average draft token acceptance rate in `0.0..=1.0`, if reported by `llama-server`.
+    pub draft_accept_rate: Option<f64>,
+    /// Idle VRAM delta in bytes compared to baseline (`speculative_idle - baseline_idle`).
+    pub vram_delta_bytes: Option<i64>,
+    /// Reason if speculative benchmark could not be run or exceeded VRAM budget.
+    pub skipped_reason: Option<String>,
+    /// Short speculative micro-benchmark measurements.
+    pub micro_benchmark: Option<MicroBenchmarkReport>,
 }
 
 /// Aggregated micro-benchmark measurements for one fixed prompt length.
@@ -347,6 +403,8 @@ pub struct ModelRunReport {
     pub runtime: Option<RuntimeTelemetryReport>,
     /// Standardized speed micro-benchmark results (if not skipped and loaded).
     pub micro_benchmark: Option<MicroBenchmarkReport>,
+    /// Optional speculative decoding (MTP/draft) speed & VRAM comparison.
+    pub speculative_benchmark: Option<SpeculativeBenchmarkReport>,
     /// Long-context effective recall probe results.
     pub context_probes: Vec<ContextProbeRunResult>,
     /// Mean recall score `[0.0, 1.0]` grouped by target context length (`8192`, `16384`, `32768`).
@@ -494,25 +552,51 @@ pub fn run_benchmark(
     };
 
     if options.dry_run {
+        let pre_load = capture_memory_snapshot(None);
         println!(
-            "Dry run: {} model(s), {} task(s), {} context probe(s), micro_bench={}",
+            "Dry run: {} model(s), {} task(s), {} context probe(s), micro_bench={}, spec_bench={}",
             models.len(),
             tasks.len(),
             probe_count,
-            !options.skip_micro_bench
+            !options.skip_micro_bench,
+            !options.skip_speculative_bench && config.llama_cpp.enable_speculative_benchmark
         );
         for m in &models {
-            let plan = build_load_plan(m, &config.llama_cpp);
-            let first = plan.first().map(|(c, n, _)| (*c, *n));
+            let plan = build_vram_aware_load_plan(m, &config.llama_cpp, &pre_load);
             let thinking = resolve_thinking_enabled(m, &config.runtime);
-            println!(
-                "  - {:<44} quant={:<10} first_attempt={:?} fallback_steps={} thinking={}",
-                m.id,
-                m.quantization,
-                first,
-                plan.len(),
-                thinking
-            );
+            let mut tags = Vec::new();
+            if m.capabilities.has_vision {
+                tags.push("Vision(disabled)");
+            }
+            if m.capabilities.has_audio {
+                tags.push("Audio(disabled)");
+            }
+            if m.capabilities.supports_native_mtp {
+                tags.push("MTP");
+            }
+            if m.capabilities.has_draft_model {
+                tags.push("Draft");
+            }
+            if let Some(first) = plan.eligible_candidates.first() {
+                println!(
+                    "  - {:<44} quant={:<10} first={} eligible={} thinking={} tags={:?}",
+                    m.id,
+                    m.quantization,
+                    format_candidate_estimate(first),
+                    plan.eligible_candidates.len(),
+                    thinking,
+                    tags
+                );
+            } else {
+                let min_est = plan
+                    .min_estimated_vram_bytes
+                    .map(|b| format!("{:.2} GiB", b as f64 / (1024.0 * 1024.0 * 1024.0)))
+                    .unwrap_or_else(|| "?".to_string());
+                println!(
+                    "  - {:<44} quant={:<10} [VRAM-SKIP] min_est={} > budget",
+                    m.id, m.quantization, min_est
+                );
+            }
         }
         return Ok(RunManifest {
             schema_version: 1,
@@ -527,6 +611,8 @@ pub fn run_benchmark(
         source,
     })?;
 
+    let mut vram_skipped_reg =
+        VramSkippedModelsFile::load_optional(&options.vram_skipped_models_path)?;
     let mock_server = Arc::new(MockHttpServer::start()?);
     let llama_version = query_llama_server_version(&config.llama_cpp.server_bin);
     let mut manifest_entries = Vec::new();
@@ -574,6 +660,46 @@ pub fn run_benchmark(
             llama_version.as_deref(),
             options,
         );
+
+        if report.load.vram_skipped {
+            let mut attempted_steps = report.load.preflight_rejected_steps.clone();
+            for att in &report.load.attempts {
+                attempted_steps.push(format!(
+                    "{}/{}-{}: {}",
+                    att.ctx_requested,
+                    att.kv_cache_type_k,
+                    att.kv_cache_type_v,
+                    att.error_summary.as_deref().unwrap_or("failed")
+                ));
+            }
+            vram_skipped_reg.upsert(VramSkippedModelRecord {
+                model_id: model.id.clone(),
+                quantization: model.quantization.clone(),
+                total_size_bytes: model.total_size_bytes,
+                vram_total_bytes: report.load.vram_total_bytes,
+                vram_budget_bytes: report.load.vram_budget_bytes.unwrap_or(0),
+                min_estimated_vram_bytes: report.load.estimated_vram_bytes,
+                reason: report
+                    .load
+                    .error
+                    .clone()
+                    .unwrap_or_else(|| "exceeded VRAM budget".to_string()),
+                attempted_steps,
+                recorded_at_unix_secs: now_unix_secs(),
+            });
+            vram_skipped_reg.save_atomic(&options.vram_skipped_models_path)?;
+            println!(
+                "  [vram-skipped] {} recorded in {} (excluded from scoring/reports)",
+                model.id,
+                options.vram_skipped_models_path.display()
+            );
+            continue;
+        }
+
+        if report.load.succeeded && vram_skipped_reg.remove_model(&model.id) {
+            vram_skipped_reg.save_atomic(&options.vram_skipped_models_path)?;
+        }
+
         write_ason_atomic(&report_path, &report)?;
 
         manifest_entries.push(RunManifestEntry {
@@ -634,6 +760,7 @@ fn run_single_model(
                 load: *failed_load,
                 runtime: None,
                 micro_benchmark: None,
+                speculative_benchmark: None,
                 context_probes: Vec::new(),
                 context_recall_summary: BTreeMap::new(),
                 tasks: Vec::new(),
@@ -643,12 +770,15 @@ fn run_single_model(
     };
 
     let ctx_loaded = handle.load_report().ctx_loaded.unwrap_or(8192);
+    let kv_k = handle.load_report().kv_cache_type_k.clone();
+    let kv_v = handle.load_report().kv_cache_type_v.clone();
+    let baseline_idle_vram = handle.idle_loaded_memory().vram_used_bytes;
     println!(
         "  [loaded] ctx={}, offload={:?}, kv=({}/{}), load_time={:.0} ms",
         ctx_loaded,
         handle.load_report().offload_mode,
-        handle.load_report().kv_cache_type_k,
-        handle.load_report().kv_cache_type_v,
+        kv_k,
+        kv_v,
         handle.load_report().load_time_ms.unwrap_or(0.0)
     );
 
@@ -676,11 +806,185 @@ fn run_single_model(
     if let Some(rt) = report.runtime.as_mut() {
         rt.memory = memory;
     }
-    report.run_finished_at_unix_secs = now_unix_secs();
 
-    // Explicitly drop handle before returning so llama-server exits and VRAM frees cleanly.
+    // Explicitly drop baseline handle before speculative comparison so VRAM frees cleanly.
     drop(handle);
+
+    if !options.skip_speculative_bench
+        && config.llama_cpp.enable_speculative_benchmark
+        && (model.capabilities.supports_native_mtp || !model.associated_draft_models.is_empty())
+    {
+        let baseline_decode_512 = report
+            .micro_benchmark
+            .as_ref()
+            .and_then(|mb| mb.entries.iter().find(|e| e.prompt_tokens_target == 512))
+            .and_then(|e| e.decode_tok_per_sec_mean);
+        report.speculative_benchmark = Some(run_speculative_benchmark(
+            config,
+            model,
+            ctx_loaded,
+            &kv_k,
+            &kv_v,
+            baseline_decode_512,
+            baseline_idle_vram,
+        ));
+    }
+
+    report.run_finished_at_unix_secs = now_unix_secs();
     report
+}
+
+fn run_speculative_benchmark(
+    config: &AppConfig,
+    model: &DiscoveredModel,
+    ctx_req: u32,
+    kv_k: &str,
+    kv_v: &str,
+    baseline_decode_512: Option<f64>,
+    baseline_idle_vram: Option<u64>,
+) -> SpeculativeBenchmarkReport {
+    let cli_caps = probe_server_cli_capabilities(&config.llama_cpp.server_bin);
+    let (mode, spec_type_arg, draft_path): (SpeculativeMode, Option<&str>, Option<&Path>) =
+        if model.capabilities.supports_native_mtp {
+            let flag = if cli_caps.supports_spec_draft_mtp {
+                Some("draft-mtp")
+            } else {
+                None
+            };
+            (SpeculativeMode::NativeMtp, flag, None)
+        } else if let Some(dp) = model.associated_draft_models.first() {
+            let dname = dp
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            if dname.contains("dflash") {
+                (
+                    SpeculativeMode::DFlash,
+                    cli_caps
+                        .supports_spec_draft_dflash
+                        .then_some("draft-dflash"),
+                    Some(dp.as_path()),
+                )
+            } else if dname.contains("dspark") {
+                (
+                    SpeculativeMode::DFlash,
+                    cli_caps
+                        .supports_spec_draft_dspark
+                        .then_some("draft-dspark"),
+                    Some(dp.as_path()),
+                )
+            } else if dname.contains("eagle") {
+                (
+                    SpeculativeMode::DraftModel,
+                    cli_caps
+                        .supports_spec_draft_eagle3
+                        .then_some("draft-eagle3"),
+                    Some(dp.as_path()),
+                )
+            } else {
+                (SpeculativeMode::DraftModel, None, Some(dp.as_path()))
+            }
+        } else {
+            return SpeculativeBenchmarkReport {
+                mode: SpeculativeMode::NativeMtp,
+                draft_model_path: None,
+                ctx_loaded_speculative: None,
+                baseline_decode_tok_per_sec: baseline_decode_512,
+                decode_tok_per_sec_speculative: None,
+                speedup_x: None,
+                draft_accept_rate: None,
+                vram_delta_bytes: None,
+                skipped_reason: Some("no MTP or draft model detected".to_string()),
+                micro_benchmark: None,
+            };
+        };
+
+    let handle = match LlamaServerHandle::launch_speculative(
+        model,
+        config,
+        ctx_req,
+        kv_k,
+        kv_v,
+        spec_type_arg,
+        draft_path,
+    ) {
+        Ok(h) => h,
+        Err(reason) => {
+            println!("  [spec-bench] skipped ({mode:?}): {reason}");
+            return SpeculativeBenchmarkReport {
+                mode,
+                draft_model_path: draft_path.map(Path::to_path_buf),
+                ctx_loaded_speculative: None,
+                baseline_decode_tok_per_sec: baseline_decode_512,
+                decode_tok_per_sec_speculative: None,
+                speedup_x: None,
+                draft_accept_rate: None,
+                vram_delta_bytes: None,
+                skipped_reason: Some(reason),
+                micro_benchmark: None,
+            };
+        }
+    };
+
+    let spec_ctx = handle.load_report().ctx_loaded.unwrap_or(ctx_req);
+    let spec_idle_vram = handle.idle_loaded_memory().vram_used_bytes;
+    let vram_delta_bytes = match (spec_idle_vram, baseline_idle_vram) {
+        (Some(s), Some(b)) => Some(s as i64 - b as i64),
+        _ => None,
+    };
+
+    let mb = run_micro_benchmark(handle.client(), config, spec_ctx);
+    drop(handle);
+
+    let spec_decode_512 = mb
+        .entries
+        .iter()
+        .find(|e| e.prompt_tokens_target == 512)
+        .and_then(|e| e.decode_tok_per_sec_mean);
+    let speedup_x = match (spec_decode_512, baseline_decode_512) {
+        (Some(s), Some(b)) if b > 0.0 => Some(s / b),
+        _ => None,
+    };
+
+    let mut total_proposed = 0_u64;
+    let mut total_accepted = 0_u64;
+    for entry in &mb.entries {
+        for run in &entry.runs {
+            if let (Some(p), Some(a)) = (run.draft_tokens_proposed, run.draft_tokens_accepted) {
+                total_proposed = total_proposed.saturating_add(p);
+                total_accepted = total_accepted.saturating_add(a);
+            }
+        }
+    }
+    let draft_accept_rate = if total_proposed > 0 {
+        Some(total_accepted as f64 / total_proposed as f64)
+    } else {
+        None
+    };
+
+    println!(
+        "  [spec-bench] {:?}: decode={:.1} tok/s, speedup={:.2}x, accept_rate={}",
+        mode,
+        spec_decode_512.unwrap_or(0.0),
+        speedup_x.unwrap_or(0.0),
+        draft_accept_rate
+            .map(|r| format!("{:.1}%", r * 100.0))
+            .unwrap_or_else(|| "n/a".to_string())
+    );
+
+    SpeculativeBenchmarkReport {
+        mode,
+        draft_model_path: draft_path.map(Path::to_path_buf),
+        ctx_loaded_speculative: Some(spec_ctx),
+        baseline_decode_tok_per_sec: baseline_decode_512,
+        decode_tok_per_sec_speculative: spec_decode_512,
+        speedup_x,
+        draft_accept_rate,
+        vram_delta_bytes,
+        skipped_reason: None,
+        micro_benchmark: Some(mb),
+    }
 }
 
 /// Runs telemetry resolution, native tool probe, micro-benchmark, context probes, and tasks
@@ -814,6 +1118,7 @@ pub fn run_against_client(
         load: load_report,
         runtime: Some(runtime),
         micro_benchmark,
+        speculative_benchmark: None,
         context_probes,
         context_recall_summary,
         tasks: task_results,
@@ -916,6 +1221,8 @@ pub fn run_micro_benchmark(
                         .map(|ms| (prompt_tokens_actual as f64) / (ms / 1000.0))
                 });
             let decode_tok_per_sec = res.timings.as_ref().and_then(|t| t.predicted_per_second);
+            let draft_tokens_proposed = res.timings.as_ref().and_then(|t| t.draft_n);
+            let draft_tokens_accepted = res.timings.as_ref().and_then(|t| t.draft_n_accepted);
 
             runs.push(MicroBenchSingleRun {
                 prompt_tokens_actual,
@@ -924,6 +1231,8 @@ pub fn run_micro_benchmark(
                 duration_ms: res.duration_ms,
                 prefill_tok_per_sec,
                 decode_tok_per_sec,
+                draft_tokens_proposed,
+                draft_tokens_accepted,
             });
         }
 
@@ -1113,6 +1422,7 @@ fn execute_task(
     let mut total_malformed = 0_u32;
 
     'outer: for (scripted_idx, &user_msg) in scripted_prompts.iter().enumerate() {
+        runtime.set_current_scripted_turn(scripted_idx);
         messages.push(json!({
             "role": "user",
             "content": user_msg,
@@ -1420,6 +1730,13 @@ pub fn synthetic_load_report(ctx_loaded: u32, kv_k: &str, kv_v: &str) -> ModelLo
         kv_cache_type_k: kv_k.to_string(),
         kv_cache_type_v: kv_v.to_string(),
         flash_attn: true,
+        vram_budget_bytes: None,
+        vram_total_bytes: None,
+        estimated_vram_bytes: None,
+        ctx_downgraded: false,
+        kv_cache_downgraded: false,
+        vram_skipped: false,
+        preflight_rejected_steps: Vec::new(),
         attempts: Vec::new(),
         error: None,
     }

@@ -1,0 +1,3 @@
+2026-05-02T11:00:00Z req_id=REQ-005 level=INFO service=sync msg=ok
+2026-05-02T11:05:00Z req_id=REQ-002 level=WARN service=billing msg=retry_dup
+2026-05-02T11:10:00Z req_id=REQ-006 level=ERROR service=auth msg=bad_token

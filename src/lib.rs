@@ -37,3 +37,4 @@ pub mod suite;
 pub mod telemetry;
 pub mod tool_protocol;
 pub mod tools;
+pub mod vram;

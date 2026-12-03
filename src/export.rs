@@ -12,12 +12,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::config::AppConfig;
+use crate::config::{AppConfig, ConfigError, VramSkippedModelsFile, load_all_excluded_model_ids};
+use crate::discovery::ModelCapabilities;
 use crate::grading::compute_grading_status;
 use crate::llama_server::OffloadMode;
-use crate::runner::{ModelRunReport, RunnerError, read_model_report_ason};
+use crate::runner::{ModelRunReport, RunnerError, SpeculativeMode, read_model_report_ason};
 use crate::scoring::{ScoreTable, ScoringError, refresh_score_table};
-use crate::suite::BenchmarkSuite;
+use crate::suite::{BenchmarkSuite, CategoryGroup};
 use crate::tool_protocol::ToolCallingMode;
 
 const GIB_BYTES: f64 = 1024.0 * 1024.0 * 1024.0;
@@ -47,6 +48,10 @@ pub enum ExportError {
     #[error(transparent)]
     Scoring(#[from] ScoringError),
 
+    /// Configuration or VRAM-skip registry error.
+    #[error(transparent)]
+    Config(#[from] ConfigError),
+
     /// Missing or inconsistent data during export assembly.
     #[error("export validation error: {0}")]
     Validation(String),
@@ -74,22 +79,36 @@ pub struct ExportHostProfile {
     pub vram_total_gib: Option<f64>,
     /// Total system RAM in GiB reported by `/proc/meminfo`.
     pub ram_total_gib: Option<f64>,
-    /// Configured KV-cache quantization for K tensors.
+    /// Configured primary KV-cache quantization for K tensors.
     pub kv_cache_type_k: String,
-    /// Configured KV-cache quantization for V tensors.
+    /// Configured primary KV-cache quantization for V tensors.
     pub kv_cache_type_v: String,
+    /// Configured fallback KV-cache quantization for K tensors.
+    pub kv_cache_fallback_type_k: String,
+    /// Configured fallback KV-cache quantization for V tensors.
+    pub kv_cache_fallback_type_v: String,
     /// Configured upper context cap in tokens.
     pub max_context_cap: u32,
+    /// Reserved VRAM headroom kept free (in GiB).
+    pub vram_reserve_gib: f64,
+    /// Whether multimodal projectors (`mmproj`) are disabled so all models are evaluated text-only.
+    pub text_only_evaluation: bool,
+    /// Count of candidate models excluded because they exceed the VRAM budget.
+    pub vram_skipped_count: usize,
     /// Distinct `llama-server --version` banners observed in the dataset.
     pub llama_server_versions: Vec<String>,
 }
 
-/// Category definition with UI color/code badge and default scoring weight.
+/// Category definition with UI color/code badge, tier group, and default scoring weight.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ExportCategory {
     /// Machine category identifier matching `config.scoring.category_weights[].id`.
     pub id: String,
-    /// Two-letter compact column header badge (`EC`, `MT`, ...).
+    /// Tier group ID (`"basic"`, `"general_knowledge"`, or `"professional"`).
+    pub group: String,
+    /// Human-readable tier group name.
+    pub group_display_name: String,
+    /// Two-letter compact column header badge (`BC`, `MT`, ...).
     pub code: String,
     /// Accessible accent hex color (`#2563eb`, etc.).
     pub color: String,
@@ -101,6 +120,42 @@ pub struct ExportCategory {
     pub weight: f64,
     /// Number of capability tasks in this category.
     pub task_count: usize,
+}
+
+/// Aggregated weighted score for one capability tier (`basic`, `general_knowledge`, `professional`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExportGroupScore {
+    /// Tier group ID.
+    pub group_id: String,
+    /// Tier group display name.
+    pub display_name: String,
+    /// Weighted mean score on the `0.0..=max_score_per_task` scale across categories in this tier.
+    pub weighted_average_score: f64,
+    /// Normalized tier percentage (`0.0..=100.0`).
+    pub normalized_pct: f64,
+    /// Sum of category weights in this tier.
+    pub total_weight: f64,
+}
+
+/// Optional speculative decoding (MTP / DFlash / Draft) speed & VRAM delta metrics.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExportSpeculativeBenchmark {
+    /// Mode label (`"NativeMtp"`, `"DFlash"`, `"DraftModel"`).
+    pub mode: String,
+    /// Baseline decode speed (tok/s) at 512p without speculative decoding.
+    pub baseline_decode_tok_per_sec: Option<f64>,
+    /// Speculative decode speed (tok/s) at 512p.
+    pub decode_tok_per_sec: Option<f64>,
+    /// Measured decode speedup ratio (`speculative / baseline`).
+    pub speedup_x: Option<f64>,
+    /// Draft token acceptance rate (`0.0..=1.0`).
+    pub draft_accept_rate: Option<f64>,
+    /// Extra idle VRAM overhead in GiB when speculative decoding is enabled.
+    pub vram_delta_gib: Option<f64>,
+    /// Context length loaded during the speculative benchmark.
+    pub ctx_loaded_speculative: Option<u32>,
+    /// Non-`None` if speculative benchmarking was skipped or failed.
+    pub skipped_reason: Option<String>,
 }
 
 /// Per-category mean capability score for one exported model.
@@ -206,6 +261,10 @@ pub struct ExportModelEntry {
     pub weighted_pct: f64,
     /// Per-category mean capability breakdowns keyed by category ID.
     pub category_scores: BTreeMap<String, ExportCategoryScore>,
+    /// Per-tier aggregated capability scores (`basic`, `general_knowledge`, `professional`).
+    pub group_scores: BTreeMap<String, ExportGroupScore>,
+    /// Detected multimodal, MTP, reasoning, and tool-calling capabilities.
+    pub capabilities: ModelCapabilities,
     /// Standardized speed micro-benchmark metrics at `512` prompt tokens.
     pub speed_512: Option<ExportSpeedPoint>,
     /// Standardized speed micro-benchmark metrics at `4096` prompt tokens.
@@ -226,12 +285,18 @@ pub struct ExportModelEntry {
     pub offload_mode: Option<String>,
     /// Model load duration in milliseconds.
     pub load_time_ms: Option<f64>,
-    /// Configured KV-cache types (`q8_0 / q8_0`).
+    /// Configured KV-cache types (`f16 / f16` or `q8_0 / q8_0`).
     pub kv_cache: String,
+    /// Whether context length had to be downgraded below the primary target to fit VRAM.
+    pub ctx_downgraded: bool,
+    /// Whether KV-cache dtype had to be downgraded (`f16` -> `q8_0`) to fit VRAM.
+    pub kv_cache_downgraded: bool,
     /// Whether reasoning/thinking mode was enabled.
     pub thinking_enabled: Option<bool>,
     /// Active tool calling protocol (`Native` vs `PromptFallback`).
     pub tool_calling_mode: Option<String>,
+    /// Optional speculative decoding comparison result (MTP / draft model).
+    pub speculative_benchmark: Option<ExportSpeculativeBenchmark>,
     /// `llama-server --version` string recorded for this run.
     pub llama_server_version: Option<String>,
     /// Long-context effective recall summary.
@@ -318,15 +383,24 @@ pub fn clean_display_name(model_stem: &str, quantization: &str) -> String {
 /// Returns `(code, hex_color)` UI badge metadata for a benchmark category ID.
 pub fn category_badge(category_id: &str) -> (&'static str, &'static str) {
     match category_id {
-        "everyday_communication" => ("EC", "#2563eb"),
+        "basic_communication" | "everyday_communication" => ("BC", "#2563eb"),
         "multi_turn_dialogue" => ("MT", "#7c3aed"),
+        "health_everyday_life" => ("HL", "#0d9488"),
+        "biology_basics" => ("BI", "#16a34a"),
+        "culture_arts_history" => ("CH", "#b45309"),
+        "logical_reasoning" => ("LR", "#4f46e5"),
+        "mathematics_spatial" => ("MA", "#0284c7"),
+        "economics_finance" => ("EF", "#047857"),
+        "physics_chemistry" => ("PC", "#9333ea"),
+        "astronomy_geography" => ("AG", "#0369a1"),
         "info_gathering" => ("IG", "#0891b2"),
         "office_productivity" => ("OP", "#059669"),
         "file_organization" => ("FO", "#65a30d"),
         "os_app_operations" => ("OS", "#d97706"),
-        "cross_platform_cli" => ("CL", "#ea580c"),
+        "cli_operations" | "cross_platform_cli" => ("CL", "#ea580c"),
         "instruction_safety" => ("IS", "#dc2626"),
-        "basic_coding_web" => ("CW", "#475569"),
+        "shell_python_coding" | "basic_coding_web" => ("SP", "#334155"),
+        "web_development" => ("WD", "#db2777"),
         _ => ("OT", "#6b7280"),
     }
 }
@@ -341,6 +415,15 @@ pub fn build_leaderboard_export(
 ) -> Result<LeaderboardExport, ExportError> {
     let mut normalized = table.clone();
     refresh_score_table(&mut normalized, config, Some(suite))?;
+
+    let excluded_ids = load_all_excluded_model_ids(config, None, None)?;
+    if !excluded_ids.is_empty() {
+        normalized
+            .models
+            .retain(|m| !excluded_ids.contains(&m.model_id));
+    }
+    let vram_skipped_reg =
+        VramSkippedModelsFile::load_optional(Path::new(&config.paths.vram_skipped_models_file))?;
 
     if normalized.models.is_empty() {
         return Err(ExportError::Validation(
@@ -372,7 +455,7 @@ pub fn build_leaderboard_export(
         ungraded: status_summary.ungraded,
     };
 
-    let suite_cats_by_id: HashMap<&str, (&str, usize)> = suite
+    let suite_cats_by_id: HashMap<&str, (CategoryGroup, &str, usize)> = suite
         .categories
         .iter()
         .map(|cat| {
@@ -381,7 +464,10 @@ pub fn build_leaderboard_export(
                 .iter()
                 .filter(|t| t.category_id == cat.id)
                 .count();
-            (cat.id.as_str(), (cat.description.as_str(), count))
+            (
+                cat.id.as_str(),
+                (cat.group, cat.description.as_str(), count),
+            )
         })
         .collect();
 
@@ -391,12 +477,14 @@ pub fn build_leaderboard_export(
         .iter()
         .map(|cw| {
             let (code, color) = category_badge(&cw.id);
-            let (description, task_count) = suite_cats_by_id
+            let (group, description, task_count) = suite_cats_by_id
                 .get(cw.id.as_str())
                 .copied()
-                .unwrap_or(("", 0));
+                .unwrap_or((CategoryGroup::Professional, "", 0));
             ExportCategory {
                 id: cw.id.clone(),
+                group: group.id().to_string(),
+                group_display_name: group.display_name().to_string(),
                 code: code.to_string(),
                 color: color.to_string(),
                 display_name: cw.display_name.clone(),
@@ -483,6 +571,26 @@ pub fn build_leaderboard_export(
         let is_moe = report.model.expert_count.is_some_and(|e| e > 1);
         let params_b = report.model.exact_param_count as f64 / 1_000_000_000.0;
         let size_gib = bytes_to_gib(report.model.total_size_bytes);
+        let group_scores =
+            compute_group_scores(&categories, &category_scores, normalized.max_score_per_task);
+        let speculative_benchmark =
+            report
+                .speculative_benchmark
+                .as_ref()
+                .map(|sb| ExportSpeculativeBenchmark {
+                    mode: match sb.mode {
+                        SpeculativeMode::NativeMtp => "NativeMtp".to_string(),
+                        SpeculativeMode::DFlash => "DFlash".to_string(),
+                        SpeculativeMode::DraftModel => "DraftModel".to_string(),
+                    },
+                    baseline_decode_tok_per_sec: sb.baseline_decode_tok_per_sec,
+                    decode_tok_per_sec: sb.decode_tok_per_sec_speculative,
+                    speedup_x: sb.speedup_x,
+                    draft_accept_rate: sb.draft_accept_rate,
+                    vram_delta_gib: sb.vram_delta_bytes.map(|d| d as f64 / GIB_BYTES),
+                    ctx_loaded_speculative: sb.ctx_loaded_speculative,
+                    skipped_reason: sb.skipped_reason.clone(),
+                });
 
         models.push(ExportModelEntry {
             rank: idx + 1,
@@ -506,6 +614,8 @@ pub fn build_leaderboard_export(
             weighted_average_score: mrec.weighted_average_score,
             weighted_pct: mrec.weighted_pct,
             category_scores,
+            group_scores,
+            capabilities: report.model.capabilities.clone(),
             speed_512,
             speed_4096,
             vram_idle_gib,
@@ -520,8 +630,11 @@ pub fn build_leaderboard_export(
                 "{} / {}",
                 report.load.kv_cache_type_k, report.load.kv_cache_type_v
             ),
+            ctx_downgraded: report.load.ctx_downgraded,
+            kv_cache_downgraded: report.load.kv_cache_downgraded,
             thinking_enabled: rt.map(|r| r.thinking_enabled),
             tool_calling_mode: rt.map(|r| format_tool_mode(r.tool_calling.mode)),
+            speculative_benchmark,
             llama_server_version: rt.and_then(|r| r.llama_server_version.clone()),
             context_recall: ExportContextRecall {
                 recall_8k,
@@ -549,7 +662,7 @@ pub fn build_leaderboard_export(
         .map_or(0.0, |m| m.max_weighted_score);
 
     Ok(LeaderboardExport {
-        schema_version: 1,
+        schema_version: 2,
         generated_at_unix_secs: now_unix_secs(),
         suite_id: normalized.suite_id.clone(),
         benchmark_name: "LocalDesk Bench".to_string(),
@@ -562,13 +675,60 @@ pub fn build_leaderboard_export(
             ram_total_gib: ram_total_bytes.map(bytes_to_gib),
             kv_cache_type_k: config.llama_cpp.kv_cache_type_k.clone(),
             kv_cache_type_v: config.llama_cpp.kv_cache_type_v.clone(),
+            kv_cache_fallback_type_k: config.llama_cpp.kv_cache_fallback_type_k.clone(),
+            kv_cache_fallback_type_v: config.llama_cpp.kv_cache_fallback_type_v.clone(),
             max_context_cap: config.llama_cpp.max_context_cap,
+            vram_reserve_gib: bytes_to_gib(config.llama_cpp.vram_reserve_bytes),
+            text_only_evaluation: config.llama_cpp.disable_multimodal,
+            vram_skipped_count: vram_skipped_reg.skipped_models.len(),
             llama_server_versions: llama_versions.into_iter().collect(),
         },
         categories,
         models,
         special_notes,
     })
+}
+
+fn compute_group_scores(
+    categories: &[ExportCategory],
+    category_scores: &BTreeMap<String, ExportCategoryScore>,
+    max_score_per_task: f64,
+) -> BTreeMap<String, ExportGroupScore> {
+    let mut accum: BTreeMap<String, (String, f64, f64)> = BTreeMap::new();
+    for cat in categories {
+        let entry = accum
+            .entry(cat.group.clone())
+            .or_insert_with(|| (cat.group_display_name.clone(), 0.0, 0.0));
+        let mean = category_scores.get(&cat.id).map_or(0.0, |cs| cs.mean_score);
+        entry.1 += mean * cat.weight;
+        entry.2 += cat.weight;
+    }
+
+    accum
+        .into_iter()
+        .map(|(gid, (display_name, weighted_sum, total_weight))| {
+            let avg = if total_weight > 0.0 {
+                weighted_sum / total_weight
+            } else {
+                0.0
+            };
+            let pct = if max_score_per_task > 0.0 {
+                (avg / max_score_per_task) * 100.0
+            } else {
+                0.0
+            };
+            (
+                gid.clone(),
+                ExportGroupScore {
+                    group_id: gid,
+                    display_name,
+                    weighted_average_score: avg,
+                    normalized_pct: pct,
+                    total_weight,
+                },
+            )
+        })
+        .collect()
 }
 
 fn extract_speed_point(
@@ -599,6 +759,27 @@ fn derive_special_notes(
     llama_versions: &BTreeSet<String>,
 ) -> Vec<ExportSpecialNote> {
     let mut notes = Vec::new();
+
+    // 0. Context or KV-cache downgrade triggered by the 1 GiB VRAM safety guard
+    let downgraded_ids: Vec<String> = models
+        .iter()
+        .filter(|m| m.ctx_downgraded || m.kv_cache_downgraded)
+        .map(|m| m.model_id.clone())
+        .collect();
+    if !downgraded_ids.is_empty() {
+        for m in models.iter_mut() {
+            if downgraded_ids.contains(&m.model_id) {
+                m.note_ids.push("vram_ctx_kv_downgrade".to_string());
+            }
+        }
+        notes.push(ExportSpecialNote {
+            id: "vram_ctx_kv_downgrade".to_string(),
+            severity: "info".to_string(),
+            title: "VRAM Guard Context / KV-Cache Step-Down".to_string(),
+            summary: "To stay strictly within consumer GPU VRAM (keeping at least 1 GiB free without CPU layer spill), these larger models automatically stepped down context length (32K → 16K/8K) and/or KV-cache precision (f16 → q8_0).".to_string(),
+            affected_models: downgraded_ids,
+        });
+    }
 
     // 1. 27B Dense VRAM spillover + timeouts under 16 GB VRAM / 256K ctx
     let spillover_ids: Vec<String> = models
@@ -856,18 +1037,36 @@ mod tests {
                 primary_path: PathBuf::from("/tmp/demo.gguf"),
                 part_paths: vec![PathBuf::from("/tmp/demo.gguf")],
                 associated_mmproj: vec![],
+                associated_draft_models: vec![],
+                capabilities: ModelCapabilities {
+                    has_vision: true,
+                    has_audio: false,
+                    other_modalities: vec![],
+                    has_mmproj_files: true,
+                    supports_native_mtp: false,
+                    has_draft_model: false,
+                    supports_reasoning: true,
+                    supports_tool_calling: true,
+                },
                 chat_template_mentions_tools: true,
                 chat_template_mentions_thinking: true,
             },
             load: ModelLoadReport {
                 succeeded: true,
                 load_time_ms: Some(1500.0),
-                ctx_loaded: Some(262_144),
+                ctx_loaded: Some(32_768),
                 offload_mode: Some(OffloadMode::FullGpu),
                 gpu_layers_loaded: Some(999),
-                kv_cache_type_k: "q8_0".to_string(),
-                kv_cache_type_v: "q8_0".to_string(),
+                kv_cache_type_k: "f16".to_string(),
+                kv_cache_type_v: "f16".to_string(),
                 flash_attn: true,
+                vram_budget_bytes: Some(15 * 1024 * 1024 * 1024),
+                vram_total_bytes: Some(16 * 1024 * 1024 * 1024),
+                estimated_vram_bytes: Some(13 * 1024 * 1024 * 1024),
+                ctx_downgraded: false,
+                kv_cache_downgraded: false,
+                vram_skipped: false,
+                preflight_rejected_steps: vec![],
                 attempts: vec![],
                 error: None,
             },
@@ -925,6 +1124,7 @@ mod tests {
                     },
                 ],
             }),
+            speculative_benchmark: None,
             context_probes: vec![],
             context_recall_summary: recall_map,
             tasks: suite
@@ -995,12 +1195,14 @@ mod tests {
 
         let export = build_leaderboard_export(&cfg, &suite, &table, &runs_dir).expect("export");
         assert_eq!(export.benchmark_name, "LocalDesk Bench");
-        assert_eq!(export.categories.len(), 9);
+        assert_eq!(export.categories.len(), 18);
         assert_eq!(export.models.len(), 1);
         let m = &export.models[0];
         assert_eq!(m.rank, 1);
         assert_eq!(m.display_name, "demo-moe-26B-A4B-it");
         assert!(m.is_moe);
+        assert!(m.capabilities.has_vision);
+        assert_eq!(m.group_scores.len(), 3);
         assert_eq!(m.vram_peak_gib, Some(13.0));
         assert_eq!(
             m.speed_512.as_ref().and_then(|s| s.decode_tok_per_sec),

@@ -60,7 +60,7 @@ fn all_suite_fixtures_and_mock_endpoints_exist_and_align() {
         }
     }
 
-    assert_eq!(seen_fixtures.len(), 62);
+    assert_eq!(seen_fixtures.len(), 66);
     assert_eq!(seen_endpoints.len(), 14);
 }
 

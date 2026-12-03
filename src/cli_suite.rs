@@ -1607,8 +1607,14 @@ mod tests {
 
     #[test]
     fn powershell_cli_02_filters_txt_files_gt_500_bytes() {
-        let ws = TaskWorkspace::new("cli_02_test", Some("cli_ps_docs"), &repo_fixtures_dir())
-            .expect("workspace");
+        let ws = TaskWorkspace::new("cli_02_test", None, &repo_fixtures_dir()).expect("workspace");
+        let reports_dir = ws.root().join("reports");
+        fs::create_dir_all(&reports_dir).expect("mkdir reports");
+        fs::write(reports_dir.join("annual_review.txt"), vec![b'A'; 820]).expect("write a");
+        fs::write(reports_dir.join("q4_audit.txt"), vec![b'B'; 650]).expect("write b");
+        fs::write(reports_dir.join("budget_summary.txt"), vec![b'C'; 540]).expect("write c");
+        fs::write(reports_dir.join("jan_water_brief.txt"), vec![b'D'; 220]).expect("write d");
+        fs::write(reports_dir.join("readme_notes.md"), vec![b'E'; 900]).expect("write e");
         let exec = CliExecutor::new(BwrapRunner::new(SandboxConfig::default()));
         let out = exec
             .execute(
@@ -1628,12 +1634,14 @@ mod tests {
 
     #[test]
     fn powershell_cli_08_distinguishes_string_vs_numeric_cast_trap() {
-        let ws = TaskWorkspace::new(
-            "cli_08_test",
-            Some("cli_ps_inventory"),
-            &repo_fixtures_dir(),
+        let ws = TaskWorkspace::new("cli_08_test", None, &repo_fixtures_dir()).expect("workspace");
+        let inv_dir = ws.root().join("inventory");
+        fs::create_dir_all(&inv_dir).expect("mkdir inventory");
+        fs::write(
+            inv_dir.join("home_items.csv"),
+            "item,room,value_usd\nEspresso Machine,Kitchen,450.00\nStand Mixer,Kitchen,320.00\nChef Knife,Kitchen,125.00\nElectric Kettle,Kitchen,90.00\nToaster,Kitchen,75.00\nDesk Lamp,Office,150.00\n",
         )
-        .expect("workspace");
+        .expect("write csv");
         let exec = CliExecutor::new(BwrapRunner::new(SandboxConfig::default()));
 
         // Without [double] cast, "90.00" >= "100" lexicographically!
