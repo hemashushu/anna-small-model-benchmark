@@ -117,7 +117,7 @@ Run the complete benchmark sequentially across all ready models in `data/models_
 
 ```bash
 # Foreground run
-
+./target/release/ldb run --config config.ason --resume 2>&1 | tee data/full_run.log
 ```
 
 When launching over SSH on a remote benchmark host so execution continues uninterrupted if your SSH connection drops or your local machine disconnects:
