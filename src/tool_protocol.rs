@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 use crate::discovery::DiscoveredModel;
 use crate::llama_client::{ChatCompletionResult, LlamaClient, LlamaClientError, NativeToolCall};
 use crate::suite::{BenchmarkSuite, PromptBundle, ToolDefinition};
-use crate::telemetry::SamplingOverridesToSend;
+use crate::telemetry::{ReasoningConfigResolution, SamplingOverridesToSend};
 
 /// Tool-calling mechanism used for a model during capability tasks.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -271,6 +271,7 @@ fn send_native_tool_probe(
     client: &LlamaClient,
     tools: &[Value],
     sampling: &SamplingOverridesToSend,
+    reasoning: Option<&ReasoningConfigResolution>,
     max_tokens: u32,
     disable_thinking: bool,
     turn_timeout: Duration,
@@ -298,6 +299,8 @@ fn send_native_tool_probe(
             "chat_template_kwargs".to_string(),
             json!({"enable_thinking": false}),
         );
+    } else if let Some(r) = reasoning {
+        r.apply_to_chat_request(&mut req_obj, max_tokens);
     }
     sampling.apply_to_request(&mut req_obj);
 
@@ -349,6 +352,7 @@ pub fn probe_native_tool_calling(
     suite: &BenchmarkSuite,
     model: &DiscoveredModel,
     sampling: &SamplingOverridesToSend,
+    reasoning: Option<&ReasoningConfigResolution>,
     thinking_enabled: bool,
     turn_timeout: Duration,
 ) -> ToolCallingSupport {
@@ -364,13 +368,23 @@ pub fn probe_native_tool_calling(
     }
 
     if thinking_enabled {
-        if let Ok(res) = send_native_tool_probe(client, &tools, sampling, 512, true, turn_timeout) {
+        if let Ok(res) =
+            send_native_tool_probe(client, &tools, sampling, reasoning, 512, true, turn_timeout)
+        {
             let support = evaluate_probe_result(res, template_mentions_tools);
             if support.probe_succeeded {
                 return support;
             }
         }
-        return match send_native_tool_probe(client, &tools, sampling, 2048, false, turn_timeout) {
+        return match send_native_tool_probe(
+            client,
+            &tools,
+            sampling,
+            reasoning,
+            2048,
+            false,
+            turn_timeout,
+        ) {
             Ok(res) => evaluate_probe_result(res, template_mentions_tools),
             Err(err) => ToolCallingSupport {
                 mode: ToolCallingMode::PromptFallback,
@@ -381,7 +395,15 @@ pub fn probe_native_tool_calling(
         };
     }
 
-    match send_native_tool_probe(client, &tools, sampling, 256, false, turn_timeout) {
+    match send_native_tool_probe(
+        client,
+        &tools,
+        sampling,
+        reasoning,
+        256,
+        false,
+        turn_timeout,
+    ) {
         Ok(res) => evaluate_probe_result(res, template_mentions_tools),
         Err(err) => ToolCallingSupport {
             mode: ToolCallingMode::PromptFallback,
@@ -646,6 +668,9 @@ mod tests {
                 has_chat_template: true,
                 chat_template_mentions_tools: true,
                 chat_template_mentions_thinking: true,
+                chat_template_supports_reasoning_effort: false,
+                chat_template_default_reasoning_effort: None,
+                chat_template_reasoning_effort_levels: vec![],
                 chat_template_mentions_vision: false,
                 chat_template_mentions_audio: false,
                 has_vision_encoder: false,
@@ -671,6 +696,7 @@ mod tests {
             &suite,
             &model,
             &SamplingOverridesToSend::default(),
+            None,
             true,
             Duration::from_secs(5),
         );
@@ -699,6 +725,12 @@ mod tests {
             &suite,
             &model,
             &SamplingOverridesToSend::default(),
+            Some(&ReasoningConfigResolution {
+                effort_supported: true,
+                effort_applied: Some("medium".to_string()),
+                reasoning_budget_tokens: Some(6144),
+                ..ReasoningConfigResolution::default()
+            }),
             true,
             Duration::from_secs(5),
         );
@@ -709,7 +741,10 @@ mod tests {
         let reqs = captured.lock().expect("lock");
         assert_eq!(reqs.len(), 2);
         assert_eq!(reqs[0]["chat_template_kwargs"]["enable_thinking"], false);
+        assert!(reqs[0].get("reasoning_effort").is_none());
         assert!(reqs[1].get("chat_template_kwargs").is_none());
         assert_eq!(reqs[1]["max_tokens"], 2048);
+        assert_eq!(reqs[1]["reasoning_effort"], "medium");
+        assert_eq!(reqs[1]["reasoning_budget_tokens"], 1536);
     }
 }

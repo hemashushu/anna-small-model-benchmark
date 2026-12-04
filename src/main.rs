@@ -354,6 +354,17 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 cfg.llama_cpp.enable_speculative_benchmark
             );
             println!(
+                "  Reasoning policy: thinking_default={}, effort_target={}, budget_tokens={}",
+                cfg.runtime.enable_thinking_by_default,
+                cfg.runtime
+                    .default_reasoning_effort
+                    .as_deref()
+                    .unwrap_or("template-default"),
+                cfg.runtime
+                    .reasoning_budget_tokens
+                    .map_or_else(|| "unrestricted".to_string(), |b| b.to_string())
+            );
+            println!(
                 "  Scoring categories ({}):",
                 cfg.scoring.category_weights.len()
             );
@@ -385,8 +396,23 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                     .context_length
                     .map_or_else(|| "?".to_string(), |c| c.to_string());
                 let arch = m.metadata.architecture.as_deref().unwrap_or("?");
+                let effort_summary = if m.capabilities.supports_reasoning_effort {
+                    let def = m
+                        .capabilities
+                        .default_reasoning_effort
+                        .as_deref()
+                        .unwrap_or("?");
+                    let lvls = if m.capabilities.reasoning_effort_levels.is_empty() {
+                        "?".to_string()
+                    } else {
+                        m.capabilities.reasoning_effort_levels.join(",")
+                    };
+                    format!("{def}[{lvls}]")
+                } else {
+                    "-".to_string()
+                };
                 println!(
-                    "  - {:<44} {:<12} {:>5.2} GiB  {:>5.2}B  arch={:<10} ctx={:<8} tools={} think={} ready={}",
+                    "  - {:<44} {:<12} {:>5.2} GiB  {:>5.2}B  arch={:<10} ctx={:<8} tools={} think={} effort={} ready={}",
                     m.id,
                     m.quantization,
                     size_gb,
@@ -394,7 +420,8 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                     arch,
                     ctx,
                     m.metadata.chat_template_mentions_tools,
-                    m.metadata.chat_template_mentions_thinking,
+                    m.capabilities.supports_reasoning,
+                    effort_summary,
                     m.ready_for_benchmark
                 );
             }

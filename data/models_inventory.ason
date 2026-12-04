@@ -1,5 +1,5 @@
 {
-    generated_at_unix_secs: 1796357788_u64
+    generated_at_unix_secs: 1796392179_u64
     sources_scanned: [
         {
             name: "lmstudio"
@@ -13,10 +13,204 @@
             resolved_path: "/home/yang/MODELS/huggingface/hub"
             layout: RepoLayout::HuggingFaceHub
             exists: true
-            total_gguf_files: 106_u64
+            total_gguf_files: 109_u64
         }
     ]
     models: [
+        {
+            id: "IFM/K2-Horizon-1B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "IFM"
+            repo: "K2-Horizon-0.9B-GGUF"
+            model_stem: "K2-Horizon-1B-Q4_K_M"
+            normalized_model_name: "k2-horizon-1b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--IFM--K2-Horizon-0.9B-GGUF/snapshots/ed28a056fc590994afa90949c62bcf11030183ca/K2-Horizon-1B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--IFM--K2-Horizon-0.9B-GGUF/blobs/78bff592aeba235c767c93a0bda5870d5a4a8dca21c2a2d502930dd3078c79f2"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--IFM--K2-Horizon-0.9B-GGUF/snapshots/ed28a056fc590994afa90949c62bcf11030183ca/K2-Horizon-1B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 666184064_u64
+            exact_param_count: 1078285824_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            associated_draft_models: []
+            capabilities: {
+                has_vision: false
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: false
+                supports_native_mtp: false
+                has_draft_model: false
+                supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("high")
+                reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 255_u64
+                kv_count: 35_u64
+                exact_param_count: 1078285824_u64
+                architecture: Some("k2-horizon")
+                model_type: Some("model")
+                name: Some("Checkpoint_0000249")
+                basename: None
+                size_label: Some("1.1B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(28_u64)
+                embedding_length: Some(1536_u64)
+                feed_forward_length: Some(5120_u64)
+                attention_head_count: Some(32_u64)
+                attention_head_count_kv: Some([
+                    8_u64
+                ])
+                attention_key_length: Some(64_u64)
+                attention_value_length: Some(64_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: None
+                ssm_state_size: None
+                ssm_conv_kernel: None
+                ssm_inner_size: None
+                expert_count: Some(0_u64)
+                expert_used_count: Some(0_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("high")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
+                chat_template_mentions_vision: false
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: false
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "IFM/K2-Horizon-4B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "IFM"
+            repo: "K2-Horizon-3.7B-GGUF"
+            model_stem: "K2-Horizon-4B-Q4_K_M"
+            normalized_model_name: "k2-horizon-4b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--IFM--K2-Horizon-3.7B-GGUF/snapshots/e7f39714900ecd892f6f577a7e052f9e83b5284b/K2-Horizon-4B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--IFM--K2-Horizon-3.7B-GGUF/blobs/07773aed93890d4f5d08b421430000d5c8d73cefc74fbdc32e67d820f23207b2"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--IFM--K2-Horizon-3.7B-GGUF/snapshots/e7f39714900ecd892f6f577a7e052f9e83b5284b/K2-Horizon-4B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 3156598144_u64
+            exact_param_count: 5058255360_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            associated_draft_models: []
+            capabilities: {
+                has_vision: false
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: false
+                supports_native_mtp: false
+                has_draft_model: false
+                supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("high")
+                reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 327_u64
+                kv_count: 31_u64
+                exact_param_count: 5058255360_u64
+                architecture: Some("k2-horizon")
+                model_type: Some("model")
+                name: Some("Checkpoint_0010000")
+                basename: None
+                size_label: Some("5.1B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(524288_u64)
+                block_count: Some(36_u64)
+                embedding_length: Some(2560_u64)
+                feed_forward_length: Some(10240_u64)
+                attention_head_count: Some(32_u64)
+                attention_head_count_kv: Some([
+                    8_u64
+                ])
+                attention_key_length: Some(128_u64)
+                attention_value_length: Some(128_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: None
+                ssm_state_size: None
+                ssm_conv_kernel: None
+                ssm_inner_size: None
+                expert_count: Some(0_u64)
+                expert_used_count: Some(0_u64)
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("high")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
+                chat_template_mentions_vision: false
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: false
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
         {
             id: "IFM/K2-Horizon-7B-Q4_K_M"
             source_name: "huggingface"
@@ -48,6 +242,13 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("high")
+                reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -90,6 +291,13 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("high")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -131,6 +339,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -202,6 +413,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -243,6 +457,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -333,6 +550,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -374,6 +594,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -464,6 +687,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -505,6 +731,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -547,6 +776,98 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
+                chat_template_mentions_vision: false
+                chat_template_mentions_audio: false
+                has_vision_encoder: false
+                has_audio_encoder: false
+                projector_type: None
+                has_mtp_tensors: false
+                is_draft_model: false
+                is_auxiliary: false
+            }
+        }
+        {
+            id: "OpenBMB/MiniCPM5-1B-Q4_K_M"
+            source_name: "huggingface"
+            source_layout: RepoLayout::HuggingFaceHub
+            publisher: "OpenBMB"
+            repo: "MiniCPM5-1B-GGUF"
+            model_stem: "MiniCPM5-1B-Q4_K_M"
+            normalized_model_name: "minicpm5-1b"
+            quantization: "Q4_K_M"
+            normalized_quant: "Q4_K_M"
+            primary_path: "/home/yang/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-1B-GGUF/snapshots/1a2b8be1617c4569c3ba24fed19756760dcc542f/MiniCPM5-1B-Q4_K_M.gguf"
+            canonical_paths: [
+                "/run/media/yang/linux_data/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-1B-GGUF/blobs/81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa"
+            ]
+            part_paths: [
+                "/home/yang/MODELS/huggingface/hub/models--OpenBMB--MiniCPM5-1B-GGUF/snapshots/1a2b8be1617c4569c3ba24fed19756760dcc542f/MiniCPM5-1B-Q4_K_M.gguf"
+            ]
+            total_size_bytes: 688065920_u64
+            exact_param_count: 1080632832_u64
+            split_complete: true
+            ready_for_benchmark: true
+            associated_mmproj: []
+            associated_draft_models: []
+            capabilities: {
+                has_vision: false
+                has_audio: false
+                other_modalities: []
+                has_mmproj_files: false
+                supports_native_mtp: false
+                has_draft_model: false
+                supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
+                supports_tool_calling: true
+            }
+            metadata: {
+                gguf_version: 3_u32
+                tensor_count: 219_u64
+                kv_count: 34_u64
+                exact_param_count: 1080632832_u64
+                architecture: Some("llama")
+                model_type: Some("model")
+                name: Some("MiniCPM5 1B")
+                basename: Some("MiniCPM5")
+                size_label: Some("1B")
+                file_type_id: Some(15_u32)
+                file_type_name: Some("Q4_K_M")
+                quantization_version: Some(2_u32)
+                context_length: Some(131072_u64)
+                block_count: Some(24_u64)
+                embedding_length: Some(1536_u64)
+                feed_forward_length: Some(4608_u64)
+                attention_head_count: Some(16_u64)
+                attention_head_count_kv: Some([
+                    2_u64
+                ])
+                attention_key_length: Some(128_u64)
+                attention_value_length: Some(128_u64)
+                attention_sliding_window: None
+                attention_key_length_swa: None
+                attention_value_length_swa: None
+                attention_sliding_window_pattern: None
+                attention_shared_kv_layers: None
+                full_attention_interval: None
+                ssm_state_size: None
+                ssm_conv_kernel: None
+                ssm_inner_size: None
+                expert_count: None
+                expert_used_count: None
+                split_no: None
+                split_count: None
+                split_tensors_count: None
+                has_chat_template: true
+                chat_template_mentions_tools: true
+                chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -588,6 +909,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -630,6 +954,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -671,6 +998,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -713,6 +1043,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -754,6 +1087,12 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("high")
+                reasoning_effort_levels: [
+                    "low"
+                    "high"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -825,6 +1164,12 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("high")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "high"
+                ]
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -866,6 +1211,12 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("high")
+                reasoning_effort_levels: [
+                    "low"
+                    "high"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -945,6 +1296,12 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("high")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "high"
+                ]
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -986,6 +1343,11 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("normal")
+                reasoning_effort_levels: [
+                    "low"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -1028,6 +1390,11 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("normal")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                ]
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -1069,6 +1436,11 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("normal")
+                reasoning_effort_levels: [
+                    "low"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -1111,6 +1483,11 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("normal")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                ]
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -1152,6 +1529,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -1217,6 +1597,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -1258,6 +1641,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -1323,6 +1709,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -1364,6 +1753,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -1429,6 +1821,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -1472,6 +1867,13 @@
                 supports_native_mtp: true
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("xhigh")
+                reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "xhigh"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -1514,6 +1916,13 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("xhigh")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "xhigh"
+                ]
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -1559,6 +1968,17 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("high")
+                reasoning_effort_levels: [
+                    "none"
+                    "minimal"
+                    "low"
+                    "medium"
+                    "high"
+                    "xhigh"
+                    "max"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -1649,6 +2069,17 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("high")
+                chat_template_reasoning_effort_levels: [
+                    "none"
+                    "minimal"
+                    "low"
+                    "medium"
+                    "high"
+                    "xhigh"
+                    "max"
+                ]
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -1694,6 +2125,17 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("high")
+                reasoning_effort_levels: [
+                    "none"
+                    "minimal"
+                    "low"
+                    "medium"
+                    "high"
+                    "xhigh"
+                    "max"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -1784,6 +2226,17 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("high")
+                chat_template_reasoning_effort_levels: [
+                    "none"
+                    "minimal"
+                    "low"
+                    "medium"
+                    "high"
+                    "xhigh"
+                    "max"
+                ]
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -1825,6 +2278,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: false
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -1882,6 +2338,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -1923,6 +2382,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2004,6 +2466,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2045,6 +2510,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2110,6 +2578,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2151,6 +2622,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2216,6 +2690,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2259,6 +2736,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: false
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2301,6 +2781,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2344,6 +2827,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: false
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2386,6 +2872,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2429,6 +2918,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: false
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2471,6 +2963,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2514,6 +3009,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: false
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2556,6 +3054,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2599,6 +3100,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: false
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2641,6 +3145,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2684,6 +3191,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: false
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2726,6 +3236,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2767,6 +3280,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2850,6 +3366,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -2895,6 +3414,9 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -2980,6 +3502,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -3023,6 +3548,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3065,6 +3593,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3108,6 +3639,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3150,6 +3684,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3193,6 +3730,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3235,6 +3775,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3278,6 +3821,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3320,6 +3866,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3363,6 +3912,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3405,6 +3957,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3448,6 +4003,9 @@
                 supports_native_mtp: true
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3490,6 +4048,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3533,6 +4094,9 @@
                 supports_native_mtp: true
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3575,6 +4139,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3618,6 +4185,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3660,6 +4230,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3703,6 +4276,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3745,6 +4321,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3788,6 +4367,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3830,6 +4412,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3873,6 +4458,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -3915,6 +4503,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -3958,6 +4549,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4000,6 +4594,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4043,6 +4640,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4085,6 +4685,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4128,6 +4731,9 @@
                 supports_native_mtp: true
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4170,6 +4776,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4213,6 +4822,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4255,6 +4867,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4298,6 +4913,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4340,6 +4958,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4383,6 +5004,9 @@
                 supports_native_mtp: true
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4425,6 +5049,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4468,6 +5095,9 @@
                 supports_native_mtp: true
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4510,6 +5140,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4553,6 +5186,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4595,6 +5231,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4638,6 +5277,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4680,6 +5322,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4723,6 +5368,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -4765,6 +5413,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4809,6 +5460,14 @@
                 supports_native_mtp: true
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("xhigh")
+                reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                    "xhigh"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -4851,6 +5510,14 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("xhigh")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                    "xhigh"
+                ]
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4895,6 +5562,14 @@
                 supports_native_mtp: true
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("xhigh")
+                reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                    "xhigh"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -4937,6 +5612,14 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("xhigh")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                    "xhigh"
+                ]
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -4978,6 +5661,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -5070,6 +5756,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -5111,6 +5800,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -5203,6 +5895,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -5248,6 +5943,9 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -5350,6 +6048,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -5395,6 +6096,9 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -5497,6 +6201,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -5542,6 +6249,9 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -5620,6 +6330,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -5665,6 +6378,9 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -5743,6 +6459,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -5788,6 +6507,9 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -5866,6 +6588,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -5912,6 +6637,9 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -5997,6 +6725,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -6043,6 +6774,9 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -6128,6 +6862,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -6174,6 +6911,9 @@
                 supports_native_mtp: false
                 has_draft_model: true
                 supports_reasoning: true
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: true
             }
             metadata: {
@@ -6259,6 +6999,9 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: true
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: true
                 chat_template_mentions_audio: true
                 has_vision_encoder: false
@@ -6300,6 +7043,13 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("medium")
+                reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -6342,6 +7092,13 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("medium")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -6383,6 +7140,13 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: true
+                supports_reasoning_effort: true
+                default_reasoning_effort: Some("medium")
+                reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
                 supports_tool_calling: true
             }
             metadata: {
@@ -6425,6 +7189,13 @@
                 has_chat_template: true
                 chat_template_mentions_tools: true
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: true
+                chat_template_default_reasoning_effort: Some("medium")
+                chat_template_reasoning_effort_levels: [
+                    "low"
+                    "medium"
+                    "high"
+                ]
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false
@@ -6466,6 +7237,9 @@
                 supports_native_mtp: false
                 has_draft_model: false
                 supports_reasoning: false
+                supports_reasoning_effort: false
+                default_reasoning_effort: None
+                reasoning_effort_levels: []
                 supports_tool_calling: false
             }
             metadata: {
@@ -6506,6 +7280,9 @@
                 has_chat_template: false
                 chat_template_mentions_tools: false
                 chat_template_mentions_thinking: false
+                chat_template_supports_reasoning_effort: false
+                chat_template_default_reasoning_effort: None
+                chat_template_reasoning_effort_levels: []
                 chat_template_mentions_vision: false
                 chat_template_mentions_audio: false
                 has_vision_encoder: false

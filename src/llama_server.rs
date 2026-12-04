@@ -13,7 +13,9 @@ use serde::{Deserialize, Serialize};
 use crate::config::{AppConfig, LlamaCppConfig};
 use crate::discovery::DiscoveredModel;
 use crate::llama_client::{LlamaClient, ServerProps};
-use crate::telemetry::{MemorySnapshot, capture_memory_snapshot, resolve_thinking_enabled};
+use crate::telemetry::{
+    MemorySnapshot, capture_memory_snapshot, resolve_reasoning_budget, resolve_thinking_enabled,
+};
 use crate::vram::{LoadPlanCandidate, build_vram_aware_load_plan};
 
 /// GPU/CPU layer offload mode achieved when loading a model.
@@ -117,6 +119,10 @@ pub struct ServerCliCapabilities {
     pub supports_spec_draft_dspark: bool,
     /// Supports `--spec-type draft-eagle3`.
     pub supports_spec_draft_eagle3: bool,
+    /// Supports `--reasoning-budget`.
+    pub supports_reasoning_budget: bool,
+    /// Supports `--reasoning-budget-message`.
+    pub supports_reasoning_budget_message: bool,
 }
 
 /// Probes `<server_bin> --help` once and caches the supported optional CLI flags.
@@ -159,6 +165,8 @@ fn parse_server_help_capabilities(help_text: &str) -> ServerCliCapabilities {
         supports_spec_draft_dflash: help_text.contains("draft-dflash"),
         supports_spec_draft_dspark: help_text.contains("draft-dspark"),
         supports_spec_draft_eagle3: help_text.contains("draft-eagle3"),
+        supports_reasoning_budget: help_text.contains("--reasoning-budget"),
+        supports_reasoning_budget_message: help_text.contains("--reasoning-budget-message"),
     }
 }
 
@@ -185,6 +193,8 @@ impl LlamaServerHandle {
     ) -> Result<Self, Box<ModelLoadReport>> {
         let cfg = &config.llama_cpp;
         let thinking_enabled = resolve_thinking_enabled(model, &config.runtime);
+        let (reasoning_budget, reasoning_budget_msg) =
+            resolve_reasoning_budget(model, &config.runtime, thinking_enabled);
         let cli_caps = probe_server_cli_capabilities(&cfg.server_bin);
         let load_timeout = Duration::from_secs(config.runtime.load_timeout_secs);
 
@@ -255,6 +265,8 @@ impl LlamaServerHandle {
                 cand.gpu_layers,
                 1,
                 thinking_enabled,
+                reasoning_budget,
+                reasoning_budget_msg.as_deref(),
                 &baseline_extra,
                 load_timeout,
             ) {
@@ -439,6 +451,8 @@ impl LlamaServerHandle {
         let cfg = &config.llama_cpp;
         let cli_caps = probe_server_cli_capabilities(&cfg.server_bin);
         let thinking_enabled = resolve_thinking_enabled(model, &config.runtime);
+        let (reasoning_budget, reasoning_budget_msg) =
+            resolve_reasoning_budget(model, &config.runtime, thinking_enabled);
         let load_timeout = Duration::from_secs(config.runtime.load_timeout_secs);
 
         let mut extra_flags = Vec::new();
@@ -477,6 +491,8 @@ impl LlamaServerHandle {
             cfg.gpu_layers,
             1,
             thinking_enabled,
+            reasoning_budget,
+            reasoning_budget_msg.as_deref(),
             &extra_flags,
             load_timeout,
         )?;
@@ -556,6 +572,8 @@ impl LlamaServerHandle {
         let cfg = &config.llama_cpp;
         let cli_caps = probe_server_cli_capabilities(&cfg.server_bin);
         let thinking_enabled = resolve_thinking_enabled(model, &config.runtime);
+        let (reasoning_budget, reasoning_budget_msg) =
+            resolve_reasoning_budget(model, &config.runtime, thinking_enabled);
         let load_timeout = Duration::from_secs(config.runtime.load_timeout_secs);
 
         let mut baseline_extra = Vec::new();
@@ -586,6 +604,8 @@ impl LlamaServerHandle {
                 cfg.gpu_layers,
                 slots,
                 thinking_enabled,
+                reasoning_budget,
+                reasoning_budget_msg.as_deref(),
                 &baseline_extra,
                 load_timeout,
             ) {
@@ -836,6 +856,8 @@ fn try_single_launch(
     gpu_layers: i32,
     parallel_slots: u32,
     thinking_enabled: bool,
+    reasoning_budget_tokens: Option<u32>,
+    reasoning_budget_message: Option<&str>,
     extra_launch_args: &[String],
     load_timeout: Duration,
 ) -> Result<LaunchSuccess, String> {
@@ -866,6 +888,19 @@ fn try_single_launch(
         .arg("--reasoning")
         .arg(if thinking_enabled { "on" } else { "off" })
         .arg("--no-warmup");
+
+    if thinking_enabled
+        && let Some(budget) = reasoning_budget_tokens
+        && cli_caps.supports_reasoning_budget
+    {
+        cmd.arg("--reasoning-budget").arg(budget.to_string());
+        if let Some(msg) = reasoning_budget_message
+            && !msg.is_empty()
+            && cli_caps.supports_reasoning_budget_message
+        {
+            cmd.arg("--reasoning-budget-message").arg(msg);
+        }
+    }
 
     if cfg.disable_multimodal {
         if cli_caps.supports_no_mmproj {
@@ -1062,6 +1097,9 @@ mod tests {
                 has_chat_template: true,
                 chat_template_mentions_tools: true,
                 chat_template_mentions_thinking: true,
+                chat_template_supports_reasoning_effort: false,
+                chat_template_default_reasoning_effort: None,
+                chat_template_reasoning_effort_levels: vec![],
                 chat_template_mentions_vision: false,
                 chat_template_mentions_audio: false,
                 has_vision_encoder: false,
@@ -1113,12 +1151,14 @@ mod tests {
         assert_eq!(detect_partial_offload_from_logs(&ring_full), None);
 
         let caps = parse_server_help_capabilities(
-            "--no-mmproj --model-draft FNAME --spec-type none,draft-mtp,draft-dflash",
+            "--no-mmproj --model-draft FNAME --spec-type none,draft-mtp,draft-dflash --reasoning-budget N --reasoning-budget-message MESSAGE",
         );
         assert!(caps.supports_no_mmproj);
         assert!(caps.supports_model_draft);
         assert!(caps.supports_spec_type_none);
         assert!(caps.supports_spec_draft_mtp);
         assert!(caps.supports_spec_draft_dflash);
+        assert!(caps.supports_reasoning_budget);
+        assert!(caps.supports_reasoning_budget_message);
     }
 }

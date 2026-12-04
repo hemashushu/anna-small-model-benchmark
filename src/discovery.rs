@@ -109,6 +109,15 @@ pub struct ModelCapabilities {
     pub has_draft_model: bool,
     /// Whether reasoning/thinking tags or architecture support were detected.
     pub supports_reasoning: bool,
+    /// Whether the chat template accepts a `reasoning_effort` parameter.
+    #[serde(default)]
+    pub supports_reasoning_effort: bool,
+    /// Built-in default `reasoning_effort` level detected from the chat template.
+    #[serde(default)]
+    pub default_reasoning_effort: Option<String>,
+    /// Supported `reasoning_effort` levels detected from the chat template.
+    #[serde(default)]
+    pub reasoning_effort_levels: Vec<String>,
     /// Whether the chat template indicates tool/function calling support.
     pub supports_tool_calling: bool,
 }
@@ -833,6 +842,7 @@ fn derive_capabilities(
     let supports_native_mtp =
         metadata.has_mtp_tensors || model_stem.to_ascii_lowercase().contains("-mtp");
     let supports_reasoning = metadata.chat_template_mentions_thinking
+        || metadata.chat_template_supports_reasoning_effort
         || metadata.architecture.as_deref() == Some("gpt-oss");
 
     ModelCapabilities {
@@ -843,6 +853,9 @@ fn derive_capabilities(
         supports_native_mtp,
         has_draft_model: !associated_draft_models.is_empty(),
         supports_reasoning,
+        supports_reasoning_effort: metadata.chat_template_supports_reasoning_effort,
+        default_reasoning_effort: metadata.chat_template_default_reasoning_effort.clone(),
+        reasoning_effort_levels: metadata.chat_template_reasoning_effort_levels.clone(),
         supports_tool_calling: metadata.chat_template_mentions_tools,
     }
 }
@@ -1208,6 +1221,9 @@ mod tests {
                 loop_repeat_window_chars: 256,
                 loop_repeat_threshold: 4,
                 enable_thinking_by_default: true,
+                default_reasoning_effort: None,
+                reasoning_budget_tokens: None,
+                reasoning_budget_message: None,
                 sampling_overrides: vec![],
             },
             micro_benchmark: MicroBenchmarkConfig {
@@ -1458,6 +1474,9 @@ mod tests {
                     has_chat_template: false,
                     chat_template_mentions_tools: false,
                     chat_template_mentions_thinking: false,
+                    chat_template_supports_reasoning_effort: false,
+                    chat_template_default_reasoning_effort: None,
+                    chat_template_reasoning_effort_levels: vec![],
                     chat_template_mentions_vision: false,
                     chat_template_mentions_audio: false,
                     has_vision_encoder: false,

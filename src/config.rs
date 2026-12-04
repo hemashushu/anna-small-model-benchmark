@@ -147,6 +147,15 @@ pub struct RuntimeConfig {
     pub loop_repeat_threshold: u32,
     /// Whether thinking/reasoning mode is enabled by default when supported.
     pub enable_thinking_by_default: bool,
+    /// Target `reasoning_effort` level applied to models that support it when thinking is enabled (e.g., `Some("medium")`).
+    #[serde(default)]
+    pub default_reasoning_effort: Option<String>,
+    /// Optional maximum thinking token budget passed to `llama-server` (`--reasoning-budget`) and clamped per request.
+    #[serde(default)]
+    pub reasoning_budget_tokens: Option<u32>,
+    /// Optional short message passed via `--reasoning-budget-message` and injected when the thinking budget is exhausted.
+    #[serde(default)]
+    pub reasoning_budget_message: Option<String>,
     /// Optional per-model sampling overrides when defaults need customization.
     pub sampling_overrides: Vec<SamplingOverride>,
 }
@@ -172,6 +181,12 @@ pub struct SamplingOverride {
     pub repeat_penalty: Option<f64>,
     /// Optional override for whether thinking mode is enabled.
     pub enable_thinking: Option<bool>,
+    /// Optional override for `reasoning_effort` when supported (`"low"`, `"medium"`, `"high"`, `"default"`, etc.).
+    #[serde(default)]
+    pub reasoning_effort: Option<String>,
+    /// Optional override for thinking token budget (`--reasoning-budget`).
+    #[serde(default)]
+    pub reasoning_budget_tokens: Option<u32>,
 }
 
 /// Standardized speed micro-benchmark settings.
@@ -563,6 +578,38 @@ impl AppConfig {
                 "runtime.max_parallel_tasks must be >= 1".to_string(),
             ));
         }
+        if let Some(ref effort) = self.runtime.default_reasoning_effort
+            && effort.trim().is_empty()
+        {
+            return Err(ConfigError::Validation(
+                "runtime.default_reasoning_effort must not be blank when set".to_string(),
+            ));
+        }
+        if let Some(budget) = self.runtime.reasoning_budget_tokens
+            && (budget == 0 || budget >= self.runtime.thinking_max_tokens_per_turn)
+        {
+            return Err(ConfigError::Validation(format!(
+                "runtime.reasoning_budget_tokens ({budget}) must be in 1..thinking_max_tokens_per_turn ({})",
+                self.runtime.thinking_max_tokens_per_turn
+            )));
+        }
+        for (idx, ov) in self.runtime.sampling_overrides.iter().enumerate() {
+            if let Some(ref effort) = ov.reasoning_effort
+                && effort.trim().is_empty()
+            {
+                return Err(ConfigError::Validation(format!(
+                    "runtime.sampling_overrides[{idx}].reasoning_effort must not be blank when set"
+                )));
+            }
+            if let Some(budget) = ov.reasoning_budget_tokens
+                && (budget == 0 || budget >= self.runtime.thinking_max_tokens_per_turn)
+            {
+                return Err(ConfigError::Validation(format!(
+                    "runtime.sampling_overrides[{idx}].reasoning_budget_tokens ({budget}) must be in 1..thinking_max_tokens_per_turn ({})",
+                    self.runtime.thinking_max_tokens_per_turn
+                )));
+            }
+        }
         Ok(())
     }
 
@@ -692,6 +739,17 @@ mod tests {
         assert!(cfg.llama_cpp.enable_speculative_benchmark);
         assert_eq!(cfg.scoring.category_weights.len(), 18);
         assert_eq!(cfg.context_probes.lengths, vec![8192, 16384, 32768]);
+        assert_eq!(
+            cfg.runtime.default_reasoning_effort.as_deref(),
+            Some("medium")
+        );
+        assert_eq!(cfg.runtime.reasoning_budget_tokens, Some(6144));
+        assert!(
+            cfg.runtime
+                .reasoning_budget_message
+                .as_deref()
+                .is_some_and(|m| !m.trim().is_empty())
+        );
     }
 
     #[test]
@@ -728,10 +786,32 @@ mod tests {
             Err(ConfigError::Validation(_))
         ));
 
-        let mut zero_parallel = base;
+        let mut zero_parallel = base.clone();
         zero_parallel.runtime.max_parallel_tasks = 0;
         assert!(matches!(
             zero_parallel.validate(),
+            Err(ConfigError::Validation(_))
+        ));
+
+        let mut zero_budget = base.clone();
+        zero_budget.runtime.reasoning_budget_tokens = Some(0);
+        assert!(matches!(
+            zero_budget.validate(),
+            Err(ConfigError::Validation(_))
+        ));
+
+        let mut max_budget = base.clone();
+        max_budget.runtime.reasoning_budget_tokens =
+            Some(max_budget.runtime.thinking_max_tokens_per_turn);
+        assert!(matches!(
+            max_budget.validate(),
+            Err(ConfigError::Validation(_))
+        ));
+
+        let mut blank_effort = base;
+        blank_effort.runtime.default_reasoning_effort = Some("  ".to_string());
+        assert!(matches!(
+            blank_effort.validate(),
             Err(ConfigError::Validation(_))
         ));
     }

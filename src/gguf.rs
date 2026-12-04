@@ -140,6 +140,15 @@ pub struct GgufMetadata {
     pub chat_template_mentions_tools: bool,
     /// Heuristic: whether the chat template appears to handle thinking/reasoning tags.
     pub chat_template_mentions_thinking: bool,
+    /// Heuristic: whether the chat template inspects a `reasoning_effort` variable.
+    #[serde(default)]
+    pub chat_template_supports_reasoning_effort: bool,
+    /// Heuristic: default `reasoning_effort` level used by the chat template when unspecified.
+    #[serde(default)]
+    pub chat_template_default_reasoning_effort: Option<String>,
+    /// Heuristic: canonical `reasoning_effort` levels handled by the chat template.
+    #[serde(default)]
+    pub chat_template_reasoning_effort_levels: Vec<String>,
     /// Heuristic: whether the chat template references vision/image inputs.
     pub chat_template_mentions_vision: bool,
     /// Heuristic: whether the chat template references audio inputs.
@@ -418,6 +427,11 @@ fn build_metadata(
         chat_template_mentions_vision,
         chat_template_mentions_audio,
     ) = inspect_chat_template(chat_template.as_deref());
+    let (
+        chat_template_supports_reasoning_effort,
+        chat_template_default_reasoning_effort,
+        chat_template_reasoning_effort_levels,
+    ) = inspect_reasoning_effort_template(chat_template.as_deref());
 
     let has_vision_encoder =
         get_bool(kv, "clip.has_vision_encoder").unwrap_or(false) || saw_vision_key;
@@ -466,6 +480,9 @@ fn build_metadata(
         has_chat_template,
         chat_template_mentions_tools,
         chat_template_mentions_thinking,
+        chat_template_supports_reasoning_effort,
+        chat_template_default_reasoning_effort,
+        chat_template_reasoning_effort_levels,
         chat_template_mentions_vision,
         chat_template_mentions_audio,
         has_vision_encoder,
@@ -608,6 +625,259 @@ fn inspect_chat_template(template: Option<&str>) -> (bool, bool, bool, bool) {
         mentions_vision,
         mentions_audio,
     )
+}
+
+const CANONICAL_REASONING_EFFORT_LEVELS: &[&str] =
+    &["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+/// Inspects a Jinja `tokenizer.chat_template` string for `reasoning_effort` support,
+/// its built-in default level, and the canonical effort levels it handles.
+pub fn inspect_reasoning_effort_template(
+    template: Option<&str>,
+) -> (bool, Option<String>, Vec<String>) {
+    let Some(tpl) = template else {
+        return (false, None, Vec::new());
+    };
+    if !contains_identifier(tpl, "reasoning_effort") {
+        return (false, None, Vec::new());
+    }
+
+    let effort_map = parse_effort_map(tpl);
+    let default_effort = extract_default_reasoning_effort(tpl, &effort_map);
+    let levels = extract_reasoning_effort_levels(tpl, &effort_map);
+    (true, default_effort, levels)
+}
+
+fn contains_identifier(haystack: &str, ident: &str) -> bool {
+    let bytes = haystack.as_bytes();
+    let mut search_from = 0usize;
+    while let Some(rel) = haystack[search_from..].find(ident) {
+        let start = search_from + rel;
+        let end = start + ident.len();
+        let left_ok = start == 0 || !is_ident_char(bytes[start - 1]);
+        let right_ok = end == bytes.len() || !is_ident_char(bytes[end]);
+        if left_ok && right_ok {
+            return true;
+        }
+        search_from = end;
+    }
+    false
+}
+
+fn is_ident_char(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+fn skip_ws(bytes: &[u8], mut idx: usize) -> usize {
+    while idx < bytes.len() && bytes[idx].is_ascii_whitespace() {
+        idx += 1;
+    }
+    idx
+}
+
+fn parse_quoted_literal(s: &str) -> Option<(String, usize)> {
+    let bytes = s.as_bytes();
+    let quote = *bytes.first()?;
+    if quote != b'\'' && quote != b'"' {
+        return None;
+    }
+    let rest = &s[1..];
+    let end = rest.find(quote as char)?;
+    Some((rest[..end].to_string(), end + 2))
+}
+
+fn parse_effort_map(tpl: &str) -> Vec<(String, String)> {
+    let mut pairs = Vec::new();
+    let mut search_from = 0usize;
+    while let Some(rel) = tpl[search_from..].find("effort_map") {
+        let pos = search_from + rel + "effort_map".len();
+        let after_ws = skip_ws(tpl.as_bytes(), pos);
+        if !tpl[after_ws..].starts_with('=') {
+            search_from = pos;
+            continue;
+        }
+        let after_eq = skip_ws(tpl.as_bytes(), after_ws + 1);
+        if !tpl[after_eq..].starts_with('{') {
+            search_from = pos;
+            continue;
+        }
+        let Some(close_rel) = tpl[after_eq..].find('}') else {
+            break;
+        };
+        let body = &tpl[after_eq + 1..after_eq + close_rel];
+        for entry in body.split(',') {
+            let trimmed = entry.trim();
+            let Some((key, key_len)) = parse_quoted_literal(trimmed) else {
+                continue;
+            };
+            let rest = trimmed[key_len..].trim_start();
+            let Some(val_part) = rest.strip_prefix(':') else {
+                continue;
+            };
+            let val_trimmed = val_part.trim();
+            if !val_trimmed.is_empty() {
+                pairs.push((key.to_ascii_lowercase(), val_trimmed.to_string()));
+            }
+        }
+        if !pairs.is_empty() {
+            return pairs;
+        }
+        search_from = after_eq + close_rel + 1;
+    }
+    pairs
+}
+
+fn extract_default_reasoning_effort(tpl: &str, effort_map: &[(String, String)]) -> Option<String> {
+    // 1. Jinja `default(...)` filter: `reasoning_effort | default('high')`
+    let mut search_from = 0usize;
+    while let Some(rel) = tpl[search_from..].find("reasoning_effort") {
+        let start = search_from + rel;
+        let end = start + "reasoning_effort".len();
+        let bytes = tpl.as_bytes();
+        let left_ok = start == 0 || !is_ident_char(bytes[start - 1]);
+        let right_ok = end == bytes.len() || !is_ident_char(bytes[end]);
+        search_from = end;
+        if !left_ok || !right_ok {
+            continue;
+        }
+
+        let mut i = skip_ws(bytes, end);
+        if !tpl[i..].starts_with('|') {
+            continue;
+        }
+        i = skip_ws(bytes, i + 1);
+        if !tpl[i..].starts_with("default") {
+            continue;
+        }
+        i = skip_ws(bytes, i + "default".len());
+        if !tpl[i..].starts_with('(') {
+            continue;
+        }
+        i = skip_ws(bytes, i + 1);
+        if let Some((lit, _)) = parse_quoted_literal(&tpl[i..]) {
+            return Some(lit.to_ascii_lowercase());
+        }
+    }
+
+    // 2. `is not defined` / `is undefined` block setting `reasoning_effort = "..."`
+    for marker in [
+        "reasoning_effort is not defined",
+        "reasoning_effort is undefined",
+    ] {
+        if let Some(pos) = tpl.find(marker) {
+            let window_end = tpl.ceil_char_boundary((pos + 220).min(tpl.len()));
+            let window = &tpl[pos..window_end];
+            if let Some(set_pos) = window.find("reasoning_effort") {
+                let mut sub = &window[set_pos + "reasoning_effort".len()..];
+                if let Some(next_pos) = sub.find("reasoning_effort") {
+                    sub = &sub[next_pos + "reasoning_effort".len()..];
+                }
+                let idx = skip_ws(sub.as_bytes(), 0);
+                if sub[idx..].starts_with('=') {
+                    let val_idx = skip_ws(sub.as_bytes(), idx + 1);
+                    if let Some((lit, _)) = parse_quoted_literal(&sub[val_idx..]) {
+                        return Some(lit.to_ascii_lowercase());
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Ternary default with optional numeric `effort_map` lookup (e.g., Inkling-2-Mini)
+    if let Some(pos) = tpl.find("reasoning_effort if reasoning_effort is defined") {
+        let tag_end = tpl[pos..]
+            .find("%}")
+            .map_or((pos + 160).min(tpl.len()), |e| pos + e);
+        let snippet = &tpl[pos..tag_end];
+        if let Some(else_pos) = snippet.find(" else ") {
+            let rhs = snippet[else_pos + " else ".len()..]
+                .trim_start()
+                .trim_end_matches(['-', '%', '}'])
+                .trim();
+            if let Some((lit, _)) = parse_quoted_literal(rhs) {
+                return Some(lit.to_ascii_lowercase());
+            }
+            let num_token = rhs
+                .split(|c: char| !c.is_ascii_digit() && c != '.')
+                .next()
+                .unwrap_or("");
+            if !num_token.is_empty()
+                && let Ok(target_val) = num_token.parse::<f64>()
+            {
+                for (level, mapped) in effort_map {
+                    if let Ok(mv) = mapped.parse::<f64>()
+                        && (mv - target_val).abs() < 1e-6
+                    {
+                        return Some(level.clone());
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. Binary `low_effort` toggle (e.g., granite-4.2)
+    if tpl.contains("low_effort")
+        && (tpl.contains("reasoning_effort == \"low\"")
+            || tpl.contains("reasoning_effort == 'low'"))
+    {
+        return Some("normal".to_string());
+    }
+
+    None
+}
+
+fn extract_reasoning_effort_levels(tpl: &str, effort_map: &[(String, String)]) -> Vec<String> {
+    if !effort_map.is_empty() {
+        let map_keys: Vec<String> = effort_map.iter().map(|(k, _)| k.clone()).collect();
+        let levels: Vec<String> = CANONICAL_REASONING_EFFORT_LEVELS
+            .iter()
+            .filter(|lvl| map_keys.iter().any(|k| k == *lvl))
+            .map(|lvl| (*lvl).to_string())
+            .collect();
+        if !levels.is_empty() {
+            return levels;
+        }
+    }
+
+    let mut found_set: Vec<String> = Vec::new();
+    let mut search_from = 0usize;
+    while let Some(rel_start) = tpl[search_from..].find("{%") {
+        let tag_start = search_from + rel_start + 2;
+        let Some(rel_end) = tpl[tag_start..].find("%}") else {
+            break;
+        };
+        let tag_body = &tpl[tag_start..tag_start + rel_end];
+        search_from = tag_start + rel_end + 2;
+
+        if !tag_body.to_ascii_lowercase().contains("effort") {
+            continue;
+        }
+        for &lvl in CANONICAL_REASONING_EFFORT_LEVELS {
+            let single = format!("'{lvl}'");
+            let double = format!("\"{lvl}\"");
+            if (tag_body.contains(&single) || tag_body.contains(&double))
+                && !found_set.iter().any(|existing| existing == lvl)
+            {
+                found_set.push(lvl.to_string());
+            }
+        }
+    }
+
+    // Special case for OpenAI Harmony (`gpt-oss`): template defaults to `"medium"` and accepts
+    // `"low"`, `"medium"`, `"high"` via `"Reasoning: " + reasoning_effort`.
+    if (tpl.contains("\"Reasoning: \" + reasoning_effort")
+        || tpl.contains("'Reasoning: ' + reasoning_effort"))
+        && found_set.len() == 1
+        && found_set[0] == "medium"
+    {
+        return vec!["low".to_string(), "medium".to_string(), "high".to_string()];
+    }
+
+    CANONICAL_REASONING_EFFORT_LEVELS
+        .iter()
+        .filter(|lvl| found_set.iter().any(|f| f == *lvl))
+        .map(|lvl| (*lvl).to_string())
+        .collect()
 }
 
 fn is_draft_metadata(model_type: Option<&str>, architecture: Option<&str>) -> bool {
@@ -1159,5 +1429,74 @@ mod tests {
         let ga_meta = parse_gguf_metadata(&gemma_assist).unwrap();
         assert!(ga_meta.is_draft_model);
         assert!(ga_meta.is_auxiliary);
+    }
+
+    #[test]
+    fn inspects_reasoning_effort_across_all_supported_template_families() {
+        // 1. K2-Horizon
+        let (sup, def, lvls) = inspect_reasoning_effort_template(Some(
+            "{%- set effort = reasoning_effort | default('high') -%}{%- if effort == 'high' -%}a{%- elif effort == 'medium' -%}b{%- elif effort == 'low' -%}c{%- endif -%}",
+        ));
+        assert!(sup);
+        assert_eq!(def.as_deref(), Some("high"));
+        assert_eq!(lvls, vec!["low", "medium", "high"]);
+
+        // 2. Qwen3.8
+        let (sup, def, lvls) = inspect_reasoning_effort_template(Some(
+            "{%- set resolved_reasoning_effort = reasoning_effort|default('xhigh') %}{%- if resolved_reasoning_effort == 'high' %}{%- set resolved_reasoning_effort = 'xhigh' %}{%- endif %}{%- if resolved_reasoning_effort not in ('xhigh', 'medium', 'low') %}{{- raise_exception('bad') }}{%- endif %}",
+        ));
+        assert!(sup);
+        assert_eq!(def.as_deref(), Some("xhigh"));
+        assert_eq!(lvls, vec!["low", "medium", "high", "xhigh"]);
+
+        // 3. Ternary-Bonsai-2.5 (rejects high)
+        let (sup, def, lvls) = inspect_reasoning_effort_template(Some(
+            "{%- set resolved_reasoning_effort = reasoning_effort|default('xhigh') %}{%- if resolved_reasoning_effort not in ('xhigh', 'medium', 'low') %}{{- raise_exception('bad') }}{%- endif %}",
+        ));
+        assert!(sup);
+        assert_eq!(def.as_deref(), Some("xhigh"));
+        assert_eq!(lvls, vec!["low", "medium", "xhigh"]);
+
+        // 4. Inkling-2-Mini (numeric effort_map)
+        let (sup, def, lvls) = inspect_reasoning_effort_template(Some(
+            "{%- set effort_map = {\"none\": 0.0, \"minimal\": 0.1, \"low\": 0.2, \"medium\": 0.7, \"high\": 0.9, \"xhigh\": 0.99, \"max\": 0.99} -%}{%- set eff = reasoning_effort if reasoning_effort is defined and reasoning_effort is not none else 0.9 -%}",
+        ));
+        assert!(sup);
+        assert_eq!(def.as_deref(), Some("high"));
+        assert_eq!(
+            lvls,
+            vec!["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+        );
+
+        // 5. gpt-oss (Harmony)
+        let (sup, def, lvls) = inspect_reasoning_effort_template(Some(
+            "{#- \"reasoning_effort\": defaults to \"medium\". -#}{%- if reasoning_effort is not defined %}{%- set reasoning_effort = \"medium\" %}{%- endif %}{{- \"Reasoning: \" + reasoning_effort + \"\\n\\n\" }}",
+        ));
+        assert!(sup);
+        assert_eq!(def.as_deref(), Some("medium"));
+        assert_eq!(lvls, vec!["low", "medium", "high"]);
+
+        // 6. Spark-X2.6 (only low & high; rejects medium)
+        let (sup, def, lvls) = inspect_reasoning_effort_template(Some(
+            "{%- set resolved_reasoning_effort = reasoning_effort|default('high') %}{%- if resolved_reasoning_effort not in ('high', 'low') %}{{- raise_exception('bad') }}{%- endif %}",
+        ));
+        assert!(sup);
+        assert_eq!(def.as_deref(), Some("high"));
+        assert_eq!(lvls, vec!["low", "high"]);
+
+        // 7. granite-4.2 (binary low_effort toggle)
+        let (sup, def, lvls) = inspect_reasoning_effort_template(Some(
+            "{%- set low_effort = low_effort if low_effort is defined else False %}{%- if reasoning_effort is defined and reasoning_effort is not none %}{%- set low_effort = reasoning_effort == \"low\" %}{%- endif %}",
+        ));
+        assert!(sup);
+        assert_eq!(def.as_deref(), Some("normal"));
+        assert_eq!(lvls, vec!["low"]);
+
+        // 8. Standard enable_thinking without reasoning_effort
+        let (sup, def, lvls) =
+            inspect_reasoning_effort_template(Some("{%- if enable_thinking %}<think>{%- endif %}"));
+        assert!(!sup);
+        assert_eq!(def, None);
+        assert!(lvls.is_empty());
     }
 }

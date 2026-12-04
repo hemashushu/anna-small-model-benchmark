@@ -65,6 +65,20 @@ pub struct ServerSamplingDefaults {
     pub repeat_penalty: Option<f64>,
 }
 
+/// Chat-template capabilities reported by `GET /props` (`chat_template_caps`).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ServerChatTemplateCaps {
+    /// Whether the loaded chat template inspects `reasoning_effort`.
+    #[serde(default)]
+    pub supports_reasoning_effort: bool,
+    /// Distinct `reasoning_effort` levels accepted by the template, ordered lowest to highest.
+    #[serde(default)]
+    pub reasoning_effort_levels: Vec<String>,
+    /// Candidate `reasoning_effort` levels explicitly rejected by the template (HTTP 400).
+    #[serde(default)]
+    pub reasoning_effort_rejected: Vec<String>,
+}
+
 /// Subset of `GET /props` metadata inspected after loading a model.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct ServerProps {
@@ -74,6 +88,9 @@ pub struct ServerProps {
     pub model_alias: Option<String>,
     /// Default sampling configuration reported by the server.
     pub default_sampling: ServerSamplingDefaults,
+    /// Live chat-template capabilities reported by `llama-server`.
+    #[serde(default)]
+    pub chat_template_caps: ServerChatTemplateCaps,
 }
 
 /// Token timing telemetry reported by `llama-server` in `timings`.
@@ -245,10 +262,33 @@ impl LlamaClient {
                 .and_then(Value::as_f64),
         };
 
+        let caps_val = val.get("chat_template_caps");
+        let parse_str_array = |key: &str| -> Vec<String> {
+            caps_val
+                .and_then(|c| c.get(key))
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let chat_template_caps = ServerChatTemplateCaps {
+            supports_reasoning_effort: caps_val
+                .and_then(|c| c.get("supports_reasoning_effort"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            reasoning_effort_levels: parse_str_array("reasoning_effort_levels"),
+            reasoning_effort_rejected: parse_str_array("reasoning_effort_rejected"),
+        };
+
         Ok(ServerProps {
             n_ctx,
             model_alias,
             default_sampling,
+            chat_template_caps,
         })
     }
 
@@ -1100,6 +1140,47 @@ mod tests {
         assert_eq!(props.n_ctx, Some(65536));
         assert_eq!(props.default_sampling.temperature, Some(0.7));
         assert_eq!(props.default_sampling.top_k, Some(20));
+        assert!(!props.chat_template_caps.supports_reasoning_effort);
+        assert!(props.chat_template_caps.reasoning_effort_levels.is_empty());
+        assert!(
+            props
+                .chat_template_caps
+                .reasoning_effort_rejected
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn parses_chat_template_caps_reasoning_effort_from_props() {
+        let (port, handle) = spawn_stub_server(move |mut stream| {
+            drain_request(&mut stream);
+            let body = r#"{
+                "default_generation_settings":{"n_ctx":32768,"params":{}},
+                "chat_template_caps":{
+                    "supports_reasoning_effort":true,
+                    "reasoning_effort_levels":["low","high"],
+                    "reasoning_effort_rejected":["none","minimal","medium","xhigh","max"]
+                }
+            }"#;
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = stream.write_all(resp.as_bytes());
+        });
+
+        let client = LlamaClient::new("127.0.0.1", port);
+        let props = client.props(Duration::from_secs(2)).expect("props");
+        handle.join().expect("join");
+        assert!(props.chat_template_caps.supports_reasoning_effort);
+        assert_eq!(
+            props.chat_template_caps.reasoning_effort_levels,
+            vec!["low", "high"]
+        );
+        assert_eq!(
+            props.chat_template_caps.reasoning_effort_rejected,
+            vec!["none", "minimal", "medium", "xhigh", "max"]
+        );
     }
 
     #[test]

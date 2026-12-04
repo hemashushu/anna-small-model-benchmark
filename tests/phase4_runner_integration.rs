@@ -3,7 +3,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{
-    Arc,
+    Arc, Mutex,
     atomic::{AtomicBool, Ordering},
 };
 use std::thread;
@@ -11,12 +11,12 @@ use std::thread;
 use local_desk_bench::config::{AppConfig, RepoLayout};
 use local_desk_bench::discovery::{DiscoveredModel, ModelCapabilities};
 use local_desk_bench::gguf::GgufMetadata;
-use local_desk_bench::llama_client::{LlamaClient, ServerSamplingDefaults};
+use local_desk_bench::llama_client::{LlamaClient, ServerChatTemplateCaps, ServerSamplingDefaults};
 use local_desk_bench::llama_server::LlamaServerHandle;
 use local_desk_bench::mock_http::MockHttpServer;
 use local_desk_bench::runner::{
-    ModelRunReport, RunOptions, TaskRunStatus, run_against_client, select_tasks,
-    synthetic_load_report,
+    ModelRunReport, RunOptions, TaskExecutionTelemetry, TaskRunStatus, run_against_client,
+    run_against_client_with_caps, select_tasks, synthetic_load_report,
 };
 use local_desk_bench::suite::BenchmarkSuite;
 use local_desk_bench::tool_protocol::ToolCallingMode;
@@ -100,6 +100,9 @@ fn synthetic_model(id: &str) -> DiscoveredModel {
             has_chat_template: true,
             chat_template_mentions_tools: true,
             chat_template_mentions_thinking: true,
+            chat_template_supports_reasoning_effort: false,
+            chat_template_default_reasoning_effort: None,
+            chat_template_reasoning_effort_levels: vec![],
             chat_template_mentions_vision: false,
             chat_template_mentions_audio: false,
             has_vision_encoder: false,
@@ -244,9 +247,16 @@ fn write_http_resp(stream: &mut TcpStream, resp: HttpStubResponse) {
 fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
     let (cfg, suite) = load_real_config_and_suite();
     let mock_http = Arc::new(MockHttpServer::start().expect("mock http"));
-    let model = synthetic_model("test/native-4b");
+    let mut model = synthetic_model("test/native-4b");
+    model.metadata.chat_template_supports_reasoning_effort = true;
+    model.metadata.chat_template_default_reasoning_effort = Some("xhigh".to_string());
+    model.metadata.chat_template_reasoning_effort_levels =
+        vec!["low".into(), "medium".into(), "xhigh".into()];
 
-    let server = MockLlamaServer::start(|method, path, body| {
+    let captured_chat_reqs: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let captured_clone = Arc::clone(&captured_chat_reqs);
+
+    let server = MockLlamaServer::start(move |method, path, body| {
         if method == "POST" && path == "/tokenize" {
             let txt = body["content"].as_str().unwrap_or("");
             let tok_count = (txt.len() / 4).max(1);
@@ -271,6 +281,7 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
             ]);
         }
         if method == "POST" && path == "/v1/chat/completions" {
+            captured_clone.lock().expect("lock").push(body.clone());
             let messages = body["messages"].as_array().expect("messages");
             let last_msg = messages.last().expect("last msg");
             let last_role = last_msg["role"].as_str().unwrap_or("");
@@ -382,10 +393,17 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
         excluded_model_ids: HashSet::new(),
     };
 
-    let report = run_against_client(
+    let live_caps = ServerChatTemplateCaps {
+        supports_reasoning_effort: true,
+        reasoning_effort_levels: vec!["low".into(), "medium".into(), "xhigh".into()],
+        reasoning_effort_rejected: vec![],
+    };
+
+    let report = run_against_client_with_caps(
         &client,
         synthetic_load_report(32768, "q8_0", "q8_0"),
         ServerSamplingDefaults::default(),
+        Some(&live_caps),
         &cfg,
         &suite,
         &model,
@@ -399,6 +417,46 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
     let rt = report.runtime.as_ref().expect("runtime");
     assert_eq!(rt.tool_calling.mode, ToolCallingMode::Native);
     assert!(rt.tool_calling.probe_succeeded);
+    assert!(rt.reasoning.effort_supported);
+    assert_eq!(rt.reasoning.effort_default.as_deref(), Some("xhigh"));
+    assert_eq!(rt.reasoning.effort_applied.as_deref(), Some("medium"));
+    assert_eq!(rt.reasoning.reasoning_budget_tokens, Some(6144));
+
+    let reqs = captured_chat_reqs.lock().expect("lock");
+    let ctx_probe_req = reqs
+        .iter()
+        .find(|r| {
+            r["messages"]
+                .as_array()
+                .and_then(|a| a.last())
+                .and_then(|m| m["content"].as_str())
+                .is_some_and(|s| s.contains("temporary garage entry PIN"))
+        })
+        .expect("ctx probe request captured");
+    assert_eq!(ctx_probe_req["reasoning_effort"], "medium");
+    assert_eq!(ctx_probe_req["reasoning_budget_tokens"], 1536);
+
+    let task_req = reqs
+        .iter()
+        .find(|r| {
+            r["messages"]
+                .as_array()
+                .and_then(|a| a.last())
+                .and_then(|m| m["content"].as_str())
+                .is_some_and(|s| s.contains("Harbor Clinic"))
+        })
+        .expect("task request captured");
+    assert_eq!(task_req["reasoning_effort"], "medium");
+    assert_eq!(task_req["reasoning_budget_tokens"], 6144);
+    let expected_task_exec = TaskExecutionTelemetry {
+        parallel_slots: 1,
+        slot_ctx: 32_768,
+        total_ctx: 32_768,
+        reloaded: false,
+        load_time_ms: None,
+        memory: None,
+    };
+    assert_eq!(rt.task_execution.as_ref(), Some(&expected_task_exec));
 
     let mb = report.micro_benchmark.as_ref().expect("microbench");
     assert_eq!(mb.entries[0].runs.len(), 2);
@@ -423,6 +481,13 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
     assert_eq!(decoded.tasks.len(), 2);
     assert_eq!(decoded.context_recall_summary.len(), 1);
     assert_eq!(decoded.model.id, "test/native-4b");
+    assert_eq!(
+        decoded
+            .runtime
+            .as_ref()
+            .and_then(|r| r.task_execution.as_ref()),
+        Some(&expected_task_exec)
+    );
 
     // RunManifest ASON round-trip check
     let manifest = local_desk_bench::runner::RunManifest {

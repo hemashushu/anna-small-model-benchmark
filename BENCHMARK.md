@@ -102,7 +102,7 @@ Before launching a multi-hour run across all models and quantizations, verify th
 Verify that `data/runs_smoke/unsloth__gemma-4-E4B-it-UD-Q4_K_XL.ason` records:
 - `model.capabilities` (for example `has_vision: true` if an `mmproj` or vision encoder is present) while multimodal projectors remain unloaded (`--no-mmproj`, strict text-only evaluation)
 - `load.succeeded: true` and populated `ctx_loaded`, `ctx_downgraded`, `kv_cache_downgraded`, `load_time_ms`, and `offload_mode` (`FullGpu`)
-- `runtime.memory` with non-null `vram_used_bytes`, `system_ram_used_bytes`, and `server_rss_bytes`
+- `runtime.memory` with non-null `vram_used_bytes`, `system_ram_used_bytes`, and `server_rss_bytes`, plus `runtime.task_execution` (`parallel_slots`, `slot_ctx`, `total_ctx`, and reloaded Phase B `memory` telemetry when tasks run)
 - `micro_benchmark.entries` with `prefill_tok_per_sec_mean`, `decode_tok_per_sec_mean`, `ttft_ms_mean`
 - `speculative_benchmark` populated when an MTP or paired draft companion is detected (for example `gemma-4-E4B-it` with `mtp-gemma-4-E4B-it.gguf`)
 - `context_probes` and `tasks` with `pre_checks` results

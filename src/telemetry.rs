@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::{RuntimeConfig, SamplingOverride};
 use crate::discovery::DiscoveredModel;
-use crate::llama_client::ServerSamplingDefaults;
+use crate::llama_client::{ServerChatTemplateCaps, ServerSamplingDefaults};
 
 /// Point-in-time host and process memory snapshot in bytes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -280,8 +280,201 @@ pub fn resolve_thinking_enabled(model: &DiscoveredModel, runtime: &RuntimeConfig
     let matched = matching_overrides(model, &runtime.sampling_overrides);
     let override_thinking = matched.iter().rev().find_map(|o| o.enable_thinking);
     let supports_thinking = model.metadata.chat_template_mentions_thinking
+        || model.metadata.chat_template_supports_reasoning_effort
         || model.metadata.architecture.as_deref() == Some("gpt-oss");
     override_thinking.unwrap_or(runtime.enable_thinking_by_default && supports_thinking)
+}
+
+/// Resolved reasoning effort and thinking token budget configuration for a model run.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ReasoningConfigResolution {
+    /// Whether the model's chat template supports `reasoning_effort`.
+    #[serde(default)]
+    pub effort_supported: bool,
+    /// Template built-in default `reasoning_effort` detected statically, if known.
+    #[serde(default)]
+    pub effort_default: Option<String>,
+    /// Supported `reasoning_effort` levels merged from live `/props` and static GGUF inspection.
+    #[serde(default)]
+    pub effort_levels: Vec<String>,
+    /// `reasoning_effort` levels explicitly rejected by live `/props` `chat_template_caps`.
+    #[serde(default)]
+    pub effort_rejected: Vec<String>,
+    /// Requested target `reasoning_effort` from `runtime.default_reasoning_effort` or overrides.
+    #[serde(default)]
+    pub effort_requested: Option<String>,
+    /// Effective `reasoning_effort` value sent in chat requests (`None` = keep template default).
+    #[serde(default)]
+    pub effort_applied: Option<String>,
+    /// Human-readable summary explaining why `effort_applied` was chosen or fell back.
+    #[serde(default)]
+    pub effort_note: String,
+    /// Configured thinking token budget (`--reasoning-budget`), if active.
+    #[serde(default)]
+    pub reasoning_budget_tokens: Option<u32>,
+    /// Configured message injected before closing the thinking block when budget is exhausted.
+    #[serde(default)]
+    pub reasoning_budget_message: Option<String>,
+}
+
+impl ReasoningConfigResolution {
+    /// Clamps `reasoning_budget_tokens` against a request's `max_tokens` so at least `512` tokens
+    /// (or half of `max_tokens` when `max_tokens <= 1024`) remain for visible output.
+    pub fn effective_budget_for_max_tokens(&self, max_tokens: u32) -> Option<u32> {
+        let budget = self.reasoning_budget_tokens?;
+        let max_allowed = max_tokens.saturating_sub(512).max(max_tokens / 2).max(1);
+        Some(budget.min(max_allowed))
+    }
+
+    /// Attaches resolved `reasoning_effort` and clamped `reasoning_budget_tokens` / `reasoning_budget_message`
+    /// fields onto a `/v1/chat/completions` JSON request body.
+    pub fn apply_to_chat_request(
+        &self,
+        obj: &mut serde_json::Map<String, serde_json::Value>,
+        max_tokens: u32,
+    ) {
+        if let Some(ref effort) = self.effort_applied {
+            obj.insert(
+                "reasoning_effort".to_string(),
+                serde_json::Value::String(effort.clone()),
+            );
+        }
+        if let Some(budget) = self.effective_budget_for_max_tokens(max_tokens) {
+            obj.insert(
+                "reasoning_budget_tokens".to_string(),
+                serde_json::json!(budget),
+            );
+            if let Some(ref msg) = self.reasoning_budget_message
+                && !msg.is_empty()
+            {
+                obj.insert(
+                    "reasoning_budget_message".to_string(),
+                    serde_json::Value::String(msg.clone()),
+                );
+            }
+        }
+    }
+}
+
+/// Resolves the CLI/request thinking token budget and message for `model` when thinking is active.
+pub fn resolve_reasoning_budget(
+    model: &DiscoveredModel,
+    runtime: &RuntimeConfig,
+    thinking_enabled: bool,
+) -> (Option<u32>, Option<String>) {
+    if !thinking_enabled {
+        return (None, None);
+    }
+    let matched = matching_overrides(model, &runtime.sampling_overrides);
+    let override_budget = matched.iter().rev().find_map(|o| o.reasoning_budget_tokens);
+    let budget = override_budget.or(runtime.reasoning_budget_tokens);
+    let msg = if budget.is_some() {
+        runtime.reasoning_budget_message.clone()
+    } else {
+        None
+    };
+    (budget, msg)
+}
+
+/// Resolves the effective `reasoning_effort` and thinking budget policy using static GGUF metadata,
+/// optional live `llama-server` `/props` `chat_template_caps`, and `RuntimeConfig`.
+pub fn resolve_reasoning_config(
+    model: &DiscoveredModel,
+    live_caps: Option<&ServerChatTemplateCaps>,
+    runtime: &RuntimeConfig,
+    thinking_enabled: bool,
+) -> ReasoningConfigResolution {
+    let effort_supported = live_caps.is_some_and(|c| c.supports_reasoning_effort)
+        || model.metadata.chat_template_supports_reasoning_effort;
+    let effort_levels = match live_caps {
+        Some(caps) if !caps.reasoning_effort_levels.is_empty() => {
+            caps.reasoning_effort_levels.clone()
+        }
+        _ => model.metadata.chat_template_reasoning_effort_levels.clone(),
+    };
+    let effort_rejected = live_caps
+        .map(|c| c.reasoning_effort_rejected.clone())
+        .unwrap_or_default();
+    let effort_default = model
+        .metadata
+        .chat_template_default_reasoning_effort
+        .clone();
+
+    let matched = matching_overrides(model, &runtime.sampling_overrides);
+    let override_effort = matched
+        .iter()
+        .rev()
+        .find_map(|o| o.reasoning_effort.clone());
+    let effort_requested = override_effort.or_else(|| runtime.default_reasoning_effort.clone());
+
+    let (reasoning_budget_tokens, reasoning_budget_message) =
+        resolve_reasoning_budget(model, runtime, thinking_enabled);
+
+    if !thinking_enabled {
+        return ReasoningConfigResolution {
+            effort_supported,
+            effort_default,
+            effort_levels,
+            effort_rejected,
+            effort_requested,
+            effort_applied: None,
+            effort_note: "thinking disabled".to_string(),
+            reasoning_budget_tokens: None,
+            reasoning_budget_message: None,
+        };
+    }
+
+    let (effort_applied, effort_note) = if !effort_supported {
+        (None, "model does not support reasoning_effort".to_string())
+    } else {
+        let def_label = effort_default.as_deref().unwrap_or("unknown");
+        match effort_requested.as_deref().map(str::trim) {
+            None | Some("") | Some("default") => {
+                (None, format!("using template default ({def_label})"))
+            }
+            Some(target) => {
+                let target_norm = target.to_ascii_lowercase();
+                let is_rejected = effort_rejected
+                    .iter()
+                    .any(|r| r.eq_ignore_ascii_case(&target_norm));
+                let in_levels = effort_levels
+                    .iter()
+                    .any(|l| l.eq_ignore_ascii_case(&target_norm));
+                if is_rejected {
+                    (
+                        None,
+                        format!(
+                            "requested '{target_norm}' rejected by template (supported: {effort_levels:?}); keeping template default ({def_label})"
+                        ),
+                    )
+                } else if !effort_levels.is_empty() && !in_levels {
+                    (
+                        None,
+                        format!(
+                            "requested '{target_norm}' not in supported levels {effort_levels:?}; keeping template default ({def_label})"
+                        ),
+                    )
+                } else {
+                    (
+                        Some(target_norm.clone()),
+                        format!("applied '{target_norm}' (template default: {def_label})"),
+                    )
+                }
+            }
+        }
+    };
+
+    ReasoningConfigResolution {
+        effort_supported,
+        effort_default,
+        effort_levels,
+        effort_rejected,
+        effort_requested,
+        effort_applied,
+        effort_note,
+        reasoning_budget_tokens,
+        reasoning_budget_message,
+    }
 }
 
 /// Resolves effective sampling parameters and thinking state after querying server `/props`.
@@ -448,6 +641,9 @@ mod tests {
                 has_chat_template: true,
                 chat_template_mentions_tools: true,
                 chat_template_mentions_thinking: mentions_thinking,
+                chat_template_supports_reasoning_effort: false,
+                chat_template_default_reasoning_effort: None,
+                chat_template_reasoning_effort_levels: vec![],
                 chat_template_mentions_vision: false,
                 chat_template_mentions_audio: false,
                 has_vision_encoder: false,
@@ -488,6 +684,9 @@ mod tests {
             loop_repeat_window_chars: 256,
             loop_repeat_threshold: 4,
             enable_thinking_by_default: true,
+            default_reasoning_effort: Some("medium".to_string()),
+            reasoning_budget_tokens: Some(6144),
+            reasoning_budget_message: Some("\nThinking budget reached.\n".to_string()),
             sampling_overrides: vec![SamplingOverride {
                 model_pattern: "*Qwen3.8*".to_string(),
                 temperature: Some(0.6),
@@ -496,6 +695,8 @@ mod tests {
                 min_p: None,
                 repeat_penalty: None,
                 enable_thinking: Some(false),
+                reasoning_effort: None,
+                reasoning_budget_tokens: None,
             }],
         };
 
@@ -534,5 +735,122 @@ mod tests {
             start.elapsed()
         );
         assert!(telemetry.samples_collected >= 2);
+    }
+
+    #[test]
+    fn resolves_reasoning_effort_and_budget_across_archetypes_and_clamps_max_tokens() {
+        let runtime = RuntimeConfig {
+            task_timeout_secs: 300,
+            turn_timeout_secs: 120,
+            load_timeout_secs: 180,
+            max_turns_per_task: 16,
+            max_tokens_per_turn: 4096,
+            thinking_max_tokens_per_turn: 8192,
+            max_parallel_tasks: 4,
+            loop_repeat_window_chars: 256,
+            loop_repeat_threshold: 4,
+            enable_thinking_by_default: true,
+            default_reasoning_effort: Some("medium".to_string()),
+            reasoning_budget_tokens: Some(6144),
+            reasoning_budget_message: Some("\nBudget reached.\n".to_string()),
+            sampling_overrides: vec![SamplingOverride {
+                model_pattern: "*Inkling*".to_string(),
+                temperature: None,
+                top_p: None,
+                top_k: None,
+                min_p: None,
+                repeat_penalty: None,
+                enable_thinking: None,
+                reasoning_effort: Some("low".to_string()),
+                reasoning_budget_tokens: Some(3072),
+            }],
+        };
+
+        // 1. K2-Horizon (default high, supports medium) -> applies medium + 6144 budget
+        let mut k2 = sample_model("IFM/K2-Horizon-4B-Q4_K_M", "k2-horizon", true);
+        k2.metadata.chat_template_supports_reasoning_effort = true;
+        k2.metadata.chat_template_default_reasoning_effort = Some("high".to_string());
+        k2.metadata.chat_template_reasoning_effort_levels =
+            vec!["low".into(), "medium".into(), "high".into()];
+        let res_k2 = resolve_reasoning_config(&k2, None, &runtime, true);
+        assert_eq!(res_k2.effort_applied.as_deref(), Some("medium"));
+        assert_eq!(res_k2.reasoning_budget_tokens, Some(6144));
+        assert_eq!(res_k2.effective_budget_for_max_tokens(8192), Some(6144));
+        assert_eq!(res_k2.effective_budget_for_max_tokens(2048), Some(1536));
+
+        // 2. Qwen3.8 & Ternary-Bonsai-2.5 (default xhigh, supports medium) -> applies medium
+        let mut q38 = sample_model("unsloth/Qwen3.8-27B-UD-Q2_K_XL", "qwen35", true);
+        q38.metadata.chat_template_supports_reasoning_effort = true;
+        q38.metadata.chat_template_default_reasoning_effort = Some("xhigh".to_string());
+        q38.metadata.chat_template_reasoning_effort_levels =
+            vec!["low".into(), "medium".into(), "xhigh".into()];
+        let res_q38 = resolve_reasoning_config(&q38, None, &runtime, true);
+        assert_eq!(res_q38.effort_applied.as_deref(), Some("medium"));
+
+        // 3. Spark-X2.6 (only low/high; live /props rejects medium) -> falls back to template default (None)
+        let mut spark = sample_model("XHToken/Spark-X2.6-1.7B-Q4_K_M", "spark2_5", true);
+        spark.metadata.chat_template_supports_reasoning_effort = true;
+        spark.metadata.chat_template_default_reasoning_effort = Some("high".to_string());
+        spark.metadata.chat_template_reasoning_effort_levels = vec!["low".into(), "high".into()];
+        let live_spark = ServerChatTemplateCaps {
+            supports_reasoning_effort: true,
+            reasoning_effort_levels: vec!["low".into(), "high".into()],
+            reasoning_effort_rejected: vec!["medium".into(), "xhigh".into()],
+        };
+        let res_spark = resolve_reasoning_config(&spark, Some(&live_spark), &runtime, true);
+        assert_eq!(res_spark.effort_applied, None);
+        assert!(res_spark.effort_note.contains("rejected"));
+        assert_eq!(res_spark.reasoning_budget_tokens, Some(6144));
+
+        // 4. granite-4.2 (only low toggle; default normal) -> keeps normal (None)
+        let mut granite = sample_model("ibm-granite/granite-4.2-3b-Q4_K_M", "granite", true);
+        granite.metadata.chat_template_supports_reasoning_effort = true;
+        granite.metadata.chat_template_default_reasoning_effort = Some("normal".to_string());
+        granite.metadata.chat_template_reasoning_effort_levels = vec!["low".into()];
+        let res_granite = resolve_reasoning_config(&granite, None, &runtime, true);
+        assert_eq!(res_granite.effort_applied, None);
+
+        // 5. gpt-oss-20b (no enable_thinking in template, supports effort)
+        let mut gpt_oss = sample_model("unsloth/gpt-oss-20b-Q4_K_M", "gpt-oss", false);
+        gpt_oss.metadata.chat_template_supports_reasoning_effort = true;
+        gpt_oss.metadata.chat_template_default_reasoning_effort = Some("medium".to_string());
+        gpt_oss.metadata.chat_template_reasoning_effort_levels =
+            vec!["low".into(), "medium".into(), "high".into()];
+        assert!(resolve_thinking_enabled(&gpt_oss, &runtime));
+        let res_oss = resolve_reasoning_config(&gpt_oss, None, &runtime, true);
+        assert_eq!(res_oss.effort_applied.as_deref(), Some("medium"));
+
+        // 6. Inkling-2-Mini override -> low & 3072 budget
+        let mut inkling = sample_model("unsloth/Inkling-2-Mini-UD-Q2_K_XL", "inkling2_loop", false);
+        inkling.metadata.chat_template_supports_reasoning_effort = true;
+        inkling.metadata.chat_template_default_reasoning_effort = Some("high".to_string());
+        inkling.metadata.chat_template_reasoning_effort_levels =
+            vec!["low".into(), "medium".into(), "high".into()];
+        assert!(resolve_thinking_enabled(&inkling, &runtime));
+        let res_ink = resolve_reasoning_config(&inkling, None, &runtime, true);
+        assert_eq!(res_ink.effort_applied.as_deref(), Some("low"));
+        assert_eq!(res_ink.reasoning_budget_tokens, Some(3072));
+
+        // 7. Standard model without reasoning_effort + request JSON injection
+        let q35 = sample_model("unsloth/Qwen3.5-4B-Q4_K_M", "qwen35", true);
+        let res_q35 = resolve_reasoning_config(&q35, None, &runtime, true);
+        assert!(!res_q35.effort_supported);
+        assert_eq!(res_q35.effort_applied, None);
+        let mut req_obj = serde_json::Map::new();
+        res_q35.apply_to_chat_request(&mut req_obj, 2048);
+        assert!(req_obj.get("reasoning_effort").is_none());
+        assert_eq!(req_obj["reasoning_budget_tokens"], serde_json::json!(1536));
+        assert_eq!(
+            req_obj["reasoning_budget_message"],
+            serde_json::json!("\nBudget reached.\n")
+        );
+
+        // 8. Thinking disabled suppresses both effort and budget
+        let res_disabled = resolve_reasoning_config(&k2, None, &runtime, false);
+        assert_eq!(res_disabled.effort_applied, None);
+        assert_eq!(res_disabled.reasoning_budget_tokens, None);
+        let mut req_dis = serde_json::Map::new();
+        res_disabled.apply_to_chat_request(&mut req_dis, 8192);
+        assert!(req_dis.is_empty());
     }
 }

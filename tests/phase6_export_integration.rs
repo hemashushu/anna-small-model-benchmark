@@ -19,7 +19,9 @@ use local_desk_bench::runner::{
 };
 use local_desk_bench::scoring::{InitScoresOptions, init_score_table};
 use local_desk_bench::suite::BenchmarkSuite;
-use local_desk_bench::telemetry::{EffectiveSamplingParams, MemorySnapshot, MemoryTelemetry};
+use local_desk_bench::telemetry::{
+    EffectiveSamplingParams, MemorySnapshot, MemoryTelemetry, ReasoningConfigResolution,
+};
 use local_desk_bench::tool_protocol::{ToolCallingMode, ToolCallingSupport};
 
 fn repo_path(rel: &str) -> PathBuf {
@@ -118,6 +120,13 @@ fn synthetic_v2_report(
                 supports_native_mtp: with_v2_features,
                 has_draft_model: false,
                 supports_reasoning: with_v2_features,
+                supports_reasoning_effort: with_v2_features,
+                default_reasoning_effort: with_v2_features.then(|| "high".to_string()),
+                reasoning_effort_levels: if with_v2_features {
+                    vec!["low".into(), "medium".into(), "high".into()]
+                } else {
+                    Vec::new()
+                },
                 supports_tool_calling: true,
             },
             chat_template_mentions_tools: true,
@@ -146,6 +155,21 @@ fn synthetic_v2_report(
             llama_server_version: Some("version: 9001 (v2test)".to_string()),
             effective_sampling: EffectiveSamplingParams::default(),
             thinking_enabled: with_v2_features,
+            reasoning: if with_v2_features {
+                ReasoningConfigResolution {
+                    effort_supported: true,
+                    effort_default: Some("high".to_string()),
+                    effort_levels: vec!["low".into(), "medium".into(), "high".into()],
+                    effort_rejected: Vec::new(),
+                    effort_requested: Some("medium".to_string()),
+                    effort_applied: Some("medium".to_string()),
+                    effort_note: "applied 'medium'".to_string(),
+                    reasoning_budget_tokens: Some(6144),
+                    reasoning_budget_message: Some("Budget reached.".to_string()),
+                }
+            } else {
+                ReasoningConfigResolution::default()
+            },
             tool_calling: ToolCallingSupport {
                 mode: ToolCallingMode::Native,
                 probe_succeeded: true,
@@ -170,6 +194,7 @@ fn synthetic_v2_report(
                 },
                 samples_collected: 5,
             },
+            task_execution: None,
         }),
         micro_benchmark: Some(MicroBenchmarkReport {
             warmup_runs: 1,
@@ -341,6 +366,11 @@ fn synthetic_v2_leaderboard_export_preserves_18_categories_3_tiers_capabilities_
     assert!(top.group_scores.contains_key("general_knowledge"));
     assert!(top.group_scores.contains_key("professional"));
     assert!(top.speculative_benchmark.is_some());
+    assert_eq!(top.reasoning_effort_supported, Some(true));
+    assert_eq!(top.reasoning_effort_default.as_deref(), Some("high"));
+    assert_eq!(top.reasoning_effort_applied.as_deref(), Some("medium"));
+    assert_eq!(top.reasoning_effort_levels, vec!["low", "medium", "high"]);
+    assert_eq!(top.reasoning_budget_tokens, Some(6144));
 
     let out_json = base.join("leaderboard.json");
     write_leaderboard_json(&export, &out_json).expect("write leaderboard.json");

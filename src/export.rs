@@ -293,6 +293,21 @@ pub struct ExportModelEntry {
     pub kv_cache_downgraded: bool,
     /// Whether reasoning/thinking mode was enabled.
     pub thinking_enabled: Option<bool>,
+    /// Whether the model supports configurable `reasoning_effort` levels.
+    #[serde(default)]
+    pub reasoning_effort_supported: Option<bool>,
+    /// Built-in default `reasoning_effort` level detected from the model's chat template.
+    #[serde(default)]
+    pub reasoning_effort_default: Option<String>,
+    /// Effective `reasoning_effort` level applied during evaluation (`None` = template default).
+    #[serde(default)]
+    pub reasoning_effort_applied: Option<String>,
+    /// Supported `reasoning_effort` levels detected for this model.
+    #[serde(default)]
+    pub reasoning_effort_levels: Vec<String>,
+    /// Configured thinking token budget (`--reasoning-budget`), if active.
+    #[serde(default)]
+    pub reasoning_budget_tokens: Option<u32>,
     /// Active tool calling protocol (`Native` vs `PromptFallback`).
     pub tool_calling_mode: Option<String>,
     /// Optional speculative decoding comparison result (MTP / draft model).
@@ -592,6 +607,19 @@ pub fn build_leaderboard_export(
                     skipped_reason: sb.skipped_reason.clone(),
                 });
 
+        let reasoning_effort_supported = rt
+            .map(|r| r.reasoning.effort_supported)
+            .or(Some(report.model.capabilities.supports_reasoning_effort));
+        let reasoning_effort_default = rt
+            .and_then(|r| r.reasoning.effort_default.clone())
+            .or_else(|| report.model.capabilities.default_reasoning_effort.clone());
+        let reasoning_effort_applied = rt.and_then(|r| r.reasoning.effort_applied.clone());
+        let reasoning_effort_levels = rt
+            .map(|r| r.reasoning.effort_levels.clone())
+            .filter(|lvls| !lvls.is_empty())
+            .unwrap_or_else(|| report.model.capabilities.reasoning_effort_levels.clone());
+        let reasoning_budget_tokens = rt.and_then(|r| r.reasoning.reasoning_budget_tokens);
+
         models.push(ExportModelEntry {
             rank: idx + 1,
             model_id: mrec.model_id.clone(),
@@ -633,6 +661,11 @@ pub fn build_leaderboard_export(
             ctx_downgraded: report.load.ctx_downgraded,
             kv_cache_downgraded: report.load.kv_cache_downgraded,
             thinking_enabled: rt.map(|r| r.thinking_enabled),
+            reasoning_effort_supported,
+            reasoning_effort_default,
+            reasoning_effort_applied,
+            reasoning_effort_levels,
+            reasoning_budget_tokens,
             tool_calling_mode: rt.map(|r| format_tool_mode(r.tool_calling.mode)),
             speculative_benchmark,
             llama_server_version: rt.and_then(|r| r.llama_server_version.clone()),
@@ -967,7 +1000,9 @@ mod tests {
         StabilitySummary, TaskRunResult, TaskRunStatus, model_report_filename,
     };
     use crate::scoring::{InitScoresOptions, init_score_table};
-    use crate::telemetry::{EffectiveSamplingParams, MemorySnapshot, MemoryTelemetry};
+    use crate::telemetry::{
+        EffectiveSamplingParams, MemorySnapshot, MemoryTelemetry, ReasoningConfigResolution,
+    };
     use crate::tool_protocol::ToolCallingSupport;
 
     #[test]
@@ -1046,6 +1081,9 @@ mod tests {
                     supports_native_mtp: false,
                     has_draft_model: false,
                     supports_reasoning: true,
+                    supports_reasoning_effort: false,
+                    default_reasoning_effort: None,
+                    reasoning_effort_levels: Vec::new(),
                     supports_tool_calling: true,
                 },
                 chat_template_mentions_tools: true,
@@ -1074,6 +1112,7 @@ mod tests {
                 llama_server_version: Some("build 12359".to_string()),
                 effective_sampling: EffectiveSamplingParams::default(),
                 thinking_enabled: true,
+                reasoning: ReasoningConfigResolution::default(),
                 tool_calling: ToolCallingSupport {
                     mode: ToolCallingMode::Native,
                     probe_succeeded: true,
@@ -1098,6 +1137,7 @@ mod tests {
                     },
                     samples_collected: 10,
                 },
+                task_execution: None,
             }),
             micro_benchmark: Some(MicroBenchmarkReport {
                 warmup_runs: 1,

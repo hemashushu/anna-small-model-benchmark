@@ -51,6 +51,9 @@
         loop_repeat_window_chars: 256_u32
         loop_repeat_threshold: 4_u32
         enable_thinking_by_default: true
+        default_reasoning_effort: Some("medium")
+        reasoning_budget_tokens: Some(6144_u32)
+        reasoning_budget_message: Some("\nThinking budget reached. I will now provide the final answer directly.\n")
         sampling_overrides: []
     }
 

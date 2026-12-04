@@ -17,7 +17,7 @@ use crate::browser::BrowserConfig;
 use crate::config::{AppConfig, ConfigError, VramSkippedModelRecord, VramSkippedModelsFile};
 use crate::context_probe::{ContextProbeRunResult, run_context_probes_with_progress};
 use crate::discovery::{DiscoveredModel, ModelCapabilities, ModelInventory, read_inventory_ason};
-use crate::llama_client::{InterruptReason, LlamaClient, NativeToolCall};
+use crate::llama_client::{InterruptReason, LlamaClient, NativeToolCall, ServerChatTemplateCaps};
 use crate::llama_server::{
     LlamaServerHandle, ModelLoadReport, OffloadMode, format_candidate_estimate,
     probe_server_cli_capabilities, query_llama_server_version,
@@ -27,8 +27,9 @@ use crate::precheck::{PreCheckResult, evaluate_pre_checks};
 use crate::sandbox::{SandboxConfig, TaskWorkspace};
 use crate::suite::{BenchmarkSuite, BenchmarkTask, InteractionMode};
 use crate::telemetry::{
-    EffectiveSamplingParams, MemoryMonitor, MemoryTelemetry, SamplingOverridesToSend,
-    capture_memory_snapshot, resolve_sampling_params, resolve_thinking_enabled,
+    EffectiveSamplingParams, MemoryMonitor, MemoryTelemetry, ReasoningConfigResolution,
+    SamplingOverridesToSend, capture_memory_snapshot, resolve_reasoning_config,
+    resolve_sampling_params, resolve_thinking_enabled,
 };
 use crate::tool_protocol::{
     ToolCallingMode, ToolCallingSupport, build_fallback_system_prompt, build_openai_tools,
@@ -369,6 +370,23 @@ pub struct StabilitySummary {
     pub malformed_tool_call_count: u32,
 }
 
+/// Execution concurrency, per-slot context, and memory telemetry for capability tasks.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct TaskExecutionTelemetry {
+    /// Number of concurrent `llama-server` slots (`-np`) actually used for capability tasks (`1` = serial).
+    pub parallel_slots: u32,
+    /// Effective per-slot context window in tokens during capability task execution.
+    pub slot_ctx: u32,
+    /// Total KV-cache context window in tokens across all slots during capability task execution.
+    pub total_ctx: u32,
+    /// Whether `llama-server` was reloaded specifically for Phase B capability task execution.
+    pub reloaded: bool,
+    /// Reload wall time in milliseconds when `reloaded` is `true` (`None` when tasks ran inline on the Phase A baseline server or fallback reload failed).
+    pub load_time_ms: Option<f64>,
+    /// Memory telemetry (`pre_load`, `idle_loaded`, `peak`, `samples_collected`) sampled on the reloaded Phase B server (`None` when `reloaded` is `false`, since `runtime.memory` already covers inline serial tasks, or when fallback reload failed).
+    pub memory: Option<MemoryTelemetry>,
+}
+
 /// Runtime metadata and telemetry collected while a model is loaded.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct RuntimeTelemetryReport {
@@ -378,10 +396,16 @@ pub struct RuntimeTelemetryReport {
     pub effective_sampling: EffectiveSamplingParams,
     /// Whether thinking/reasoning mode was enabled for this run.
     pub thinking_enabled: bool,
+    /// Resolved reasoning effort and thinking token budget configuration.
+    #[serde(default)]
+    pub reasoning: ReasoningConfigResolution,
     /// Probed native vs. prompt-fallback tool-calling support.
     pub tool_calling: ToolCallingSupport,
-    /// Pre-load, idle loaded, and peak memory usage.
+    /// Pre-load, idle loaded, and peak memory usage sampled on the Phase A single-slot (`-np 1`) server.
     pub memory: MemoryTelemetry,
+    /// Capability-task concurrency, per-slot context, and reloaded-phase memory telemetry (`None` when tasks were skipped or absent in legacy reports).
+    #[serde(default)]
+    pub task_execution: Option<TaskExecutionTelemetry>,
 }
 
 /// Complete Phase 4 benchmark output persisted per model at `<results_dir>/<sanitized_id>.ason`.
@@ -566,6 +590,23 @@ pub fn run_benchmark(
         for m in &models {
             let plan = build_vram_aware_load_plan(m, &config.llama_cpp, &pre_load);
             let thinking = resolve_thinking_enabled(m, &config.runtime);
+            let reasoning = resolve_reasoning_config(m, None, &config.runtime, thinking);
+            let effort_label = if !reasoning.effort_supported {
+                "-".to_string()
+            } else if let Some(ref applied) = reasoning.effort_applied {
+                format!(
+                    "{applied}(def={})",
+                    reasoning.effort_default.as_deref().unwrap_or("?")
+                )
+            } else {
+                format!(
+                    "default({})",
+                    reasoning.effort_default.as_deref().unwrap_or("?")
+                )
+            };
+            let budget_label = reasoning
+                .reasoning_budget_tokens
+                .map_or_else(|| "none".to_string(), |b| b.to_string());
             let mut tags = Vec::new();
             if m.capabilities.has_vision {
                 tags.push("Vision(disabled)");
@@ -590,7 +631,7 @@ pub fn run_benchmark(
                     &pre_load,
                 );
                 println!(
-                    "  - {:<44} quant={:<10} first={} eligible={} task_slots={}@{} thinking={} tags={:?}",
+                    "  - {:<44} quant={:<10} first={} eligible={} task_slots={}@{} thinking={} effort={} budget={} tags={:?}",
                     m.id,
                     m.quantization,
                     format_candidate_estimate(first),
@@ -598,6 +639,8 @@ pub fn run_benchmark(
                     task_slots,
                     slot_ctx,
                     thinking,
+                    effort_label,
+                    budget_label,
                     tags
                 );
             } else {
@@ -830,6 +873,7 @@ fn run_single_model(
         handle.client(),
         handle.load_report().clone(),
         handle.props().default_sampling.clone(),
+        Some(&handle.props().chat_template_caps),
         config,
         suite,
         model,
@@ -838,7 +882,7 @@ fn run_single_model(
         llama_version,
         options,
         started_unix,
-        planned_slots <= 1,
+        !options.skip_tasks && planned_slots <= 1,
     );
 
     let memory = monitor.stop();
@@ -854,6 +898,11 @@ fn run_single_model(
             .runtime
             .as_ref()
             .is_some_and(|rt| rt.thinking_enabled);
+        let reasoning_cfg = report
+            .runtime
+            .as_ref()
+            .map(|rt| rt.reasoning.clone())
+            .unwrap_or_default();
         let tool_mode = report
             .runtime
             .as_ref()
@@ -862,7 +911,7 @@ fn run_single_model(
         show_tty_status_locked(&format!(
             "  [running] reloading with -np {planned_slots} (slot_ctx={planned_slot_ctx}) for parallel tasks..."
         ));
-        let task_results = match LlamaServerHandle::launch_for_parallel_tasks(
+        let (task_results, task_exec) = match LlamaServerHandle::launch_for_parallel_tasks(
             model,
             config,
             planned_slot_ctx,
@@ -872,27 +921,49 @@ fn run_single_model(
         ) {
             Ok((par_handle, actual_slots, actual_slot_ctx)) => {
                 clear_tty_status_locked();
+                let par_load_time = par_handle.load_report().load_time_ms;
+                let par_total_ctx = par_handle
+                    .load_report()
+                    .ctx_loaded
+                    .unwrap_or_else(|| actual_slot_ctx.saturating_mul(actual_slots));
                 println_locked(&format!(
                     "  [parallel-tasks] slots={}, slot_ctx={}, total_ctx={}, load_time={:.0} ms",
                     actual_slots,
                     actual_slot_ctx,
-                    actual_slot_ctx.saturating_mul(actual_slots),
-                    par_handle.load_report().load_time_ms.unwrap_or(0.0)
+                    par_total_ctx,
+                    par_load_time.unwrap_or(0.0)
                 ));
+                let par_monitor = MemoryMonitor::start(
+                    par_handle.pre_load_memory().clone(),
+                    par_handle.idle_loaded_memory().clone(),
+                    par_handle.pid(),
+                );
                 let res = execute_tasks_with_parallelism(
                     par_handle.client(),
                     suite,
                     tasks,
                     config,
                     &sampling_to_send,
+                    &reasoning_cfg,
                     thinking_enabled,
                     tool_mode,
                     mock_server,
                     &options.fixtures_dir,
                     actual_slots,
                 );
+                let par_memory = par_monitor.stop();
                 drop(par_handle);
-                res
+                (
+                    res,
+                    TaskExecutionTelemetry {
+                        parallel_slots: actual_slots,
+                        slot_ctx: actual_slot_ctx,
+                        total_ctx: par_total_ctx,
+                        reloaded: true,
+                        load_time_ms: par_load_time,
+                        memory: Some(par_memory),
+                    },
+                )
             }
             Err(err) => {
                 clear_tty_status_locked();
@@ -901,26 +972,45 @@ fn run_single_model(
                 ));
                 match LlamaServerHandle::launch_with_fallback(model, config) {
                     Ok(fb_handle) => {
+                        let fb_ctx = fb_handle.load_report().ctx_loaded.unwrap_or(ctx_loaded);
+                        let fb_load_time = fb_handle.load_report().load_time_ms;
+                        let fb_monitor = MemoryMonitor::start(
+                            fb_handle.pre_load_memory().clone(),
+                            fb_handle.idle_loaded_memory().clone(),
+                            fb_handle.pid(),
+                        );
                         let res = execute_tasks_with_parallelism(
                             fb_handle.client(),
                             suite,
                             tasks,
                             config,
                             &sampling_to_send,
+                            &reasoning_cfg,
                             thinking_enabled,
                             tool_mode,
                             mock_server,
                             &options.fixtures_dir,
                             1,
                         );
+                        let fb_memory = fb_monitor.stop();
                         drop(fb_handle);
-                        res
+                        (
+                            res,
+                            TaskExecutionTelemetry {
+                                parallel_slots: 1,
+                                slot_ctx: fb_ctx,
+                                total_ctx: fb_ctx,
+                                reloaded: true,
+                                load_time_ms: fb_load_time,
+                                memory: Some(fb_memory),
+                            },
+                        )
                     }
                     Err(fb_err) => {
                         let msg = fb_err
                             .error
                             .unwrap_or_else(|| "fallback relaunch failed".to_string());
-                        tasks
+                        let err_results = tasks
                             .iter()
                             .map(|t| TaskRunResult {
                                 task_id: t.id.clone(),
@@ -941,11 +1031,25 @@ fn run_single_model(
                                 pre_checks_passed: 0,
                                 pre_checks_total: t.pre_checks.len(),
                             })
-                            .collect()
+                            .collect();
+                        (
+                            err_results,
+                            TaskExecutionTelemetry {
+                                parallel_slots: 1,
+                                slot_ctx: ctx_loaded,
+                                total_ctx: ctx_loaded,
+                                reloaded: true,
+                                load_time_ms: None,
+                                memory: None,
+                            },
+                        )
                     }
                 }
             }
         };
+        if let Some(rt) = report.runtime.as_mut() {
+            rt.task_execution = Some(task_exec);
+        }
         report.stability = summarize_stability(&task_results);
         report.tasks = task_results;
     }
@@ -1161,10 +1265,43 @@ pub fn run_against_client(
     options: &RunOptions,
     started_unix: u64,
 ) -> ModelRunReport {
+    run_against_client_with_caps(
+        client,
+        load_report,
+        server_defaults,
+        None,
+        config,
+        suite,
+        model,
+        tasks,
+        mock_server,
+        llama_version,
+        options,
+        started_unix,
+    )
+}
+
+/// Variant of [`run_against_client`] that also accepts live `GET /props` `chat_template_caps`.
+#[allow(clippy::too_many_arguments)]
+pub fn run_against_client_with_caps(
+    client: &LlamaClient,
+    load_report: ModelLoadReport,
+    server_defaults: crate::llama_client::ServerSamplingDefaults,
+    live_caps: Option<&ServerChatTemplateCaps>,
+    config: &AppConfig,
+    suite: &BenchmarkSuite,
+    model: &DiscoveredModel,
+    tasks: &[&BenchmarkTask],
+    mock_server: &Arc<MockHttpServer>,
+    llama_version: Option<&str>,
+    options: &RunOptions,
+    started_unix: u64,
+) -> ModelRunReport {
     run_against_client_internal(
         client,
         load_report,
         server_defaults,
+        live_caps,
         config,
         suite,
         model,
@@ -1183,6 +1320,7 @@ fn run_against_client_internal(
     client: &LlamaClient,
     load_report: ModelLoadReport,
     server_defaults: crate::llama_client::ServerSamplingDefaults,
+    live_caps: Option<&ServerChatTemplateCaps>,
     config: &AppConfig,
     suite: &BenchmarkSuite,
     model: &DiscoveredModel,
@@ -1196,6 +1334,7 @@ fn run_against_client_internal(
     let ctx_loaded = load_report.ctx_loaded.unwrap_or(8192);
     let (effective_sampling, thinking_enabled, sampling_to_send) =
         resolve_sampling_params(model, &server_defaults, &config.runtime);
+    let reasoning = resolve_reasoning_config(model, live_caps, &config.runtime, thinking_enabled);
 
     let turn_timeout = Duration::from_secs(config.runtime.turn_timeout_secs);
     show_tty_status("  [running] probe (native tool calling)...");
@@ -1204,13 +1343,30 @@ fn run_against_client_internal(
         suite,
         model,
         &sampling_to_send,
+        Some(&reasoning),
         thinking_enabled,
         turn_timeout,
     );
     clear_tty_status();
+    let effort_summary = if reasoning.effort_supported {
+        format!(
+            "{} [{}]",
+            reasoning.effort_applied.as_deref().unwrap_or("default"),
+            reasoning.effort_note
+        )
+    } else {
+        "n/a".to_string()
+    };
+    let budget_summary = reasoning
+        .reasoning_budget_tokens
+        .map_or_else(|| "unlimited".to_string(), |b| b.to_string());
     println!(
-        "  [probe] thinking={}, tool_calling={:?} ({})",
-        thinking_enabled, tool_calling.mode, tool_calling.probe_detail
+        "  [probe] thinking={}, effort={}, budget={}, tool_calling={:?} ({})",
+        thinking_enabled,
+        effort_summary,
+        budget_summary,
+        tool_calling.mode,
+        tool_calling.probe_detail
     );
 
     let micro_benchmark = if options.skip_micro_bench {
@@ -1233,6 +1389,7 @@ fn run_against_client_internal(
             suite,
             &config.runtime,
             &sampling_to_send,
+            &reasoning,
             thinking_enabled,
             ctx_loaded,
             &options.probe_filters,
@@ -1247,6 +1404,7 @@ fn run_against_client_internal(
             tasks,
             config,
             &sampling_to_send,
+            &reasoning,
             thinking_enabled,
             tool_calling.mode,
             mock_server,
@@ -1257,13 +1415,28 @@ fn run_against_client_internal(
         Vec::new()
     };
 
+    let task_execution = if run_tasks && !tasks.is_empty() {
+        Some(TaskExecutionTelemetry {
+            parallel_slots: 1,
+            slot_ctx: ctx_loaded,
+            total_ctx: ctx_loaded,
+            reloaded: false,
+            load_time_ms: None,
+            memory: None,
+        })
+    } else {
+        None
+    };
+
     let stability = summarize_stability(&task_results);
     let runtime = RuntimeTelemetryReport {
         llama_server_version: llama_version.map(str::to_string),
         effective_sampling,
         thinking_enabled,
+        reasoning,
         tool_calling,
         memory: MemoryTelemetry::default(),
+        task_execution,
     };
 
     (
@@ -1396,6 +1569,7 @@ fn execute_tasks_with_parallelism(
     tasks: &[&BenchmarkTask],
     config: &AppConfig,
     sampling: &SamplingOverridesToSend,
+    reasoning: &ReasoningConfigResolution,
     thinking_enabled: bool,
     tool_mode: ToolCallingMode,
     mock_server: &Arc<MockHttpServer>,
@@ -1423,6 +1597,7 @@ fn execute_tasks_with_parallelism(
                 task,
                 config,
                 sampling,
+                reasoning,
                 thinking_enabled,
                 tool_mode,
                 mock_server,
@@ -1478,6 +1653,7 @@ fn execute_tasks_with_parallelism(
                         task,
                         config,
                         sampling,
+                        reasoning,
                         thinking_enabled,
                         tool_mode,
                         mock_server,
@@ -1886,6 +2062,7 @@ fn execute_task(
     task: &BenchmarkTask,
     config: &AppConfig,
     sampling: &SamplingOverridesToSend,
+    reasoning: &ReasoningConfigResolution,
     thinking_enabled: bool,
     tool_mode: ToolCallingMode,
     mock_server: &Arc<MockHttpServer>,
@@ -2007,6 +2184,7 @@ fn execute_task(
                 req_obj.insert("tool_choice".to_string(), json!("auto"));
             }
             sampling.apply_to_request(&mut req_obj);
+            reasoning.apply_to_chat_request(&mut req_obj, max_tokens);
 
             let res = match client.chat_completion_stream(
                 &Value::Object(req_obj),
@@ -2640,6 +2818,7 @@ mod tests {
             &selected,
             &cfg,
             &SamplingOverridesToSend::default(),
+            &ReasoningConfigResolution::default(),
             false,
             ToolCallingMode::Native,
             &mock_server,
@@ -2654,5 +2833,88 @@ mod tests {
         let expected_ids: Vec<&str> = selected.iter().map(|t| t.id.as_str()).collect();
         assert_eq!(result_ids, expected_ids);
         assert!(results.iter().all(|r| r.status == TaskRunStatus::Completed));
+    }
+
+    #[test]
+    fn task_execution_telemetry_round_trips_and_deserializes_legacy_reports() {
+        use crate::telemetry::MemorySnapshot;
+
+        let mut report = dummy_report("ldb-v2", true);
+        let task_exec = TaskExecutionTelemetry {
+            parallel_slots: 4,
+            slot_ctx: 16_384,
+            total_ctx: 65_536,
+            reloaded: true,
+            load_time_ms: Some(712.5),
+            memory: Some(MemoryTelemetry {
+                pre_load: MemorySnapshot {
+                    vram_used_bytes: Some(2_000_000_000),
+                    vram_total_bytes: Some(16_000_000_000),
+                    system_ram_used_bytes: Some(7_000_000_000),
+                    system_ram_total_bytes: Some(32_000_000_000),
+                    server_rss_bytes: None,
+                },
+                idle_loaded: MemorySnapshot {
+                    vram_used_bytes: Some(5_500_000_000),
+                    vram_total_bytes: Some(16_000_000_000),
+                    system_ram_used_bytes: Some(7_500_000_000),
+                    system_ram_total_bytes: Some(32_000_000_000),
+                    server_rss_bytes: Some(650_000_000),
+                },
+                peak: MemorySnapshot {
+                    vram_used_bytes: Some(7_800_000_000),
+                    vram_total_bytes: Some(16_000_000_000),
+                    system_ram_used_bytes: Some(9_200_000_000),
+                    system_ram_total_bytes: Some(32_000_000_000),
+                    server_rss_bytes: Some(1_100_000_000),
+                },
+                samples_collected: 4321,
+            }),
+        };
+        report.runtime = Some(RuntimeTelemetryReport {
+            llama_server_version: Some("build 12858".to_string()),
+            effective_sampling: EffectiveSamplingParams::default(),
+            thinking_enabled: true,
+            reasoning: ReasoningConfigResolution::default(),
+            tool_calling: ToolCallingSupport {
+                mode: ToolCallingMode::Native,
+                probe_succeeded: true,
+                probe_detail: "ok".to_string(),
+                template_mentions_tools: true,
+            },
+            memory: MemoryTelemetry::default(),
+            task_execution: Some(task_exec.clone()),
+        });
+
+        let encoded = ason::ser_to_string(&report).expect("serialize report");
+        let decoded: ModelRunReport = ason::de_from_str(&encoded).expect("deserialize report");
+        assert_eq!(
+            decoded
+                .runtime
+                .as_ref()
+                .and_then(|rt| rt.task_execution.as_ref()),
+            Some(&task_exec)
+        );
+
+        let mut legacy_report = report;
+        if let Some(rt) = legacy_report.runtime.as_mut() {
+            rt.task_execution = None;
+        }
+        let legacy_encoded = ason::ser_to_string(&legacy_report).expect("serialize legacy");
+        let legacy_without_field: String = legacy_encoded
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("task_execution:"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!legacy_without_field.contains("task_execution:"));
+        let legacy_decoded: ModelRunReport =
+            ason::de_from_str(&legacy_without_field).expect("deserialize legacy without field");
+        assert_eq!(
+            legacy_decoded
+                .runtime
+                .as_ref()
+                .and_then(|rt| rt.task_execution.as_ref()),
+            None
+        );
     }
 }

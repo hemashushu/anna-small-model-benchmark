@@ -10,7 +10,7 @@ use crate::config::RuntimeConfig;
 use crate::llama_client::{InterruptReason, LlamaClient, LlamaClientError};
 use crate::runner::{clear_tty_status, show_tty_status};
 use crate::suite::{BenchmarkSuite, ContextProbeSpec, TaskLanguage};
-use crate::telemetry::SamplingOverridesToSend;
+use crate::telemetry::{ReasoningConfigResolution, SamplingOverridesToSend};
 use crate::tool_protocol::extract_thinking_and_visible;
 
 /// Per-fact recall outcome for one [`ContextProbeSpec`].
@@ -319,6 +319,7 @@ pub fn run_context_probes(
         suite,
         runtime,
         sampling,
+        &ReasoningConfigResolution::default(),
         thinking_enabled,
         ctx_loaded,
         probe_filters,
@@ -332,6 +333,7 @@ pub(crate) fn run_context_probes_with_progress(
     suite: &BenchmarkSuite,
     runtime: &RuntimeConfig,
     sampling: &SamplingOverridesToSend,
+    reasoning: &ReasoningConfigResolution,
     thinking_enabled: bool,
     ctx_loaded: u32,
     probe_filters: &[String],
@@ -450,6 +452,7 @@ pub(crate) fn run_context_probes_with_progress(
             ]),
         );
         sampling.apply_to_request(&mut req_obj);
+        reasoning.apply_to_chat_request(&mut req_obj, headroom);
 
         let timeout = Duration::from_secs(runtime.task_timeout_secs);
         let loop_cfg = (
