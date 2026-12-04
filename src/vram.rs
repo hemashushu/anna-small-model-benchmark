@@ -93,7 +93,8 @@ pub fn resolve_vram_budget(
     (total, budget)
 }
 
-/// Estimates total GPU VRAM usage in bytes (pre-load baseline + weights + KV cache + compute + overhead).
+/// Estimates total GPU VRAM usage in bytes for a single-slot (`-np 1`) server
+/// (pre-load baseline + weights + KV cache + compute + overhead).
 pub fn estimate_model_vram(
     model: &DiscoveredModel,
     ctx: u32,
@@ -102,10 +103,27 @@ pub fn estimate_model_vram(
     flash_attn: bool,
     pre_load_vram_bytes: u64,
 ) -> VramEstimate {
+    estimate_parallel_model_vram(model, ctx, 1, kv_k, kv_v, flash_attn, pre_load_vram_bytes)
+}
+
+/// Estimates total GPU VRAM usage in bytes for a multi-slot (`-np parallel_slots`) `llama-server`
+/// where each slot receives `slot_ctx` tokens (`-c slot_ctx * parallel_slots`).
+pub fn estimate_parallel_model_vram(
+    model: &DiscoveredModel,
+    slot_ctx: u32,
+    parallel_slots: u32,
+    kv_k: &str,
+    kv_v: &str,
+    flash_attn: bool,
+    pre_load_vram_bytes: u64,
+) -> VramEstimate {
+    let slots = parallel_slots.max(1);
     // Weights only (associated_mmproj is intentionally excluded when disable_multimodal = true).
     let weights_bytes = model.total_size_bytes;
-    let kv_cache_bytes = estimate_kv_cache_bytes(model, ctx, kv_k, kv_v);
-    let compute_buffer_bytes = estimate_compute_buffer_bytes(model, ctx, flash_attn);
+    let kv_cache_bytes =
+        estimate_kv_cache_bytes(model, slot_ctx, kv_k, kv_v).saturating_mul(u64::from(slots));
+    let compute_buffer_bytes = estimate_compute_buffer_bytes(model, slot_ctx, flash_attn)
+        .saturating_add(u64::from(slots.saturating_sub(1)).saturating_mul(128 * MIB));
     let runtime_overhead_bytes = 384 * MIB;
 
     let total_estimated_bytes = pre_load_vram_bytes
@@ -122,6 +140,44 @@ pub fn estimate_model_vram(
         runtime_overhead_bytes,
         total_estimated_bytes,
     }
+}
+
+/// Plans `(parallel_slots, slot_ctx)` for concurrent capability task execution within the VRAM budget
+/// (preserving `cfg.vram_reserve_bytes`, e.g., 1 GiB free headroom).
+pub fn plan_parallel_task_slots(
+    model: &DiscoveredModel,
+    cfg: &LlamaCppConfig,
+    ctx_loaded: u32,
+    kv_k: &str,
+    kv_v: &str,
+    max_parallel_tasks: u32,
+    pre_load: &MemorySnapshot,
+) -> (u32, u32) {
+    if max_parallel_tasks <= 1 || cfg.gpu_layers == 0 {
+        return (1, ctx_loaded);
+    }
+    let (_, Some(budget)) = resolve_vram_budget(cfg, pre_load) else {
+        return (1, ctx_loaded);
+    };
+
+    let slot_ctx = ctx_loaded.min(16_384);
+    let pre_load_vram = pre_load.vram_used_bytes.unwrap_or(0);
+    for slots in (2..=max_parallel_tasks).rev() {
+        let est = estimate_parallel_model_vram(
+            model,
+            slot_ctx,
+            slots,
+            kv_k,
+            kv_v,
+            cfg.flash_attn,
+            pre_load_vram,
+        );
+        if est.total_estimated_bytes <= budget {
+            return (slots, slot_ctx);
+        }
+    }
+
+    (1, ctx_loaded)
 }
 
 fn estimate_kv_cache_bytes(model: &DiscoveredModel, ctx: u32, kv_k: &str, kv_v: &str) -> u64 {
@@ -653,5 +709,46 @@ mod tests {
         let est_e4b = estimate_model_vram(&gemma_e4b, 32_768, "f16", "f16", true, 500 * MIB);
         assert!(est_e4b.kv_cache_bytes < 700 * MIB);
         assert!(est_e4b.total_estimated_bytes < 7 * GIB);
+    }
+
+    #[test]
+    fn parallel_slot_planner_scales_within_budget_and_steps_down() {
+        let cfg = sample_cfg();
+        let snap = snap_16g();
+
+        // Small 2 GiB model easily fits 4 parallel slots at 16K per slot inside 15 GiB budget.
+        let small = sample_model(2 * GIB, 28, vec![8], 128, Some(4));
+        let est1 = estimate_parallel_model_vram(&small, 16_384, 1, "f16", "f16", true, 500 * MIB);
+        let est4 = estimate_parallel_model_vram(&small, 16_384, 4, "f16", "f16", true, 500 * MIB);
+        assert_eq!(est4.kv_cache_bytes, est1.kv_cache_bytes * 4);
+        assert_eq!(
+            plan_parallel_task_slots(&small, &cfg, 32_768, "f16", "f16", 4, &snap),
+            (4, 16_384)
+        );
+
+        // Tight 10.5 GiB model with 40 layers fits 1 slot at 16K, cannot fit 2+ at 16K f16.
+        let tight = sample_model(10_500 * MIB, 40, vec![8], 128, None);
+        let (slots_tight, ctx_tight) =
+            plan_parallel_task_slots(&tight, &cfg, 32_768, "f16", "f16", 4, &snap);
+        assert_eq!(slots_tight, 1);
+        assert_eq!(ctx_tight, 32_768);
+
+        // Explicitly disabling parallelism or unknown VRAM falls back to 1 slot.
+        assert_eq!(
+            plan_parallel_task_slots(&small, &cfg, 32_768, "f16", "f16", 1, &snap),
+            (1, 32_768)
+        );
+        assert_eq!(
+            plan_parallel_task_slots(
+                &small,
+                &cfg,
+                32_768,
+                "f16",
+                "f16",
+                4,
+                &MemorySnapshot::default()
+            ),
+            (1, 32_768)
+        );
     }
 }

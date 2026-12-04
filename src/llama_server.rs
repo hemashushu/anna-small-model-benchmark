@@ -253,6 +253,7 @@ impl LlamaServerHandle {
                 &cand.kv_cache_type_k,
                 &cand.kv_cache_type_v,
                 cand.gpu_layers,
+                1,
                 thinking_enabled,
                 &baseline_extra,
                 load_timeout,
@@ -474,6 +475,7 @@ impl LlamaServerHandle {
             kv_k,
             kv_v,
             cfg.gpu_layers,
+            1,
             thinking_enabled,
             &extra_flags,
             load_timeout,
@@ -537,6 +539,168 @@ impl LlamaServerHandle {
             idle_loaded_memory,
             _log_threads: log_threads,
         })
+    }
+
+    /// Launches a multi-slot (`-np N`) `llama-server` for parallel capability task execution,
+    /// stepping down from `desired_slots` to `1` if actual VRAM exceeds budget or triggers CPU offload.
+    ///
+    /// Returns `(handle, actual_slots, slot_ctx)`.
+    pub fn launch_for_parallel_tasks(
+        model: &DiscoveredModel,
+        config: &AppConfig,
+        slot_ctx: u32,
+        desired_slots: u32,
+        kv_k: &str,
+        kv_v: &str,
+    ) -> Result<(Self, u32, u32), String> {
+        let cfg = &config.llama_cpp;
+        let cli_caps = probe_server_cli_capabilities(&cfg.server_bin);
+        let thinking_enabled = resolve_thinking_enabled(model, &config.runtime);
+        let load_timeout = Duration::from_secs(config.runtime.load_timeout_secs);
+
+        let mut baseline_extra = Vec::new();
+        if cli_caps.supports_spec_type_none {
+            baseline_extra.push("--spec-type".to_string());
+            baseline_extra.push("none".to_string());
+        }
+
+        let pre_load_memory = capture_memory_snapshot(None);
+        let (_, budget) = crate::vram::resolve_vram_budget(cfg, &pre_load_memory);
+        let mut last_err = String::from("no parallel slots attempted");
+
+        for slots in (1..=desired_slots.max(1)).rev() {
+            let total_ctx = slot_ctx.saturating_mul(slots);
+            let effective_port = pick_available_port(&cfg.host, cfg.port);
+            let client = LlamaClient::new(cfg.host.clone(), effective_port);
+            let attempt_start = Instant::now();
+
+            match try_single_launch(
+                model,
+                cfg,
+                &cli_caps,
+                effective_port,
+                &client,
+                total_ctx,
+                kv_k,
+                kv_v,
+                cfg.gpu_layers,
+                slots,
+                thinking_enabled,
+                &baseline_extra,
+                load_timeout,
+            ) {
+                Ok((mut child, props, log_threads, ring)) => {
+                    let elapsed_ms = attempt_start.elapsed().as_secs_f64() * 1000.0;
+                    let idle_loaded_memory = capture_memory_snapshot(Some(child.id()));
+                    let actual_vram = idle_loaded_memory.vram_used_bytes;
+
+                    if let Ok(Some(status)) = child.try_wait() {
+                        last_err = format!("parallel llama-server (-np {slots}) exited ({status})");
+                        if slots > 1 {
+                            eprintln!(
+                                "  [parallel-vram-guard] {} -> retrying -np {}",
+                                last_err,
+                                slots - 1
+                            );
+                        }
+                        continue;
+                    }
+
+                    if let (Some(b), Some(used)) = (budget, actual_vram)
+                        && used > b
+                    {
+                        last_err = format!(
+                            "post-load VRAM {} exceeds budget {} at -np {slots}",
+                            format_gib(used),
+                            format_gib(b)
+                        );
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        thread::sleep(Duration::from_millis(250));
+                        if slots > 1 {
+                            eprintln!(
+                                "  [parallel-vram-guard] {} -> retrying -np {}",
+                                last_err,
+                                slots - 1
+                            );
+                            continue;
+                        }
+                        return Err(last_err);
+                    }
+
+                    if cfg.gpu_layers > 0
+                        && let Some((offloaded, total)) = detect_partial_offload_from_logs(&ring)
+                    {
+                        last_err = format!(
+                            "detected CPU offload ({offloaded}/{total} layers) at -np {slots}"
+                        );
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        thread::sleep(Duration::from_millis(250));
+                        if slots > 1 {
+                            eprintln!(
+                                "  [parallel-vram-guard] {} -> retrying -np {}",
+                                last_err,
+                                slots - 1
+                            );
+                            continue;
+                        }
+                        return Err(last_err);
+                    }
+
+                    let actual_total_ctx = props.n_ctx.unwrap_or(total_ctx);
+                    let actual_slot_ctx = (actual_total_ctx / slots).max(1);
+                    let load_report = ModelLoadReport {
+                        succeeded: true,
+                        load_time_ms: Some(elapsed_ms),
+                        ctx_loaded: Some(actual_total_ctx),
+                        offload_mode: Some(if cfg.gpu_layers == 0 {
+                            OffloadMode::CpuOnly
+                        } else {
+                            OffloadMode::FullGpu
+                        }),
+                        gpu_layers_loaded: Some(cfg.gpu_layers),
+                        kv_cache_type_k: kv_k.to_string(),
+                        kv_cache_type_v: kv_v.to_string(),
+                        flash_attn: cfg.flash_attn,
+                        vram_budget_bytes: budget,
+                        vram_total_bytes: pre_load_memory.vram_total_bytes,
+                        estimated_vram_bytes: None,
+                        ctx_downgraded: false,
+                        kv_cache_downgraded: false,
+                        vram_skipped: false,
+                        preflight_rejected_steps: Vec::new(),
+                        attempts: Vec::new(),
+                        error: None,
+                    };
+
+                    return Ok((
+                        Self {
+                            child,
+                            client,
+                            load_report,
+                            props,
+                            pre_load_memory,
+                            idle_loaded_memory,
+                            _log_threads: log_threads,
+                        },
+                        slots,
+                        actual_slot_ctx,
+                    ));
+                }
+                Err(err_msg) => {
+                    last_err = err_msg;
+                    if slots > 1 {
+                        eprintln!(
+                            "  [parallel-vram-guard] -np {slots} failed ({last_err}) -> retrying -np {}",
+                            slots - 1
+                        );
+                    }
+                }
+            }
+        }
+
+        Err(last_err)
     }
 
     /// Returns the OS PID of the running `llama-server` child process.
@@ -670,6 +834,7 @@ fn try_single_launch(
     kv_cache_type_k: &str,
     kv_cache_type_v: &str,
     gpu_layers: i32,
+    parallel_slots: u32,
     thinking_enabled: bool,
     extra_launch_args: &[String],
     load_timeout: Duration,
@@ -684,7 +849,7 @@ fn try_single_launch(
         .arg("--port")
         .arg(port.to_string())
         .arg("-np")
-        .arg("1")
+        .arg(parallel_slots.max(1).to_string())
         .arg("--fit")
         .arg("off")
         .arg("--jinja")

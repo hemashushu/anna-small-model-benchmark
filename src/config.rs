@@ -138,6 +138,9 @@ pub struct RuntimeConfig {
     pub max_tokens_per_turn: u32,
     /// Token generation cap per turn when thinking/reasoning mode is active.
     pub thinking_max_tokens_per_turn: u32,
+    /// Maximum parallel `llama-server` slots (`-np`) allowed for independent capability tasks (`1` = serial).
+    #[serde(default = "default_max_parallel_tasks")]
+    pub max_parallel_tasks: u32,
     /// Trailing character window size checked for infinite repetition loops.
     pub loop_repeat_window_chars: u32,
     /// Consecutive repeated windows required to trigger loop interruption.
@@ -146,6 +149,10 @@ pub struct RuntimeConfig {
     pub enable_thinking_by_default: bool,
     /// Optional per-model sampling overrides when defaults need customization.
     pub sampling_overrides: Vec<SamplingOverride>,
+}
+
+fn default_max_parallel_tasks() -> u32 {
+    4
 }
 
 /// Sampling parameter override matched against a model ID or filename pattern.
@@ -551,6 +558,11 @@ impl AppConfig {
                 "loop_repeat_window_chars must be > 0 and loop_repeat_threshold >= 2".to_string(),
             ));
         }
+        if self.runtime.max_parallel_tasks == 0 {
+            return Err(ConfigError::Validation(
+                "runtime.max_parallel_tasks must be >= 1".to_string(),
+            ));
+        }
         Ok(())
     }
 
@@ -709,10 +721,17 @@ mod tests {
             Err(ConfigError::Validation(_))
         ));
 
-        let mut non_descending_ctx = base;
+        let mut non_descending_ctx = base.clone();
         non_descending_ctx.llama_cpp.context_fallback_steps = vec![32768, 65536];
         assert!(matches!(
             non_descending_ctx.validate(),
+            Err(ConfigError::Validation(_))
+        ));
+
+        let mut zero_parallel = base;
+        zero_parallel.runtime.max_parallel_tasks = 0;
+        assert!(matches!(
+            zero_parallel.validate(),
             Err(ConfigError::Validation(_))
         ));
     }

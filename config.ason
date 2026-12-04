@@ -47,6 +47,7 @@
         max_turns_per_task: 16_u32
         max_tokens_per_turn: 4096_u32
         thinking_max_tokens_per_turn: 8192_u32
+        max_parallel_tasks: 4_u32
         loop_repeat_window_chars: 256_u32
         loop_repeat_threshold: 4_u32
         enable_thinking_by_default: true

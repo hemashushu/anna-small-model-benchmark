@@ -136,6 +136,9 @@ enum Commands {
         /// Print matched models and load fallback plan without launching `llama-server`.
         #[arg(long)]
         dry_run: bool,
+        /// Override `runtime.max_parallel_tasks` (1 = strict serial execution).
+        #[arg(long)]
+        max_parallel_tasks: Option<u32>,
     },
     /// Initialize or merge the Phase 5 grading score table (`data/scores.ason`) from Phase 4 outputs.
     InitScores {
@@ -536,8 +539,15 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             skip_tasks,
             resume,
             dry_run,
+            max_parallel_tasks,
         } => {
-            let cfg = AppConfig::load_from_file(&config)?;
+            let mut cfg = AppConfig::load_from_file(&config)?;
+            if let Some(n) = max_parallel_tasks {
+                if n == 0 {
+                    return Err("--max-parallel-tasks must be >= 1".into());
+                }
+                cfg.runtime.max_parallel_tasks = n;
+            }
             let inv_path = inventory.unwrap_or_else(|| PathBuf::from(&cfg.paths.inventory_file));
             let suite_path = suite.unwrap_or_else(|| PathBuf::from(&cfg.paths.suite_file));
             let out_dir = results_dir.unwrap_or_else(|| PathBuf::from(&cfg.paths.results_dir));

@@ -83,10 +83,11 @@ Expected: all five commands exit with status `0` and `sandbox-smoke` prints `San
 Before launching a multi-hour run across all models and quantizations, verify the model list, pre-flight VRAM estimates (`32K/f16 → 16K/f16 → 8K/f16 → 8K/q8_0 → VRAM-skip`), detected capability tags, and live `llama-server` execution on **one compact model**:
 
 ```bash
-# Inspect all ready models, capability tags, thinking settings, and VRAM-aware load plans without loading models
+# Inspect all ready models, capability tags, thinking settings, VRAM-aware load plans, and planned task slots (`task_slots=<N>@<slot_ctx>`) without loading models
 ./target/release/ldb run --config config.ason --dry-run
 
 # Run a fast live smoke test on a single model into a temporary directory
+# (Tip: add --skip-micro-bench --skip-speculative-bench or --max-parallel-tasks 1 when iterating on tasks)
 ./target/release/ldb run \
   --config config.ason \
   --model unsloth/gemma-4-E4B-it-UD-Q4_K_XL \
@@ -103,6 +104,7 @@ Verify that `data/runs_smoke/unsloth__gemma-4-E4B-it-UD-Q4_K_XL.ason` records:
 - `load.succeeded: true` and populated `ctx_loaded`, `ctx_downgraded`, `kv_cache_downgraded`, `load_time_ms`, and `offload_mode` (`FullGpu`)
 - `runtime.memory` with non-null `vram_used_bytes`, `system_ram_used_bytes`, and `server_rss_bytes`
 - `micro_benchmark.entries` with `prefill_tok_per_sec_mean`, `decode_tok_per_sec_mean`, `ttft_ms_mean`
+- `speculative_benchmark` populated when an MTP or paired draft companion is detected (for example `gemma-4-E4B-it` with `mtp-gemma-4-E4B-it.gguf`)
 - `context_probes` and `tasks` with `pre_checks` results
 
 Then clean up the temporary smoke directory so `data/` stays clean:
@@ -135,9 +137,10 @@ tail -f data/full_run.log
 
 **Important operational notes**:
 - **Pure-GPU VRAM guard & `vram_skipped_models.ason`**: Before loading, `ldb` estimates `pre_load + weights + KV + compute + overhead` and keeps `1 GiB` free VRAM (`15 GiB` cap on a `16 GiB` GPU). Models are tested along `32K/f16 → 16K/f16 → 8K/f16 → 8K/q8_0`. Any candidate that still exceeds the VRAM budget (or spills onto CPU/GTT after load) is recorded in `data/vram_skipped_models.ason` and skipped instead of running slowly via partial CPU offload.
+- **Two-phase VRAM-aware parallel capability tasks (`runtime.max_parallel_tasks`)**: Phase A always loads `llama-server` at `-np 1` so `load_time`, `vram_idle`/`vram_peak`, `[probe]`, `[micro-bench]`, and `[ctx-probe]` measure pure single-user performance without concurrency distortion. When `max_parallel_tasks > 1` (default `4`) and `1 GiB` VRAM headroom permits extra KV/state slots at `slot_ctx = min(ctx_loaded, 16384)`, Phase B automatically reloads with `-np N` (`N <= max_parallel_tasks`, stepping down `N → … → 1` automatically if a post-load VRAM guard or silent offload triggers), caps concurrent Playwright `browser_action` tasks at `2`, applies moderate per-slot timeout scaling (`1 + 0.35*(N-1)`), groups tasks by `allowed_tools` for KV prefix-cache reuse, and restores exact suite order in `report.tasks`. Pass `--max-parallel-tasks 1` (or set `max_parallel_tasks: 1_u32` in `config.ason`) to force strict serial execution.
 - **Resuming after interruption (`Ctrl+C`, reboot, or crash)**: Re-run the exact same `--resume` command. Any model whose ASON report already has `completed: true` **and** a matching `suite_id` (e.g., `ldb-v2`) is skipped automatically.
 - **Re-running specific models**: Pass `--model <substr>` without `--resume` (or delete the specific `data/runs/<sanitized_model_id>.ason` file before re-running with `--resume`).
-- **Running subsets**: You can combine `--model`, `--category`, `--task`, `--probe`, `--skip-micro-bench`, `--skip-speculative-bench`, `--skip-context-probes`, and `--skip-tasks` (see [CLI.md](CLI.md)).
+- **Running subsets**: You can combine `--model`, `--category`, `--task`, `--probe`, `--skip-micro-bench`, `--skip-speculative-bench`, `--skip-context-probes`, `--skip-tasks`, and `--max-parallel-tasks` (see [CLI.md](CLI.md)).
 
 ### Step 6: Grade & Aggregate Weighted Scores (`data/scores.ason`)
 
@@ -168,7 +171,7 @@ Automated `PreCheckBaseline` scores only verify objective workspace/tool asserti
 
 ### Step 8: Export & Preview the Static Web Leaderboard
 
-Merge the finalized `data/scores.ason` with Phase 4 speed, speculative MTP/draft speedup, VRAM/RAM, context-recall, capability tags, and stability telemetry (while excluding `excluded_models.ason` and `data/vram_skipped_models.ason`) into `docs/data/leaderboard.json`, then preview or deploy via GitHub Pages (`main` branch `/docs`):
+Merge the finalized `data/scores.ason` with Phase 4 speed, speculative MTP/draft speedup, VRAM/RAM, context-recall, capability tags, and stability telemetry (while excluding `excluded_models.ason` and `data/vram_skipped_models.ason`) into `docs/data/leaderboard.json`, then preview or deploy via GitHub Pages (`main` branch `/docs`, where the leaderboard table directly surfaces the **Task Failures** column group — `Timeout`, `Loop`, `MaxTurns` — alongside scores, speeds, and VRAM):
 
 ```bash
 ./target/release/ldb export-leaderboard --config config.ason
@@ -226,10 +229,11 @@ cargo test --workspace
 - **Resolution**: No manual intervention required. `ldb` automatically switches that model to the structured `<tool_call>` / `<tool_result>` prompt protocol for all tool-enabled tasks and records `PromptFallback` in `runtime.tool_calling`.
 
 ### 7. Excessive thinking time, timeouts, or repetition loops
-- **Symptom**: Tasks end with `TimedOut` or `LoopInterrupted`, or `context_probes` hit `max_tokens` inside `<think>`.
+- **Symptom**: Tasks end with `TimedOut`, `LoopInterrupted`, or `MaxTurnsReached`, or `context_probes` hit `max_tokens` inside `<think>`.
 - **Resolution**:
-  - Check `turns[].reasoning_content` and `turns[].interrupted` in the model's ASON report to see whether the model looped or stalled.
-  - Adjust `runtime.turn_timeout_secs`, `runtime.task_timeout_secs`, `runtime.thinking_max_tokens_per_turn`, `loop_repeat_window_chars`, or `loop_repeat_threshold` in `config.ason`.
+  - Check `turns[].reasoning_content` and `turns[].interrupted` in the model's ASON report to see whether the model hit the turn budget (`max_turns_per_task`), ran out of per-turn thinking tokens, or looped.
+  - Note that `LoopDetector` exempts benign Markdown/table formatting separator runs (up to `256` chars) from false repetition triggers, while a per-turn tool-call loop guard aborts consecutive identical (`3×`) or alternating (`A/B × 3`) repeated tool-call cycles with `LoopInterrupted`.
+  - Adjust `runtime.turn_timeout_secs`, `runtime.task_timeout_secs`, `runtime.max_turns_per_task` (default `16`), `runtime.thinking_max_tokens_per_turn` (default `8192`), `loop_repeat_window_chars`, or `loop_repeat_threshold` in `config.ason`.
   - For models with unstable default sampling (e.g., greedy loops at default temperature), add a targeted `SamplingOverride` entry in `config.ason` under `runtime.sampling_overrides`.
 
 ### 8. ASON parse errors after editing `config.ason`

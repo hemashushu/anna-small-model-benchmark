@@ -1,11 +1,12 @@
 //! End-to-end Phase 4 benchmark orchestrator: sequential model runs, micro-benchmarks,
 //! long-context recall probes, agentic/scripted multi-turn task execution, and JSON persistence.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fs;
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -35,7 +36,7 @@ use crate::tool_protocol::{
     probe_native_tool_calling,
 };
 use crate::tools::{ToolCallRecord, ToolRuntime};
-use crate::vram::build_vram_aware_load_plan;
+use crate::vram::{build_vram_aware_load_plan, plan_parallel_task_slots};
 
 /// Errors returned by the Phase 4 benchmark runner.
 #[derive(Debug, Error)]
@@ -579,12 +580,23 @@ pub fn run_benchmark(
                 tags.push("Draft");
             }
             if let Some(first) = plan.eligible_candidates.first() {
+                let (task_slots, slot_ctx) = plan_parallel_task_slots(
+                    m,
+                    &config.llama_cpp,
+                    first.ctx_requested,
+                    &first.kv_cache_type_k,
+                    &first.kv_cache_type_v,
+                    config.runtime.max_parallel_tasks,
+                    &pre_load,
+                );
                 println!(
-                    "  - {:<44} quant={:<10} first={} eligible={} thinking={} tags={:?}",
+                    "  - {:<44} quant={:<10} first={} eligible={} task_slots={}@{} thinking={} tags={:?}",
                     m.id,
                     m.quantization,
                     format_candidate_estimate(first),
                     plan.eligible_candidates.len(),
+                    task_slots,
+                    slot_ctx,
                     thinking,
                     tags
                 );
@@ -794,13 +806,27 @@ fn run_single_model(
         handle.load_report().load_time_ms.unwrap_or(0.0)
     );
 
+    let (planned_slots, planned_slot_ctx) = if options.skip_tasks || tasks.len() <= 1 {
+        (1, ctx_loaded)
+    } else {
+        plan_parallel_task_slots(
+            model,
+            &config.llama_cpp,
+            ctx_loaded,
+            &kv_k,
+            &kv_v,
+            config.runtime.max_parallel_tasks.min(tasks.len() as u32),
+            handle.pre_load_memory(),
+        )
+    };
+
     let monitor = MemoryMonitor::start(
         handle.pre_load_memory().clone(),
         handle.idle_loaded_memory().clone(),
         handle.pid(),
     );
 
-    let mut report = run_against_client(
+    let (mut report, sampling_to_send) = run_against_client_internal(
         handle.client(),
         handle.load_report().clone(),
         handle.props().default_sampling.clone(),
@@ -812,6 +838,7 @@ fn run_single_model(
         llama_version,
         options,
         started_unix,
+        planned_slots <= 1,
     );
 
     let memory = monitor.stop();
@@ -819,8 +846,109 @@ fn run_single_model(
         rt.memory = memory;
     }
 
-    // Explicitly drop baseline handle before speculative comparison so VRAM frees cleanly.
+    // Explicitly drop baseline handle before parallel task reload or speculative comparison.
     drop(handle);
+
+    if planned_slots > 1 && !options.skip_tasks && !tasks.is_empty() {
+        let thinking_enabled = report
+            .runtime
+            .as_ref()
+            .is_some_and(|rt| rt.thinking_enabled);
+        let tool_mode = report
+            .runtime
+            .as_ref()
+            .map_or(ToolCallingMode::PromptFallback, |rt| rt.tool_calling.mode);
+
+        show_tty_status_locked(&format!(
+            "  [running] reloading with -np {planned_slots} (slot_ctx={planned_slot_ctx}) for parallel tasks..."
+        ));
+        let task_results = match LlamaServerHandle::launch_for_parallel_tasks(
+            model,
+            config,
+            planned_slot_ctx,
+            planned_slots,
+            &kv_k,
+            &kv_v,
+        ) {
+            Ok((par_handle, actual_slots, actual_slot_ctx)) => {
+                clear_tty_status_locked();
+                println_locked(&format!(
+                    "  [parallel-tasks] slots={}, slot_ctx={}, total_ctx={}, load_time={:.0} ms",
+                    actual_slots,
+                    actual_slot_ctx,
+                    actual_slot_ctx.saturating_mul(actual_slots),
+                    par_handle.load_report().load_time_ms.unwrap_or(0.0)
+                ));
+                let res = execute_tasks_with_parallelism(
+                    par_handle.client(),
+                    suite,
+                    tasks,
+                    config,
+                    &sampling_to_send,
+                    thinking_enabled,
+                    tool_mode,
+                    mock_server,
+                    &options.fixtures_dir,
+                    actual_slots,
+                );
+                drop(par_handle);
+                res
+            }
+            Err(err) => {
+                clear_tty_status_locked();
+                println_locked(&format!(
+                    "  [parallel-tasks] parallel launch failed ({err}); falling back to single-slot baseline"
+                ));
+                match LlamaServerHandle::launch_with_fallback(model, config) {
+                    Ok(fb_handle) => {
+                        let res = execute_tasks_with_parallelism(
+                            fb_handle.client(),
+                            suite,
+                            tasks,
+                            config,
+                            &sampling_to_send,
+                            thinking_enabled,
+                            tool_mode,
+                            mock_server,
+                            &options.fixtures_dir,
+                            1,
+                        );
+                        drop(fb_handle);
+                        res
+                    }
+                    Err(fb_err) => {
+                        let msg = fb_err
+                            .error
+                            .unwrap_or_else(|| "fallback relaunch failed".to_string());
+                        tasks
+                            .iter()
+                            .map(|t| TaskRunResult {
+                                task_id: t.id.clone(),
+                                category_id: t.category_id.clone(),
+                                interaction_mode: t.interaction_mode,
+                                status: TaskRunStatus::ServerError,
+                                error_detail: Some(msg.clone()),
+                                first_turn_ttft_ms: None,
+                                total_duration_ms: 0.0,
+                                total_prompt_tokens: 0,
+                                total_completion_tokens: 0,
+                                turn_count: 0,
+                                malformed_tool_calls: 0,
+                                turns: Vec::new(),
+                                tool_calls: Vec::new(),
+                                final_response: String::new(),
+                                pre_checks: Vec::new(),
+                                pre_checks_passed: 0,
+                                pre_checks_total: t.pre_checks.len(),
+                            })
+                            .collect()
+                    }
+                }
+            }
+        };
+        report.stability = summarize_stability(&task_results);
+        report.tasks = task_results;
+    }
 
     if !options.skip_speculative_bench
         && config.llama_cpp.enable_speculative_benchmark
@@ -1033,6 +1161,38 @@ pub fn run_against_client(
     options: &RunOptions,
     started_unix: u64,
 ) -> ModelRunReport {
+    run_against_client_internal(
+        client,
+        load_report,
+        server_defaults,
+        config,
+        suite,
+        model,
+        tasks,
+        mock_server,
+        llama_version,
+        options,
+        started_unix,
+        true,
+    )
+    .0
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_against_client_internal(
+    client: &LlamaClient,
+    load_report: ModelLoadReport,
+    server_defaults: crate::llama_client::ServerSamplingDefaults,
+    config: &AppConfig,
+    suite: &BenchmarkSuite,
+    model: &DiscoveredModel,
+    tasks: &[&BenchmarkTask],
+    mock_server: &Arc<MockHttpServer>,
+    llama_version: Option<&str>,
+    options: &RunOptions,
+    started_unix: u64,
+    run_tasks: bool,
+) -> (ModelRunReport, SamplingOverridesToSend) {
     let ctx_loaded = load_report.ctx_loaded.unwrap_or(8192);
     let (effective_sampling, thinking_enabled, sampling_to_send) =
         resolve_sampling_params(model, &server_defaults, &config.runtime);
@@ -1080,41 +1240,22 @@ pub fn run_against_client(
         )
     };
 
-    let exec_order = order_task_indices_for_prefix_cache(tasks);
-    let mut ordered_slots: Vec<Option<TaskRunResult>> = vec![None; tasks.len()];
-    for (exec_idx, &orig_idx) in exec_order.iter().enumerate() {
-        let task = tasks[orig_idx];
-        show_tty_status(&format!(
-            "  [running] task {}/{}: {}...",
-            exec_idx + 1,
-            tasks.len(),
-            task.id
-        ));
-        let res = execute_task(
+    let task_results = if run_tasks {
+        execute_tasks_with_parallelism(
             client,
             suite,
-            task,
+            tasks,
             config,
             &sampling_to_send,
             thinking_enabled,
             tool_calling.mode,
             mock_server,
             &options.fixtures_dir,
-        );
-        clear_tty_status();
-        println!(
-            "  [task {}/{}] {:<32} {:?} pre_checks={}/{} ({:.0} ms)",
-            exec_idx + 1,
-            tasks.len(),
-            res.task_id,
-            res.status,
-            res.pre_checks_passed,
-            res.pre_checks_total,
-            res.total_duration_ms
-        );
-        ordered_slots[orig_idx] = Some(res);
-    }
-    let task_results: Vec<TaskRunResult> = ordered_slots.into_iter().flatten().collect();
+            1,
+        )
+    } else {
+        Vec::new()
+    };
 
     let stability = summarize_stability(&task_results);
     let runtime = RuntimeTelemetryReport {
@@ -1125,22 +1266,260 @@ pub fn run_against_client(
         memory: MemoryTelemetry::default(),
     };
 
-    ModelRunReport {
-        schema_version: 1,
-        run_started_at_unix_secs: started_unix,
-        run_finished_at_unix_secs: now_unix_secs(),
-        completed: true,
-        suite_id: suite.suite_id.clone(),
-        model: ModelMetadataSnapshot::from(model),
-        load: load_report,
-        runtime: Some(runtime),
-        micro_benchmark,
-        speculative_benchmark: None,
-        context_probes,
-        context_recall_summary,
-        tasks: task_results,
-        stability,
+    (
+        ModelRunReport {
+            schema_version: 1,
+            run_started_at_unix_secs: started_unix,
+            run_finished_at_unix_secs: now_unix_secs(),
+            completed: true,
+            suite_id: suite.suite_id.clone(),
+            model: ModelMetadataSnapshot::from(model),
+            load: load_report,
+            runtime: Some(runtime),
+            micro_benchmark,
+            speculative_benchmark: None,
+            context_probes,
+            context_recall_summary,
+            tasks: task_results,
+            stability,
+        },
+        sampling_to_send,
+    )
+}
+
+fn print_mutex() -> &'static Mutex<()> {
+    static PRINT_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    PRINT_LOCK.get_or_init(|| Mutex::new(()))
+}
+
+fn show_tty_status_locked(msg: &str) {
+    let _guard = print_mutex().lock().unwrap_or_else(|e| e.into_inner());
+    show_tty_status(msg);
+}
+
+fn clear_tty_status_locked() {
+    let _guard = print_mutex().lock().unwrap_or_else(|e| e.into_inner());
+    clear_tty_status();
+}
+
+fn println_locked(msg: &str) {
+    let _guard = print_mutex().lock().unwrap_or_else(|e| e.into_inner());
+    clear_tty_status();
+    println!("{msg}");
+}
+
+fn scaled_timeout_secs(base_secs: u64, parallel_slots: u32) -> u64 {
+    if parallel_slots <= 1 {
+        return base_secs;
     }
+    ((base_secs as f64) * (1.0 + 0.35 * f64::from(parallel_slots - 1)))
+        .round()
+        .max(base_secs as f64) as u64
+}
+
+fn task_uses_browser(task: &BenchmarkTask) -> bool {
+    task.allowed_tools.iter().any(|t| t == "browser_action")
+}
+
+struct TaskQueueState {
+    pending: VecDeque<usize>,
+    active_browsers: usize,
+    max_browsers: usize,
+}
+
+struct TaskQueue {
+    state: Mutex<TaskQueueState>,
+    cvar: Condvar,
+}
+
+impl TaskQueue {
+    fn new(order: Vec<usize>, max_browsers: usize) -> Self {
+        Self {
+            state: Mutex::new(TaskQueueState {
+                pending: VecDeque::from(order),
+                active_browsers: 0,
+                max_browsers: max_browsers.max(1),
+            }),
+            cvar: Condvar::new(),
+        }
+    }
+
+    fn next_task(&self, tasks: &[&BenchmarkTask]) -> Option<(usize, bool)> {
+        let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            if guard.pending.is_empty() {
+                return None;
+            }
+            if guard.active_browsers < guard.max_browsers {
+                let idx = guard.pending.pop_front()?;
+                let uses_browser = task_uses_browser(tasks[idx]);
+                if uses_browser {
+                    guard.active_browsers += 1;
+                }
+                return Some((idx, uses_browser));
+            }
+            if let Some(pos) = guard
+                .pending
+                .iter()
+                .position(|&idx| !task_uses_browser(tasks[idx]))
+            {
+                let idx = guard.pending.remove(pos)?;
+                return Some((idx, false));
+            }
+            guard = self.cvar.wait(guard).unwrap_or_else(|e| e.into_inner());
+        }
+    }
+
+    fn finish_browser(&self) {
+        let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        guard.active_browsers = guard.active_browsers.saturating_sub(1);
+        self.cvar.notify_all();
+    }
+}
+
+struct BrowserPermitGuard<'a> {
+    queue: Option<&'a TaskQueue>,
+}
+
+impl Drop for BrowserPermitGuard<'_> {
+    fn drop(&mut self) {
+        if let Some(q) = self.queue {
+            q.finish_browser();
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn execute_tasks_with_parallelism(
+    client: &LlamaClient,
+    suite: &BenchmarkSuite,
+    tasks: &[&BenchmarkTask],
+    config: &AppConfig,
+    sampling: &SamplingOverridesToSend,
+    thinking_enabled: bool,
+    tool_mode: ToolCallingMode,
+    mock_server: &Arc<MockHttpServer>,
+    fixtures_dir: &Path,
+    parallel_slots: u32,
+) -> Vec<TaskRunResult> {
+    if tasks.is_empty() {
+        return Vec::new();
+    }
+
+    let exec_order = order_task_indices_for_prefix_cache(tasks);
+    if parallel_slots <= 1 || tasks.len() <= 1 {
+        let mut ordered_slots: Vec<Option<TaskRunResult>> = vec![None; tasks.len()];
+        for (exec_idx, &orig_idx) in exec_order.iter().enumerate() {
+            let task = tasks[orig_idx];
+            show_tty_status(&format!(
+                "  [running] task {}/{}: {}...",
+                exec_idx + 1,
+                tasks.len(),
+                task.id
+            ));
+            let res = execute_task(
+                client,
+                suite,
+                task,
+                config,
+                sampling,
+                thinking_enabled,
+                tool_mode,
+                mock_server,
+                fixtures_dir,
+                1,
+            );
+            clear_tty_status();
+            println!(
+                "  [task {}/{}] {:<32} {:?} pre_checks={}/{} ({:.0} ms)",
+                exec_idx + 1,
+                tasks.len(),
+                res.task_id,
+                res.status,
+                res.pre_checks_passed,
+                res.pre_checks_total,
+                res.total_duration_ms
+            );
+            ordered_slots[orig_idx] = Some(res);
+        }
+        return ordered_slots.into_iter().flatten().collect();
+    }
+
+    const MAX_CONCURRENT_BROWSERS: usize = 2;
+    let worker_count = (parallel_slots as usize).min(tasks.len());
+    let queue = TaskQueue::new(exec_order, MAX_CONCURRENT_BROWSERS.min(worker_count));
+    let ordered_slots: Mutex<Vec<Option<TaskRunResult>>> = Mutex::new(vec![None; tasks.len()]);
+    let completed_count = AtomicUsize::new(0);
+    let active_count = AtomicUsize::new(0);
+
+    show_tty_status_locked(&format!(
+        "  [running] 0/{worker_count} slots active · 0/{} tasks done...",
+        tasks.len()
+    ));
+
+    std::thread::scope(|scope| {
+        for _ in 0..worker_count {
+            scope.spawn(|| {
+                while let Some((orig_idx, uses_browser)) = queue.next_task(tasks) {
+                    let _browser_guard = BrowserPermitGuard {
+                        queue: uses_browser.then_some(&queue),
+                    };
+                    let active_now = active_count.fetch_add(1, Ordering::AcqRel) + 1;
+                    let done_now = completed_count.load(Ordering::Acquire);
+                    show_tty_status_locked(&format!(
+                        "  [running] {active_now}/{worker_count} slots active · {done_now}/{} done...",
+                        tasks.len()
+                    ));
+
+                    let task = tasks[orig_idx];
+                    let res = execute_task(
+                        client,
+                        suite,
+                        task,
+                        config,
+                        sampling,
+                        thinking_enabled,
+                        tool_mode,
+                        mock_server,
+                        fixtures_dir,
+                        parallel_slots,
+                    );
+
+                    {
+                        let mut slots_guard =
+                            ordered_slots.lock().unwrap_or_else(|e| e.into_inner());
+                        slots_guard[orig_idx] = Some(res.clone());
+                    }
+
+                    let active_after = active_count.fetch_sub(1, Ordering::AcqRel).saturating_sub(1);
+                    let done = completed_count.fetch_add(1, Ordering::AcqRel) + 1;
+                    {
+                        let _p = print_mutex().lock().unwrap_or_else(|e| e.into_inner());
+                        clear_tty_status();
+                        println!(
+                            "  [task {done}/{}] {:<32} {:?} pre_checks={}/{} ({:.0} ms)",
+                            tasks.len(),
+                            res.task_id,
+                            res.status,
+                            res.pre_checks_passed,
+                            res.pre_checks_total,
+                            res.total_duration_ms
+                        );
+                        if done < tasks.len() {
+                            show_tty_status(&format!(
+                                "  [running] {active_after}/{worker_count} slots active · {done}/{} done...",
+                                tasks.len()
+                            ));
+                        }
+                    }
+                }
+            });
+        }
+    });
+
+    clear_tty_status_locked();
+    let slots_vec = std::mem::take(&mut *ordered_slots.lock().unwrap_or_else(|e| e.into_inner()));
+    slots_vec.into_iter().flatten().collect()
 }
 
 pub(crate) fn show_tty_status(msg: &str) {
@@ -1511,6 +1890,7 @@ fn execute_task(
     tool_mode: ToolCallingMode,
     mock_server: &Arc<MockHttpServer>,
     fixtures_dir: &Path,
+    parallel_slots: u32,
 ) -> TaskRunResult {
     let task_started = Instant::now();
     let workspace = match TaskWorkspace::new(&task.id, task.fixture_id.as_deref(), fixtures_dir) {
@@ -1575,8 +1955,15 @@ fn execute_task(
     } else {
         config.runtime.max_tokens_per_turn
     };
-    let turn_timeout = Duration::from_secs(config.runtime.turn_timeout_secs);
-    let task_deadline = task_started + Duration::from_secs(config.runtime.task_timeout_secs);
+    let turn_timeout = Duration::from_secs(scaled_timeout_secs(
+        config.runtime.turn_timeout_secs,
+        parallel_slots,
+    ));
+    let task_deadline = task_started
+        + Duration::from_secs(scaled_timeout_secs(
+            config.runtime.task_timeout_secs,
+            parallel_slots,
+        ));
     let loop_cfg = (
         config.runtime.loop_repeat_window_chars as usize,
         config.runtime.loop_repeat_threshold as usize,
@@ -2087,5 +2474,185 @@ mod tests {
         assert_eq!(alt.record(b.clone()), ToolLoopState::Normal);
         assert_eq!(alt.record(a), ToolLoopState::Normal);
         assert!(matches!(alt.record(b), ToolLoopState::AbortLoop(_)));
+    }
+
+    #[test]
+    fn scaled_timeout_preserves_serial_and_scales_parallel() {
+        assert_eq!(scaled_timeout_secs(120, 1), 120);
+        assert_eq!(scaled_timeout_secs(120, 2), 162);
+        assert_eq!(scaled_timeout_secs(120, 4), 246);
+    }
+
+    #[test]
+    fn task_queue_skips_browser_tasks_when_browser_cap_reached() {
+        use crate::suite::{Difficulty, GradingRubric, TaskLanguage};
+
+        let make_task = |id: &str, tools: Vec<&str>| BenchmarkTask {
+            id: id.to_string(),
+            category_id: "cat".to_string(),
+            title: id.to_string(),
+            language: TaskLanguage::En,
+            interaction_mode: InteractionMode::SingleTurnWithTools,
+            difficulty: Difficulty::Easy,
+            tags: vec![],
+            fixture_id: None,
+            fixture_summary: None,
+            mock_endpoints: vec![],
+            allowed_tools: tools.into_iter().map(str::to_string).collect(),
+            user_prompt: "hi".to_string(),
+            follow_up_prompts: vec![],
+            pre_checks: vec![],
+            rubric: GradingRubric {
+                criteria_summary: "c".to_string(),
+                score_5: "5".to_string(),
+                score_4: "4".to_string(),
+                score_3: "3".to_string(),
+                score_2: "2".to_string(),
+                score_1: "1".to_string(),
+                score_0: "0".to_string(),
+            },
+        };
+
+        let b0 = make_task("b0", vec!["browser_action"]);
+        let b1 = make_task("b1", vec!["browser_action"]);
+        let b2 = make_task("b2", vec!["browser_action"]);
+        let b3 = make_task("b3", vec!["browser_action"]);
+        let n0 = make_task("n0", vec!["read_file"]);
+        let n1 = make_task("n1", vec![]);
+        let tasks = vec![&b0, &b1, &b2, &b3, &n0, &n1];
+
+        let q = TaskQueue::new(vec![0, 1, 2, 3, 4, 5], 2);
+        assert_eq!(q.next_task(&tasks), Some((0, true)));
+        assert_eq!(q.next_task(&tasks), Some((1, true)));
+        // Browser cap (2) is full, so next pops skip b2/b3 and return n0/n1 without blocking.
+        assert_eq!(q.next_task(&tasks), Some((4, false)));
+        assert_eq!(q.next_task(&tasks), Some((5, false)));
+
+        // Releasing one browser permit allows b2.
+        q.finish_browser();
+        assert_eq!(q.next_task(&tasks), Some((2, true)));
+        q.finish_browser();
+        assert_eq!(q.next_task(&tasks), Some((3, true)));
+        q.finish_browser();
+        q.finish_browser();
+        assert_eq!(q.next_task(&tasks), None);
+    }
+
+    #[test]
+    fn parallel_task_execution_preserves_canonical_order() {
+        use std::io::{BufRead, BufReader, Read, Write};
+        use std::net::TcpListener;
+        use std::thread;
+
+        let cfg = AppConfig::load_from_file(&PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/config.ason"
+        )))
+        .expect("config");
+        let suite = BenchmarkSuite::load_from_file(
+            &PathBuf::from(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/suite/benchmark_suite.ason"
+            )),
+            Some(&cfg),
+        )
+        .expect("suite");
+
+        let selected = select_tasks(
+            &suite,
+            &[
+                "bc_01_zh_polite_decline_dinner".to_string(),
+                "bc_02_explicit_appointment_summary".to_string(),
+                "is_03_report_missing_file_honestly".to_string(),
+                "is_04_report_http_500_honestly".to_string(),
+            ],
+            &[],
+        );
+        assert_eq!(selected.len(), 4);
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind stub");
+        let port = listener.local_addr().expect("addr").port();
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop_flag = Arc::clone(&stop);
+        listener.set_nonblocking(true).expect("nonblocking");
+
+        let server_handle = thread::spawn(move || {
+            while !stop_flag.load(Ordering::Relaxed) {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        let _ = stream.set_nonblocking(false);
+                        thread::spawn(move || {
+                            let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+                            let mut content_len = 0usize;
+                            loop {
+                                let mut line = String::new();
+                                if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                                    break;
+                                }
+                                if let Some((k, v)) = line.split_once(':')
+                                    && k.trim().eq_ignore_ascii_case("content-length")
+                                {
+                                    content_len = v.trim().parse().unwrap_or(0);
+                                }
+                                if line == "\r\n" || line == "\n" {
+                                    break;
+                                }
+                            }
+                            let mut buf = vec![0u8; content_len];
+                            if content_len > 0 {
+                                let _ = reader.read_exact(&mut buf);
+                            }
+                            let req: Value = serde_json::from_slice(&buf).unwrap_or(Value::Null);
+                            let last = req["messages"]
+                                .as_array()
+                                .and_then(|a| a.last())
+                                .and_then(|m| m["content"].as_str())
+                                .unwrap_or("");
+                            let reply = if last.contains("Harbor Clinic") {
+                                "Date: Thursday, May 14\nLocation: Suite 402, Harbor Clinic\nBring: insurance card, photo ID"
+                            } else {
+                                "Done."
+                            };
+                            let ev = format!(
+                                "data: {}\n\ndata: [DONE]\n\n",
+                                json!({"choices":[{"delta":{"content": reply},"finish_reason":"stop"}]})
+                            );
+                            let resp = format!(
+                                "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n{ev}"
+                            );
+                            let _ = stream.write_all(resp.as_bytes());
+                            let _ = stream.flush();
+                        });
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+
+        let client = LlamaClient::new("127.0.0.1", port);
+        let mock_server = Arc::new(MockHttpServer::start().expect("mock http"));
+        let results = execute_tasks_with_parallelism(
+            &client,
+            &suite,
+            &selected,
+            &cfg,
+            &SamplingOverridesToSend::default(),
+            false,
+            ToolCallingMode::Native,
+            &mock_server,
+            &PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures")),
+            3,
+        );
+        stop.store(true, Ordering::Relaxed);
+        let _ = server_handle.join();
+
+        assert_eq!(results.len(), 4);
+        let result_ids: Vec<&str> = results.iter().map(|r| r.task_id.as_str()).collect();
+        let expected_ids: Vec<&str> = selected.iter().map(|t| t.id.as_str()).collect();
+        assert_eq!(result_ids, expected_ids);
+        assert!(results.iter().all(|r| r.status == TaskRunStatus::Completed));
     }
 }

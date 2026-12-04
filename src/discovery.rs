@@ -1204,6 +1204,7 @@ mod tests {
                 max_turns_per_task: 12,
                 max_tokens_per_turn: 4096,
                 thinking_max_tokens_per_turn: 12288,
+                max_parallel_tasks: 4,
                 loop_repeat_window_chars: 256,
                 loop_repeat_threshold: 4,
                 enable_thinking_by_default: true,
