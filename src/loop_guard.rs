@@ -51,6 +51,7 @@ impl LoopDetector {
     }
 
     fn check_trailing_repeat(&self) -> Option<LoopDetection> {
+        const FORMATTING_RUN_THRESHOLD: usize = 256;
         let len = self.buffer.len();
         if len < self.threshold {
             return None;
@@ -64,7 +65,9 @@ impl LoopDetector {
             if len < needed {
                 break;
             }
-            if self.has_trailing_period(period, short_threshold) {
+            if self.has_trailing_period(period, short_threshold)
+                && !self.is_pure_formatting_tail(needed)
+            {
                 return Some(self.build_detection(period, short_threshold));
             }
         }
@@ -72,12 +75,38 @@ impl LoopDetector {
         // 2. Check full phrase/block repetition (period 12..=window_chars repeated `threshold` times).
         let max_period = self.window_chars.min(len / self.threshold);
         for period in 12..=max_period {
-            if self.has_trailing_period(period, self.threshold) {
+            let needed = period.saturating_mul(self.threshold);
+            if self.has_trailing_period(period, self.threshold)
+                && !self.is_pure_formatting_tail(needed)
+            {
                 return Some(self.build_detection(period, self.threshold));
             }
         }
 
+        // 3. Still abort genuine runaway formatting spam (e.g. 256+ consecutive '-' or ' ').
+        if len >= FORMATTING_RUN_THRESHOLD && self.is_pure_formatting_tail(FORMATTING_RUN_THRESHOLD)
+        {
+            for period in 1..=max_short_period {
+                let repeats = (FORMATTING_RUN_THRESHOLD / period).max(self.threshold);
+                let needed = period.saturating_mul(repeats);
+                if needed <= len && self.has_trailing_period(period, repeats) {
+                    return Some(self.build_detection(period, repeats));
+                }
+            }
+        }
+
         None
+    }
+
+    fn is_pure_formatting_tail(&self, total: usize) -> bool {
+        let len = self.buffer.len();
+        if total == 0 || len < total {
+            return false;
+        }
+        self.buffer
+            .iter()
+            .skip(len - total)
+            .all(|&ch| is_formatting_char(ch))
     }
 
     fn has_trailing_period(&self, period: usize, repeats: usize) -> bool {
@@ -105,6 +134,37 @@ impl LoopDetector {
             sample_snippet,
         }
     }
+}
+
+fn is_formatting_char(ch: char) -> bool {
+    matches!(
+        ch,
+        '-' | '='
+            | '_'
+            | '*'
+            | ' '
+            | '\t'
+            | '#'
+            | '~'
+            | '.'
+            | '·'
+            | '+'
+            | '|'
+            | '─'
+            | '═'
+            | '━'
+            | '│'
+            | '┃'
+            | '┌'
+            | '┐'
+            | '└'
+            | '┘'
+            | '├'
+            | '┤'
+            | '┬'
+            | '┴'
+            | '┼'
+    )
 }
 
 #[cfg(test)]
@@ -166,6 +226,45 @@ mod tests {
             .push(&spam)
             .expect("32 short repeats should trigger");
         assert!(hit.period_chars <= 3);
+        assert_eq!(hit.repeat_count, 32);
+    }
+
+    #[test]
+    fn allows_markdown_table_separators_and_padding() {
+        let mut detector = LoopDetector::new(256, 4);
+        let dashes = "-".repeat(90);
+        let eqs = "=".repeat(64);
+        let spaces = " ".repeat(50);
+        let md = format!(
+            "| Passive Immunity (maternal) | Active Immunity (vaccination) |\n\
+             |{dashes}|{dashes}|\n\
+             | Immediate protection{spaces}| Long-term memory |\n\
+             {eqs}\n"
+        );
+        assert!(detector.push(&md).is_none());
+    }
+
+    #[test]
+    fn still_detects_runaway_formatting_spam() {
+        let mut detector = LoopDetector::new(256, 4);
+        assert!(detector.push("Title\n").is_none());
+        let spam = "-".repeat(260);
+        let hit = detector
+            .push(&spam)
+            .expect("260 consecutive dashes should still trigger");
+        assert_eq!(hit.period_chars, 1);
+        assert_eq!(hit.repeat_count, 256);
+    }
+
+    #[test]
+    fn still_detects_non_formatting_single_char_spam() {
+        let mut detector = LoopDetector::new(256, 4);
+        assert!(detector.push("成体保留").is_none());
+        let spam = "鳃".repeat(32);
+        let hit = detector
+            .push(&spam)
+            .expect("32 consecutive non-formatting chars should trigger");
+        assert_eq!(hit.period_chars, 1);
         assert_eq!(hit.repeat_count, 32);
     }
 }

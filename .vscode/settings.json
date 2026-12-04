@@ -19,5 +19,8 @@
         "cargo run": true,
         "cargo check": true,
         "cargo doc": true
+    },
+    "editor.unicodeHighlight.allowedLocales": {
+        "zh-hans": true
     }
 }

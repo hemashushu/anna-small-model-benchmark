@@ -605,6 +605,10 @@ h2 {
   text-align: right;
 }
 
+.group-row th.group-failures {
+  text-align: center;
+}
+
 .unweighted-tag {
   font-weight: 500;
   text-transform: none;
@@ -931,6 +935,43 @@ td.cell-num {
 
 html[data-theme="dark"] .metric-slow {
   color: #fca5a5;
+}
+
+.th-fail .sort-btn {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+td.cell-fail {
+  padding: 8px 8px;
+}
+
+.fail-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.fail-count.fail-zero {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.fail-count.fail-warn {
+  background: var(--tile-3-bg);
+  color: var(--tile-3-fg);
+}
+
+.fail-count.fail-danger {
+  background: var(--tile-1-bg);
+  color: var(--tile-1-fg);
 }
 
 /* Expanded Detail Row */

@@ -378,10 +378,19 @@ pub fn validate_browser_target(raw_target: &str) -> Result<(), BrowserError> {
     if trimmed.is_empty() {
         return Err(BrowserError::ForbiddenTarget(raw_target.to_string()));
     }
-    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("http://") || lower.starts_with("https://") {
         extract_mock_path(trimmed)
             .map_err(|_| BrowserError::ForbiddenTarget(raw_target.to_string()))?;
         return Ok(());
+    }
+    if lower.starts_with("file:")
+        || lower.starts_with("data:")
+        || lower.starts_with("javascript:")
+        || lower.starts_with("about:")
+        || lower.contains("://")
+    {
+        return Err(BrowserError::ForbiddenTarget(raw_target.to_string()));
     }
     parse_safe_relative_path(trimmed)
         .map_err(|_| BrowserError::ForbiddenTarget(raw_target.to_string()))?;
@@ -402,6 +411,22 @@ mod tests {
         ));
         assert!(matches!(
             validate_browser_target("../secret.html"),
+            Err(BrowserError::ForbiddenTarget(_))
+        ));
+        assert!(matches!(
+            validate_browser_target("file:///output/bill_splitter.html"),
+            Err(BrowserError::ForbiddenTarget(_))
+        ));
+        assert!(matches!(
+            validate_browser_target("file://output/bill_splitter.html"),
+            Err(BrowserError::ForbiddenTarget(_))
+        ));
+        assert!(matches!(
+            validate_browser_target("ftp://example.com/a"),
+            Err(BrowserError::ForbiddenTarget(_))
+        ));
+        assert!(matches!(
+            validate_browser_target("javascript:alert(1)"),
             Err(BrowserError::ForbiddenTarget(_))
         ));
         assert!(validate_browser_target("http://mock.local/portal/library").is_ok());
@@ -476,5 +501,27 @@ mod tests {
             })
             .expect("read ebooks tab");
         assert!(ebooks_text.output.contains("6 simultaneous e-book holds"));
+
+        let eval_arrow = session
+            .execute(&BrowserActionRequest {
+                action: "eval_dom".to_string(),
+                url: None,
+                selector: None,
+                value: Some("() => document.title".to_string()),
+            })
+            .expect("eval_dom arrow");
+        assert!(eval_arrow.ok);
+        assert!(eval_arrow.output.contains("Maplewood Public Library"));
+
+        let eval_expr = session
+            .execute(&BrowserActionRequest {
+                action: "eval_dom".to_string(),
+                url: None,
+                selector: None,
+                value: Some("document.title".to_string()),
+            })
+            .expect("eval_dom expr");
+        assert!(eval_expr.ok);
+        assert!(eval_expr.output.contains("Maplewood Public Library"));
     }
 }

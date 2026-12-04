@@ -1446,6 +1446,60 @@ fn build_calibrated_text_prompt(
     best
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ToolLoopState {
+    Normal,
+    WarnRepeat,
+    AbortLoop(&'static str),
+}
+
+#[derive(Debug, Default)]
+struct ToolLoopTracker {
+    history: Vec<Vec<(String, String)>>,
+}
+
+impl ToolLoopTracker {
+    fn record(&mut self, sig: Vec<(String, String)>) -> ToolLoopState {
+        self.history.push(sig);
+        let n = self.history.len();
+        if n >= 3
+            && self.history[n - 1] == self.history[n - 2]
+            && self.history[n - 2] == self.history[n - 3]
+        {
+            return ToolLoopState::AbortLoop("repeated identical tool call 3 times consecutively");
+        }
+        if n >= 6
+            && self.history[n - 1] != self.history[n - 2]
+            && self.history[n - 1] == self.history[n - 3]
+            && self.history[n - 3] == self.history[n - 5]
+            && self.history[n - 2] == self.history[n - 4]
+            && self.history[n - 4] == self.history[n - 6]
+        {
+            return ToolLoopState::AbortLoop(
+                "repeated alternating tool-call cycle 3 times consecutively",
+            );
+        }
+        if n >= 2 && self.history[n - 1] == self.history[n - 2] {
+            return ToolLoopState::WarnRepeat;
+        }
+        ToolLoopState::Normal
+    }
+}
+
+fn build_tool_turn_signature(
+    parsed_calls: &[crate::tool_protocol::ParsedToolCall],
+    parse_errors: &[String],
+) -> Vec<(String, String)> {
+    if !parsed_calls.is_empty() {
+        parsed_calls
+            .iter()
+            .map(|tc| (tc.name.clone(), tc.arguments.to_string()))
+            .collect()
+    } else {
+        vec![("__malformed__".to_string(), parse_errors.join("; "))]
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn execute_task(
     client: &LlamaClient,
@@ -1541,6 +1595,7 @@ fn execute_task(
             "content": user_msg,
         }));
         let mut pending_user_label = Some(user_msg.to_string());
+        let mut tool_loop = ToolLoopTracker::default();
 
         loop {
             if turns.len() >= max_total_turns {
@@ -1632,6 +1687,17 @@ fn execute_task(
             }
 
             if !parsed_calls.is_empty() || malformed_here > 0 {
+                const REPEAT_HINT: &str = "\n[Note: You issued this exact same tool call on the previous turn. Change your arguments/approach or provide your final answer.]";
+                let loop_state =
+                    tool_loop.record(build_tool_turn_signature(&parsed_calls, &parse_errors));
+                if let ToolLoopState::AbortLoop(reason) = loop_state {
+                    status = TaskRunStatus::LoopInterrupted;
+                    error_detail = Some(reason.to_string());
+                    final_response = clean_visible;
+                    break 'outer;
+                }
+                let warn_repeat = loop_state == ToolLoopState::WarnRepeat;
+
                 if tool_mode == ToolCallingMode::Native && !res.tool_calls.is_empty() {
                     let tc_json: Vec<Value> = res
                         .tool_calls
@@ -1653,11 +1719,15 @@ fn execute_task(
                         "tool_calls": tc_json,
                     }));
 
-                    for tc in &parsed_calls {
-                        let out_text = match runtime.execute_tool(&tc.name, tc.arguments.clone()) {
-                            Ok(r) => r.output,
-                            Err(e) => format!("error: {e}"),
-                        };
+                    for (idx, tc) in parsed_calls.iter().enumerate() {
+                        let mut out_text =
+                            match runtime.execute_tool(&tc.name, tc.arguments.clone()) {
+                                Ok(r) => r.output,
+                                Err(e) => format!("error: {e}"),
+                            };
+                        if warn_repeat && idx + 1 == parsed_calls.len() {
+                            out_text.push_str(REPEAT_HINT);
+                        }
                         let call_id = tc.id.clone().unwrap_or_else(|| "call_0".to_string());
                         messages.push(json!({
                             "role": "tool",
@@ -1667,9 +1737,16 @@ fn execute_task(
                         }));
                     }
                     if !parse_errors.is_empty() && parsed_calls.is_empty() {
+                        let mut err_msg = format!(
+                            "Tool call parsing error: {}. Please retry with valid JSON arguments.",
+                            parse_errors.join("; ")
+                        );
+                        if warn_repeat {
+                            err_msg.push_str(REPEAT_HINT);
+                        }
                         messages.push(json!({
                             "role": "user",
-                            "content": format!("Tool call parsing error: {}. Please retry with valid JSON arguments.", parse_errors.join("; ")),
+                            "content": err_msg,
                         }));
                     }
                 } else {
@@ -1692,6 +1769,9 @@ fn execute_task(
                         result_blocks.push(format!(
                             "<tool_result name=\"error\">\n{err}\n</tool_result>"
                         ));
+                    }
+                    if warn_repeat {
+                        result_blocks.push(REPEAT_HINT.trim_start().to_string());
                     }
                     messages.push(json!({
                         "role": "user",
@@ -1976,5 +2056,36 @@ mod tests {
 
         cfg.micro_benchmark.prompt_lengths.clear();
         assert_eq!(speculative_prompt_length(&cfg), 512);
+    }
+
+    #[test]
+    fn tool_loop_tracker_warns_and_aborts_repeated_and_alternating_calls() {
+        let mut tracker = ToolLoopTracker::default();
+        let a = vec![("read_file".to_string(), "{\"path\":\"a.txt\"}".to_string())];
+        let b = vec![("read_file".to_string(), "{\"path\":\"b.txt\"}".to_string())];
+
+        assert_eq!(tracker.record(a.clone()), ToolLoopState::Normal);
+        assert_eq!(tracker.record(b.clone()), ToolLoopState::Normal);
+        assert_eq!(tracker.record(b.clone()), ToolLoopState::WarnRepeat);
+        // Different call resets consecutive streak.
+        assert_eq!(tracker.record(a.clone()), ToolLoopState::Normal);
+
+        // 3 consecutive identical calls -> WarnRepeat then AbortLoop.
+        let mut consec = ToolLoopTracker::default();
+        assert_eq!(consec.record(a.clone()), ToolLoopState::Normal);
+        assert_eq!(consec.record(a.clone()), ToolLoopState::WarnRepeat);
+        assert!(matches!(
+            consec.record(a.clone()),
+            ToolLoopState::AbortLoop(_)
+        ));
+
+        // Alternating A, B, A, B, A, B -> AbortLoop on 6th turn.
+        let mut alt = ToolLoopTracker::default();
+        assert_eq!(alt.record(a.clone()), ToolLoopState::Normal);
+        assert_eq!(alt.record(b.clone()), ToolLoopState::Normal);
+        assert_eq!(alt.record(a.clone()), ToolLoopState::Normal);
+        assert_eq!(alt.record(b.clone()), ToolLoopState::Normal);
+        assert_eq!(alt.record(a), ToolLoopState::Normal);
+        assert!(matches!(alt.record(b), ToolLoopState::AbortLoop(_)));
     }
 }

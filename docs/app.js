@@ -345,6 +345,9 @@
     if (key === "decode") return getSpeed(model)?.decode_tok_per_sec ?? null;
     if (key === "ttft") return getSpeed(model)?.ttft_ms ?? null;
     if (key === "load_time") return model.load_time_ms ?? null;
+    if (key === "fail_timeout") return model.stability?.timeout_count ?? null;
+    if (key === "fail_loop") return model.stability?.loop_interruption_count ?? null;
+    if (key === "fail_max_turns") return model.stability?.max_turns_reached_count ?? null;
     if (key.startsWith("tier:")) {
       const tierId = key.slice(5);
       return model.liveGroups?.[tierId]?.mean_score ?? null;
@@ -378,7 +381,17 @@
   }
 
   function defaultDirForKey(key) {
-    if (key === "rank" || key === "model" || key === "ttft" || key === "load_time") return "asc";
+    if (
+      key === "rank" ||
+      key === "model" ||
+      key === "ttft" ||
+      key === "load_time" ||
+      key === "fail_timeout" ||
+      key === "fail_loop" ||
+      key === "fail_max_turns"
+    ) {
+      return "asc";
+    }
     return "desc";
   }
 
@@ -601,7 +614,7 @@
   function totalTableCols() {
     const middleCols =
       effectiveColMode() === "tiers" ? TIER_DEFS.length : state.data.categories.length;
-    return 3 + middleCols + 5;
+    return 3 + middleCols + 5 + 3;
   }
 
   function buildHeaders() {
@@ -633,6 +646,9 @@
         </th>
         <th colspan="5" class="group-runtime group-divider">
           Specs &amp; Speed <span class="unweighted-tag">(Unweighted)</span>
+        </th>
+        <th colspan="3" class="group-failures group-divider">
+          Task Failures
         </th>
       `;
     }
@@ -671,6 +687,24 @@
         label: "Load",
         cls: "th-num",
         title: "Model cold load time into VRAM (seconds)",
+      },
+      {
+        key: "fail_timeout",
+        label: "Timeout",
+        cls: "th-num th-fail col-divider",
+        title: "Tasks aborted by per-turn or per-task timeout (lower is better)",
+      },
+      {
+        key: "fail_loop",
+        label: "Loop",
+        cls: "th-num th-fail",
+        title: "Tasks interrupted by repetition or tool-call loop guard (lower is better)",
+      },
+      {
+        key: "fail_max_turns",
+        label: "MaxTurns",
+        cls: "th-num th-fail",
+        title: "Tasks reaching max_turns_per_task without a final response (lower is better)",
       },
     ];
 
@@ -1124,6 +1158,16 @@
     });
   }
 
+  function renderFailCellHtml(count, sortKey, label, attempted, isFirst) {
+    const cls = `cell-num cell-fail ${isFirst ? "col-divider" : ""} ${state.sortKey === sortKey ? "is-sorted" : ""}`;
+    if (count === null || count === undefined) {
+      return `<td class="${cls}"><span class="metric-missing">—</span></td>`;
+    }
+    const sevCls = count === 0 ? "fail-zero" : count < 5 ? "fail-warn" : "fail-danger";
+    const tip = `${label}: ${count}${attempted ? ` / ${attempted} tasks` : ""}`;
+    return `<td class="${cls}" title="${escapeHtml(tip)}"><span class="fail-count ${sevCls}">${count}</span></td>`;
+  }
+
   function renderTable() {
     buildHeaders();
     const computed = buildComputedModels();
@@ -1252,6 +1296,10 @@
               ? `<div class="metric-primary">${(m.load_time_ms / 1000).toFixed(1)}</div><div class="metric-secondary">sec</div>`
               : `<span class="metric-missing">—</span>`}
           </td>
+
+          ${renderFailCellHtml(m.stability?.timeout_count, "fail_timeout", "Timeouts", m.stability?.tasks_attempted, true)}
+          ${renderFailCellHtml(m.stability?.loop_interruption_count, "fail_loop", "Loop interruptions", m.stability?.tasks_attempted, false)}
+          ${renderFailCellHtml(m.stability?.max_turns_reached_count, "fail_max_turns", "Max turns reached", m.stability?.tasks_attempted, false)}
         </tr>
       `);
 
@@ -1507,7 +1555,7 @@
       const errHtml = `Failed to load leaderboard data (${escapeHtml(err.message)}). Run <code>./target/release/ldb export-leaderboard</code> first.`;
       els.leaderboardBody.innerHTML = `
         <tr>
-          <td colspan="11" class="empty-cell">${errHtml}</td>
+          <td colspan="14" class="empty-cell">${errHtml}</td>
         </tr>
       `;
       if (els.tilesView) {

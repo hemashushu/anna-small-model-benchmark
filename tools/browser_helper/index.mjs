@@ -155,8 +155,14 @@ async function handleRequest(req) {
     if (!req.value) throw new Error("'eval_dom' requires value (JS expression)");
     const result = await page.evaluate(({ selector, expr }) => {
       const el = selector ? document.querySelector(selector) : document;
-      const fn = new Function('el', 'document', `return (${expr});`);
-      return fn(el, document);
+      let fn;
+      try {
+        fn = new Function('el', 'document', `return (${expr});`);
+      } catch {
+        fn = new Function('el', 'document', expr);
+      }
+      const val = fn(el, document);
+      return typeof val === 'function' ? val(el, document) : val;
     }, { selector: req.selector || null, expr: req.value });
     return { ok: true, output: JSON.stringify(result ?? null) };
   }
