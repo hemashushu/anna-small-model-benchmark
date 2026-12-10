@@ -26,25 +26,12 @@
     <a href="CLI.md">CLI Reference</a>
     &nbsp;·&nbsp;
     <a href="GRADING.md">Rubric Grading</a>
-    &nbsp;·&nbsp;
-    <a href="V2_IMPROVEMENTS.md">v2 Changelog</a>
   </p>
 </div>
 
 ---
 
 A reproducible Rust benchmark runner and interactive leaderboard evaluating compact open-weight **GGUF** models via [`llama.cpp`](https://github.com/ggml-org/llama.cpp) on **consumer desktops and laptops (8–16 GB VRAM, 16–32 GB RAM)** across **180 sandboxed everyday assistant & K12 knowledge tasks** in **18 weighted categories across 3 capability tiers**. Datacenter GPUs and medium-to-large server models (70B+) are intentionally excluded.
-
-### Key Highlights in v2 (`asmb-v2`)
-
-- **Strict Pure-GPU VRAM Guard (`1 GiB` headroom)**: Pre-flight Unsloth-style VRAM estimator + post-load guard enforces pure-GPU execution inside `VRAM_total - 1 GiB` (15 GiB on 16 GiB GPUs). Candidates step automatically through `32K/f16 → 16K/f16 → 8K/f16 → 8K/q8_0`, and oversized quants are logged to `data/vram_skipped_models.ason` and excluded instead of crawling via silent CPU/GTT spillover.
-- **Text-Only Multimodal Policy (`--no-mmproj`)**: GGUF headers and `mmproj` sidecars are inspected to label `Vision`, `Audio`, `MTP`, `Thinking`, and `Tools` capabilities, while vision/audio projectors are never loaded during inference so the entire VRAM budget serves text generation and agentic context.
-- **18 Categories · 3 Capability Tiers · 180 Tasks**:
-  - **Basic Capabilities (`Basic`)**: Basic Communication (`BC`), Multi-Turn Dialogue (`MT`).
-  - **General & K12 Knowledge (`GeneralKnowledge`)**: Health & Everyday Life (`HL`), Biology Basics (`BI`), Culture, Arts & History (`CA`), Logical Reasoning (`LR`), Math & Spatial Thinking (`MS`), Economics & Finance (`EF`), Physics & Everyday Chemistry (`PC`), Astronomy & Geography (`AG`).
-  - **Professional & Desktop (`Professional`)**: Information Gathering (`IG`), Office & Productivity (`OP`), File Organization (`FO`), OS & Apps (`OS`), Command Line (`CL`, Linux/macOS Bash/Zsh without PowerShell), Instruction & Safety (`IS`), Shell & Python Coding (`SP`), Web Development (`WD`).
-  - Every category contains 10 carefully calibrated tasks (`2 Easy / 6 Medium / 2 Hard`) with narrow, verifiable answers.
-- **MTP / Speculative Decoding Dimension**: Automatically associates paired draft/DFlash models during discovery and benchmarks native MTP / draft speedup separately alongside baseline `512p` / `4Kp` throughput.
 
 ## Interactive Leaderboard
 
@@ -83,7 +70,6 @@ cargo build --release --bin asmb
 | [BENCHMARK.md](BENCHMARK.md) | Environment setup, step-by-step reproduction guide, and troubleshooting |
 | [CLI.md](CLI.md) | Complete `asmb` subcommands, ASON configuration schema, and output files |
 | [GRADING.md](GRADING.md) | Autonomous blind LLM-as-a-Judge rubric grading SOP (`export-grading-packets` / `apply-grades`) |
-| [V2_IMPROVEMENTS.md](V2_IMPROVEMENTS.md) | Full v2 upgrade changelog (VRAM guard, `--no-mmproj`, MTP, 180-task suite) |
 
 ## License
 
