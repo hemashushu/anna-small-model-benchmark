@@ -195,7 +195,7 @@ pub struct GradingPacketIndexEntry {
 pub struct GradingPacketIndex {
     /// Schema version (`1`).
     pub schema_version: u32,
-    /// Suite identifier (`ldb-v2`).
+    /// Suite identifier (`asmb-v2`).
     pub suite_id: String,
     /// Whether packets use anonymized `cand_XX` labels.
     pub blind: bool,
@@ -547,7 +547,7 @@ fn task_matches_filters(
 
 fn blind_order_key(task_id: &str, model_id: &str) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"ldb-blind-v1:");
+    hasher.update(b"asmb-blind-v1:");
     hasher.update(task_id.as_bytes());
     hasher.update(b":");
     hasher.update(model_id.as_bytes());
@@ -1170,7 +1170,7 @@ mod tests {
             schema_version: 1,
             generated_at_unix_secs: 1,
             updated_at_unix_secs: 1,
-            suite_id: "ldb-v2".to_string(),
+            suite_id: "asmb-v2".to_string(),
             max_score_per_task: 5.0,
             category_weights: cfg.scoring.category_weights.clone(),
             models: vec![

@@ -1257,7 +1257,7 @@ mod tests {
 
     #[test]
     fn discovers_deduplicates_splits_auxiliary_and_overlaps() {
-        let base = std::env::temp_dir().join("ldb_discovery_integration");
+        let base = std::env::temp_dir().join("asmb_discovery_integration");
         let _ = fs::remove_dir_all(&base);
         let lm_root = base.join("lmstudio");
         let hf_root = base.join("huggingface");

@@ -52,7 +52,7 @@ pub enum GradeSource {
     Ungraded,
     /// Score was seeded automatically from objective Phase 3/4 pre-check outcomes.
     PreCheckBaseline,
-    /// Score was explicitly assigned via `ldb set-score` or manual edit.
+    /// Score was explicitly assigned via `asmb set-score` or manual edit.
     Manual,
     /// Score was reviewed against the task's `GradingRubric`.
     RubricReviewed,
@@ -144,7 +144,7 @@ pub struct ScoreTable {
     pub generated_at_unix_secs: u64,
     /// UNIX epoch timestamp of the latest refresh or grade update.
     pub updated_at_unix_secs: u64,
-    /// Benchmark suite identifier (`ldb-v2`).
+    /// Benchmark suite identifier (`asmb-v2`).
     pub suite_id: String,
     /// Maximum score per task (`5.0`).
     pub max_score_per_task: f64,
@@ -827,7 +827,7 @@ mod tests {
             schema_version: 1,
             generated_at_unix_secs: 100,
             updated_at_unix_secs: 100,
-            suite_id: "ldb-v2".to_string(),
+            suite_id: "asmb-v2".to_string(),
             max_score_per_task: 5.0,
             category_weights: cfg.scoring.category_weights.clone(),
             models: vec![
@@ -899,7 +899,7 @@ mod tests {
             schema_version: 1,
             generated_at_unix_secs: 1,
             updated_at_unix_secs: 1,
-            suite_id: "ldb-v2".to_string(),
+            suite_id: "asmb-v2".to_string(),
             max_score_per_task: 5.0,
             category_weights: cfg.scoring.category_weights.clone(),
             models: vec![ModelScoreRecord {

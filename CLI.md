@@ -1,6 +1,6 @@
-# `ldb` CLI Reference
+# `asmb` CLI Reference
 
-Reference documentation for the **`ldb`** (`local-desk-bench`) command-line interface, configuration schema, and generated output files.
+Reference documentation for the **`asmb`** command-line interface, configuration schema, and generated output files.
 
 > For step-by-step environment setup, reproducible benchmark execution, and troubleshooting, see [BENCHMARK.md](BENCHMARK.md).
 
@@ -10,16 +10,16 @@ Reference documentation for the **`ldb`** (`local-desk-bench`) command-line inte
 
 ## Invocation & Global Options
 
-Run `ldb` either via Cargo or directly from the compiled binary (`target/debug/ldb` or `target/release/ldb`):
+Run `asmb` either via Cargo or directly from the compiled binary (`target/debug/asmb` or `target/release/asmb`):
 
 ```bash
-ldb [GLOBAL_OPTIONS] <COMMAND> [COMMAND_OPTIONS]
-cargo run --release --bin ldb -- <COMMAND> [COMMAND_OPTIONS]
+asmb [GLOBAL_OPTIONS] <COMMAND> [COMMAND_OPTIONS]
+cargo run --release --bin asmb -- <COMMAND> [COMMAND_OPTIONS]
 ```
 
 Global options:
 - `-h`, `--help`: Print help information (works globally and on every subcommand).
-- `-V`, `--version`: Print the `ldb` binary version.
+- `-V`, `--version`: Print the `asmb` binary version.
 
 ## Subcommands
 
@@ -28,7 +28,7 @@ Global options:
 Loads and validates the ASON configuration file syntax and semantic invariants (non-empty `model_sources`, unique source names and category IDs, positive weights, strictly descending `context_fallback_steps`, positive timeouts/limits), then prints a summary.
 
 ```bash
-ldb validate-config [--config <PATH>]
+asmb validate-config [--config <PATH>]
 ```
 
 | Option | Default | Description |
@@ -42,7 +42,7 @@ ldb validate-config [--config <PATH>]
 Scans all configured local GGUF repositories (`TwoLevel` and `HuggingFaceHub` layouts), parses GGUF v2/v3 headers and tensor tables, excludes auxiliary files (`mmproj-*`, `mtp-*`, metadata-marked projectors) and any model IDs listed in `excluded_models.ason` (silently, before deduplication/overlap reporting), pairs `mmproj` and associated draft/MTP companion files, detects model capabilities (`has_vision`, `has_audio`, `supports_native_mtp`, `has_draft_model`, `supports_reasoning`, `supports_tool_calling`), groups multi-part split shards, deduplicates identical symlink targets and SHA-256-identical files, flags cross-publisher same-quant overlaps, prints a summary table, and writes the inventory ASON file.
 
 ```bash
-ldb discover [--config <PATH>] [--output <PATH>] [--excluded-models <PATH>]
+asmb discover [--config <PATH>] [--output <PATH>] [--excluded-models <PATH>]
 ```
 
 | Option | Default | Description |
@@ -58,7 +58,7 @@ ldb discover [--config <PATH>] [--output <PATH>] [--excluded-models <PATH>]
 Loads and validates the benchmark suite ASON against configuration invariants (18 categories across 3 tiers totaling 180 tasks matching `scoring.category_weights`, at least 10 tasks per category, canonical 10-tool catalog, workspace-relative paths, `http://mock.local/...`-only URLs, complete 0–5 rubrics, and `8192`/`16384`/`32768` context probes) and prints coverage statistics.
 
 ```bash
-ldb validate-suite [--config <PATH>] [--suite <PATH>]
+asmb validate-suite [--config <PATH>] [--suite <PATH>]
 ```
 
 | Option | Default | Description |
@@ -73,7 +73,7 @@ ldb validate-suite [--config <PATH>] [--suite <PATH>]
 Verifies that every `fixture_id` (66 templates) and `mock_endpoints` URL (14 endpoints) referenced in the benchmark suite exists under `fixtures/` and returns the expected HTTP status in `MockHttpServer` (including `503` for `/api/weather-broken` and `404` for `/api/prices/item-b`).
 
 ```bash
-ldb validate-fixtures [--config <PATH>] [--suite <PATH>] [--fixtures-dir <PATH>]
+asmb validate-fixtures [--config <PATH>] [--suite <PATH>] [--fixtures-dir <PATH>]
 ```
 
 | Option | Default | Description |
@@ -89,7 +89,7 @@ ldb validate-fixtures [--config <PATH>] [--suite <PATH>] [--fixtures-dir <PATH>]
 Runs an end-to-end verification across `TaskWorkspace` cloning, `bubblewrap` (`bwrap`) isolation, all 10 canonical tools (`read_file`, `write_file`, `list_dir`, `move_file`, `delete_file`, `run_cli` across `bash`/`zsh`/`powershell`, `http_get`, `run_python`, `run_node`, `browser_action`), unseen custom CLIs (`notebox`), `MockHttpServer`, Playwright + Google Chrome, and `evaluate_pre_checks`.
 
 ```bash
-ldb sandbox-smoke [--fixtures-dir <PATH>]
+asmb sandbox-smoke [--fixtures-dir <PATH>]
 ```
 
 | Option | Default | Description |
@@ -110,7 +110,7 @@ Sequentially benchmarks ready models from the discovered inventory via `llama-se
 7. Optionally executes the post-task speculative decoding benchmark (`[spec-bench]` at `512` prompt tokens for native MTP or paired draft models), evaluates objective pre-checks, and persists per-model ASON reports (`*.ason`) and `run_manifest.ason` atomically.
 
 ```bash
-ldb run [OPTIONS]
+asmb run [OPTIONS]
 ```
 
 | Option | Default | Description |
@@ -137,10 +137,10 @@ ldb run [OPTIONS]
 
 ```bash
 # Dry-run across all discovered models
-ldb run --dry-run
+asmb run --dry-run
 
 # Debug one 4B model on one probe and two tasks (strictly serial)
-ldb run \
+asmb run \
   --model unsloth/gemma-4-E4B-it-UD-Q4_K_XL \
   --probe ctx_8k_multi_needle_en \
   --task bc_02_explicit_appointment_summary \
@@ -148,7 +148,7 @@ ldb run \
   --max-parallel-tasks 1
 
 # Run all models and resume past any completed reports
-ldb run --config config.ason --resume
+asmb run --config config.ason --resume
 ```
 
 ---
@@ -158,7 +158,7 @@ ldb run --config config.ason --resume
 Builds or merges the Phase 5 grading score table (`data/scores.ason`) from `data/runs/run_manifest.ason` and per-model `.ason` reports, combining automated objective pre-check summaries with `0..=5` grading slots. Preserves existing `Manual` and `RubricReviewed` scores and notes on merge.
 
 ```bash
-ldb init-scores [OPTIONS]
+asmb init-scores [OPTIONS]
 ```
 
 | Option | Default | Description |
@@ -177,7 +177,7 @@ ldb init-scores [OPTIONS]
 Reloads `data/scores.ason`, validates all score invariants, recalculates per-category averages, weighted total scores, and model rankings using the current `scoring.category_weights` in `config.ason`, saves atomically, and prints the ranked summary table.
 
 ```bash
-ldb refresh-scores [--config <PATH>] [--scores <PATH>] [--suite <PATH>] [--print-categories]
+asmb refresh-scores [--config <PATH>] [--scores <PATH>] [--suite <PATH>] [--print-categories]
 ```
 
 | Option | Default | Description |
@@ -194,7 +194,7 @@ ldb refresh-scores [--config <PATH>] [--scores <PATH>] [--suite <PATH>] [--print
 Assigns or updates a `0.0..=max_score_per_task` grade (`GradeSource::Manual`) for a single `(model, task)` pair in `data/scores.ason` and immediately refreshes weighted totals.
 
 ```bash
-ldb set-score --model <QUERY> --task <TASK_ID> --score <0..5> [--notes <TEXT>]
+asmb set-score --model <QUERY> --task <TASK_ID> --score <0..5> [--notes <TEXT>]
 ```
 
 | Option | Default | Description |
@@ -213,7 +213,7 @@ ldb set-score --model <QUERY> --task <TASK_ID> --score <0..5> [--notes <TEXT>]
 Displays a task's user/follow-up prompts, explicit `0–5` grading rubric anchors, the model's `final_response`, tool execution trace, automated pre-check pass/fail details, and current `data/scores.ason` entry for fast post-run review.
 
 ```bash
-ldb inspect-task --model <QUERY> --task <TASK_ID>
+asmb inspect-task --model <QUERY> --task <TASK_ID>
 ```
 
 | Option | Default | Description |
@@ -232,7 +232,7 @@ ldb inspect-task --model <QUERY> --task <TASK_ID>
 Exports compact per-task ASON grading packets (`data/grading_packets/<task_id>.ason`), a safe progress index (`index.ason`), and a separate un-blinding map (`mapping.ason`) for BYOA LLM-as-a-Judge grading (see [GRADING.md](GRADING.md)). By default, candidate identities (`cand_01..cand_NN`) are anonymized and independently shuffled per task, and tasks already marked `Manual` or `RubricReviewed` in `data/scores.ason` are skipped.
 
 ```bash
-ldb export-grading-packets [--output-dir <DIR>] [--category <CAT>] [--task <TASK_SUBSTR>] [--no-blind] [--include-reviewed]
+asmb export-grading-packets [--output-dir <DIR>] [--category <CAT>] [--task <TASK_SUBSTR>] [--no-blind] [--include-reviewed]
 ```
 
 | Option | Default | Description |
@@ -254,7 +254,7 @@ ldb export-grading-packets [--output-dir <DIR>] [--category <CAT>] [--task <TASK
 Validates and batch-applies ASON rubric grade files (`{ grades: [ { task_id, candidate_id, score, notes } ] }`) back into `data/scores.ason`, resolving anonymized `cand_XX` IDs via `mapping.ason`, setting `GradeSource::RubricReviewed`, preserving `GradeSource::Manual` entries unless `--overwrite-manual` is passed, and refreshing weighted rankings atomically.
 
 ```bash
-ldb apply-grades --input <PATH_OR_DIR> [--input ...] [--mapping <PATH>] [--overwrite-manual]
+asmb apply-grades --input <PATH_OR_DIR> [--input ...] [--mapping <PATH>] [--overwrite-manual]
 ```
 
 | Option | Default | Description |
@@ -273,7 +273,7 @@ ldb apply-grades --input <PATH_OR_DIR> [--input ...] [--mapping <PATH>] [--overw
 Reports rubric review coverage across `data/scores.ason` (`RubricReviewed`, `Manual`, `PreCheckBaseline`, `Ungraded`), per-category review percentages, and any remaining pending tasks.
 
 ```bash
-ldb grading-status [--config <PATH>] [--scores <PATH>] [--verbose]
+asmb grading-status [--config <PATH>] [--scores <PATH>] [--verbose]
 ```
 
 | Option | Default | Description |
@@ -289,7 +289,7 @@ ldb grading-status [--config <PATH>] [--scores <PATH>] [--verbose]
 Merges `data/scores.ason`, `suite/benchmark_suite.ason`, `config.ason`, and Phase 4 telemetry from `data/runs/*.ason` (micro-benchmarks, VRAM/RAM peaks, 8K/16K/32K effective recall, and stability counters) into `docs/data/leaderboard.json` for the static web leaderboard.
 
 ```bash
-ldb export-leaderboard [--config <PATH>] [--suite <PATH>] [--results-dir <PATH>] [--scores <PATH>] [--output <PATH>]
+asmb export-leaderboard [--config <PATH>] [--suite <PATH>] [--results-dir <PATH>] [--scores <PATH>] [--output <PATH>]
 ```
 
 | Option | Default | Description |

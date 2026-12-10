@@ -1,4 +1,4 @@
-// LocalDesk Bench configuration (ASON format)
+// Anna Small Model Benckmark configuration (ASON format)
 {
     model_sources: [
         {
@@ -14,10 +14,9 @@
     ]
 
     llama_cpp: {
-        // server_bin: "/usr/bin/llama-server"
-        server_bin: "/home/yang/.unsloth/llama.cpp/build/bin/llama-server"
-        cli_bin: "/usr/bin/llama-cli"
-        bench_bin: "/usr/bin/llama-bench"
+        server_bin: "/opt/homebrew/bin/llama-server"
+        cli_bin: "/opt/homebrew/bin/llama-cli"
+        bench_bin: "/opt/homebrew/bin/llama-bench"
         host: "127.0.0.1"
         port: 18080_u16
         gpu_layers: 999

@@ -1,5 +1,5 @@
 {
-  "name": "ldb-browser-helper",
+  "name": "asmb-browser-helper",
   "private": true,
   "type": "module",
   "dependencies": {

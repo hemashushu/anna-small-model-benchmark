@@ -1,12 +1,12 @@
 [package]
-name = "local-desk-bench"
+name = "asmb"
 version = "0.1.0"
 edition = "2024"
-description = "LocalDesk Bench — Evaluation framework and interactive leaderboard for compact local GGUF language models on consumer hardware."
+description = "Anna Small Model Benckmark — Evaluation framework and interactive leaderboard for compact local GGUF language models on consumer hardware."
 license = "MIT"
 
 [[bin]]
-name = "ldb"
+name = "asmb"
 path = "src/main.rs"
 
 [dependencies]
@@ -18,4 +18,4 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
 thiserror = "2"
-walkdir = "2"
+walkdir = "3"

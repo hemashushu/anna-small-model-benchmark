@@ -2,7 +2,7 @@
 //!
 //! Reads the Phase 5 score table (`data/scores.ason`), Phase 4 per-model reports (`data/runs/*.ason`),
 //! suite definitions, and `config.ason` scoring weights to emit `docs/data/leaderboard.json`
-//! consumed by the static GitHub Pages frontend (**LocalDesk Bench**).
+//! consumed by the static GitHub Pages frontend (**Anna Small Model Benckmark**).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -344,7 +344,7 @@ pub struct LeaderboardExport {
     pub schema_version: u32,
     /// UNIX epoch timestamp when exported.
     pub generated_at_unix_secs: u64,
-    /// Suite identifier (`ldb-v2`).
+    /// Suite identifier (`asmb-v2`).
     pub suite_id: String,
     /// Display name for the web leaderboard.
     pub benchmark_name: String,
@@ -698,7 +698,7 @@ pub fn build_leaderboard_export(
         schema_version: 2,
         generated_at_unix_secs: now_unix_secs(),
         suite_id: normalized.suite_id.clone(),
-        benchmark_name: "LocalDesk Bench".to_string(),
+        benchmark_name: "Anna Small Model Benckmark".to_string(),
         max_score_per_task: normalized.max_score_per_task,
         max_weighted_score,
         total_tasks: suite.tasks.len(),
@@ -1036,7 +1036,7 @@ mod tests {
         )
         .expect("load suite");
 
-        let base = std::env::temp_dir().join("ldb_phase6_unit_export");
+        let base = std::env::temp_dir().join("asmb_phase6_unit_export");
         let _ = fs::remove_dir_all(&base);
         let runs_dir = base.join("runs");
         fs::create_dir_all(&runs_dir).expect("mkdir runs");
@@ -1234,7 +1234,7 @@ mod tests {
         .expect("init table");
 
         let export = build_leaderboard_export(&cfg, &suite, &table, &runs_dir).expect("export");
-        assert_eq!(export.benchmark_name, "LocalDesk Bench");
+        assert_eq!(export.benchmark_name, "Anna Small Model Benckmark");
         assert_eq!(export.categories.len(), 18);
         assert_eq!(export.models.len(), 1);
         let m = &export.models[0];

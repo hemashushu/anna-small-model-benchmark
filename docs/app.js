@@ -1552,7 +1552,7 @@
       renderCategorySpecTable();
       renderTakeaways();
     } catch (err) {
-      const errHtml = `Failed to load leaderboard data (${escapeHtml(err.message)}). Run <code>./target/release/ldb export-leaderboard</code> first.`;
+      const errHtml = `Failed to load leaderboard data (${escapeHtml(err.message)}). Run <code>./target/release/asmb export-leaderboard</code> first.`;
       els.leaderboardBody.innerHTML = `
         <tr>
           <td colspan="14" class="empty-cell">${errHtml}</td>

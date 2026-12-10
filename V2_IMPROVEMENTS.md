@@ -1,6 +1,6 @@
-# Local Desk Bench v2 改进清单
+# Anna Small Model Benchmark v2 改进清单
 
-本文档整理自 `ldb-v1` 全量盲测 Rubric 评分（30 个模型 × 90 个任务，2700 条评测）期间观察到的题库 `pre_checks`、工具沙箱、显存调度、多模态处理及题库结构升级项。所有代码与题库改动均已在 `ldb-v2` 中落地。
+本文档整理自 `asmb-v1` 全量盲测 Rubric 评分（30 个模型 × 90 个任务，2700 条评测）期间观察到的题库 `pre_checks`、工具沙箱、显存调度、多模态处理及题库结构升级项。所有代码与题库改动均已在 `asmb-v2` 中落地。
 
 ---
 
@@ -71,7 +71,7 @@
 - [x] **多模态识别与强制仅文本加载（`--no-mmproj`）**（`src/gguf.rs`, `src/discovery.rs`, `src/llama_server.rs`, `docs/`）
   - **已落地**：扫描 GGUF / `mmproj` 元数据，为模型打上 `Vision`、`Audio`、`MTP`、`Thinking`、`Tools` 能力标签；推理时显式禁用视觉/音频投影加载（`--no-mmproj` / `--no-mmproj-auto`），在排行榜页面高亮声明**仅测试文本生成**及模型能力徽章。
 
-- [x] **18 分类 · 3 能力层级 · 180 题 `ldb-v2` 新题库**（`suite/benchmark_suite.ason`, `src/suite.rs`, `docs/`）
+- [x] **18 分类 · 3 能力层级 · 180 题 `asmb-v2` 新题库**（`suite/benchmark_suite.ason`, `src/suite.rs`, `docs/`）
   - **已落地**：
     - **基础能力（2 类 × 10 题）**：基本沟通能力 `BC`（明确指令/模糊意图/长句连贯/中文理解）、多轮对话 `MT`。
     - **通用能力与 K12 学科知识（8 类 × 10 题）**：健康与生活常识 `HL`、动植物生物学基础 `BI`、文化艺术历史 `CA`、逻辑推理 `LR`、数学与空间思维 `MS`、经济与金融 `EF`、物理与生活化学 `PC`（物理限力学/运动/电磁/光学；化学限生活常见）、天文与地理 `AG`，全部确保答案窄而明确、易于客观盲评。

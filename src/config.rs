@@ -852,7 +852,7 @@ mod tests {
 
     #[test]
     fn vram_skipped_models_roundtrip_and_upsert() {
-        let dir = std::env::temp_dir().join("ldb_vram_skipped_test");
+        let dir = std::env::temp_dir().join("asmb_vram_skipped_test");
         let _ = fs::remove_dir_all(&dir);
         let path = dir.join("vram_skipped_models.ason");
 

@@ -4,36 +4,36 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
-use local_desk_bench::browser::BrowserConfig;
-use local_desk_bench::config::{
+use asmb::browser::BrowserConfig;
+use asmb::config::{
     AppConfig, ExcludedModelsConfig, VramSkippedModelsFile, load_all_excluded_model_ids,
 };
-use local_desk_bench::discovery::{
+use asmb::discovery::{
     discover_models_with_exclusions, read_inventory_ason, write_inventory_ason,
 };
-use local_desk_bench::export::{build_leaderboard_export, write_leaderboard_json};
-use local_desk_bench::grading::{
+use asmb::export::{build_leaderboard_export, write_leaderboard_json};
+use asmb::grading::{
     ApplyGradesOptions, BLIND_MAPPING_FILENAME, DEFAULT_PACKETS_DIR, ExportGradingPacketsOptions,
     GradingStatusSummary, apply_grade_items, compute_grading_status, export_grading_packets,
     read_blind_mapping_ason, read_grade_batch_files,
 };
-use local_desk_bench::mock_http::MockHttpServer;
-use local_desk_bench::precheck::evaluate_pre_checks;
-use local_desk_bench::runner::{
+use asmb::mock_http::MockHttpServer;
+use asmb::precheck::evaluate_pre_checks;
+use asmb::runner::{
     RUN_MANIFEST_FILENAME, RunOptions, read_model_report_ason, read_run_manifest_ason,
     run_benchmark,
 };
-use local_desk_bench::sandbox::{SandboxConfig, TaskWorkspace};
-use local_desk_bench::scoring::{
+use asmb::sandbox::{SandboxConfig, TaskWorkspace};
+use asmb::scoring::{
     GradeSource, InitScoresOptions, ScoreTable, init_score_table, read_score_table_ason,
     refresh_score_table, resolve_model_index, set_task_score, write_score_table_ason,
 };
-use local_desk_bench::suite::{BenchmarkSuite, PreCheckSpec};
-use local_desk_bench::tools::ToolRuntime;
+use asmb::suite::{BenchmarkSuite, PreCheckSpec};
+use asmb::tools::ToolRuntime;
 use serde_json::json;
 
 #[derive(Debug, Parser)]
-#[command(name = "ldb", version, about = "LocalDesk Bench CLI")]
+#[command(name = "asmb", version, about = "Anna Small Model Benckmark CLI")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,

@@ -8,18 +8,18 @@ use std::sync::{
 };
 use std::thread;
 
-use local_desk_bench::config::{AppConfig, RepoLayout};
-use local_desk_bench::discovery::{DiscoveredModel, ModelCapabilities};
-use local_desk_bench::gguf::GgufMetadata;
-use local_desk_bench::llama_client::{LlamaClient, ServerChatTemplateCaps, ServerSamplingDefaults};
-use local_desk_bench::llama_server::LlamaServerHandle;
-use local_desk_bench::mock_http::MockHttpServer;
-use local_desk_bench::runner::{
+use asmb::config::{AppConfig, RepoLayout};
+use asmb::discovery::{DiscoveredModel, ModelCapabilities};
+use asmb::gguf::GgufMetadata;
+use asmb::llama_client::{LlamaClient, ServerChatTemplateCaps, ServerSamplingDefaults};
+use asmb::llama_server::LlamaServerHandle;
+use asmb::mock_http::MockHttpServer;
+use asmb::runner::{
     ModelRunReport, RunOptions, TaskExecutionTelemetry, TaskRunStatus, run_against_client,
     run_against_client_with_caps, select_tasks, synthetic_load_report,
 };
-use local_desk_bench::suite::BenchmarkSuite;
-use local_desk_bench::tool_protocol::ToolCallingMode;
+use asmb::suite::BenchmarkSuite;
+use asmb::tool_protocol::ToolCallingMode;
 use serde_json::{Value, json};
 
 fn repo_path(rel: &str) -> PathBuf {
@@ -387,9 +387,9 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
         resume: false,
         dry_run: false,
         fixtures_dir: repo_path("fixtures"),
-        results_dir: std::env::temp_dir().join("ldb_phase4_it_native"),
+        results_dir: std::env::temp_dir().join("asmb_phase4_it_native"),
         vram_skipped_models_path: std::env::temp_dir()
-            .join("ldb_phase4_it_native/vram_skipped.ason"),
+            .join("asmb_phase4_it_native/vram_skipped.ason"),
         excluded_model_ids: HashSet::new(),
     };
 
@@ -490,13 +490,13 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
     );
 
     // RunManifest ASON round-trip check
-    let manifest = local_desk_bench::runner::RunManifest {
+    let manifest = asmb::runner::RunManifest {
         schema_version: 1,
         updated_at_unix_secs: 1_700_000_000,
         suite_id: suite.suite_id.clone(),
-        models: vec![local_desk_bench::runner::RunManifestEntry {
+        models: vec![asmb::runner::RunManifestEntry {
             model_id: model.id.clone(),
-            report_file: local_desk_bench::runner::model_report_filename(&model.id),
+            report_file: asmb::runner::model_report_filename(&model.id),
             completed: true,
             load_succeeded: true,
             tasks_completed: 2,
@@ -505,7 +505,7 @@ fn native_mode_runs_microbench_context_probe_and_agentic_tasks() {
     };
     assert!(manifest.models[0].report_file.ends_with(".ason"));
     let m_encoded = ason::ser_to_string(&manifest).expect("serialize manifest to ASON");
-    let m_decoded: local_desk_bench::runner::RunManifest =
+    let m_decoded: asmb::runner::RunManifest =
         ason::de_from_str(&m_encoded).expect("deserialize manifest from ASON");
     assert_eq!(m_decoded, manifest);
 }
@@ -607,9 +607,9 @@ fn prompt_fallback_and_scripted_multiturn_and_loop_guard_work() {
         resume: false,
         dry_run: false,
         fixtures_dir: repo_path("fixtures"),
-        results_dir: std::env::temp_dir().join("ldb_phase4_it_fallback"),
+        results_dir: std::env::temp_dir().join("asmb_phase4_it_fallback"),
         vram_skipped_models_path: std::env::temp_dir()
-            .join("ldb_phase4_it_fallback/vram_skipped.ason"),
+            .join("asmb_phase4_it_fallback/vram_skipped.ason"),
         excluded_model_ids: HashSet::new(),
     };
 
@@ -668,8 +668,8 @@ fn load_failure_records_attempts_without_crashing() {
 
 #[test]
 fn excluded_model_ids_are_completely_skipped_by_select_models() {
-    use local_desk_bench::discovery::{ModelInventory, SourceScanSummary};
-    use local_desk_bench::runner::select_models;
+    use asmb::discovery::{ModelInventory, SourceScanSummary};
+    use asmb::runner::select_models;
 
     let inv = ModelInventory {
         generated_at_unix_secs: 0,

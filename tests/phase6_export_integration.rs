@@ -2,27 +2,27 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use local_desk_bench::config::{
+use asmb::config::{
     AppConfig, ExcludedModelsConfig, VramSkippedModelRecord, VramSkippedModelsFile,
 };
-use local_desk_bench::discovery::ModelCapabilities;
-use local_desk_bench::export::{
+use asmb::discovery::ModelCapabilities;
+use asmb::export::{
     LeaderboardExport, build_leaderboard_export, write_leaderboard_json,
 };
-use local_desk_bench::llama_server::{ModelLoadReport, OffloadMode};
-use local_desk_bench::precheck::PreCheckResult;
-use local_desk_bench::runner::{
+use asmb::llama_server::{ModelLoadReport, OffloadMode};
+use asmb::precheck::PreCheckResult;
+use asmb::runner::{
     MicroBenchEntry, MicroBenchmarkReport, ModelMetadataSnapshot, ModelRunReport,
     RUN_MANIFEST_FILENAME, RunManifest, RunManifestEntry, RuntimeTelemetryReport,
     SpeculativeBenchmarkReport, SpeculativeMode, StabilitySummary, TaskRunResult, TaskRunStatus,
     model_report_filename,
 };
-use local_desk_bench::scoring::{InitScoresOptions, init_score_table};
-use local_desk_bench::suite::BenchmarkSuite;
-use local_desk_bench::telemetry::{
+use asmb::scoring::{InitScoresOptions, init_score_table};
+use asmb::suite::BenchmarkSuite;
+use asmb::telemetry::{
     EffectiveSamplingParams, MemorySnapshot, MemoryTelemetry, ReasoningConfigResolution,
 };
-use local_desk_bench::tool_protocol::{ToolCallingMode, ToolCallingSupport};
+use asmb::tool_protocol::{ToolCallingMode, ToolCallingSupport};
 
 fn repo_path(rel: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)
@@ -253,9 +253,9 @@ fn synthetic_v2_leaderboard_export_preserves_18_categories_3_tiers_capabilities_
     let mut cfg = AppConfig::load_from_file(&repo_path("config.ason")).expect("load config.ason");
     let suite =
         BenchmarkSuite::load_from_file(&repo_path("suite/benchmark_suite.ason"), Some(&cfg))
-            .expect("load ldb-v2 suite");
+            .expect("load asmb-v2 suite");
 
-    let base = std::env::temp_dir().join("ldb_phase6_v2_export_test");
+    let base = std::env::temp_dir().join("asmb_phase6_v2_export_test");
     let _ = fs::remove_dir_all(&base);
     let results_dir = base.join("runs");
     fs::create_dir_all(&results_dir).expect("mkdir runs");
@@ -342,7 +342,7 @@ fn synthetic_v2_leaderboard_export_preserves_18_categories_3_tiers_capabilities_
         .expect("build v2 leaderboard export");
 
     assert_eq!(export.schema_version, 2);
-    assert_eq!(export.suite_id, "ldb-v2");
+    assert_eq!(export.suite_id, "asmb-v2");
     assert_eq!(export.total_tasks, 180);
     assert_eq!(export.categories.len(), 18);
     assert_eq!(

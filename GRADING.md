@@ -16,7 +16,7 @@ To eliminate model-name bias and protect benchmark data integrity, follow these 
 2. **Respect Repository Boundaries**:
    - **NEVER** touch, read, search, or reference `IGNORE/`.
    - **NEVER** edit `src/`, `suite/`, `fixtures/`, or `config.ason`.
-   - **NEVER** edit `data/scores.ason` by hand—always persist grades through `ldb apply-grades`, which validates schemas, un-blinds via `mapping.ason`, preserves existing `Manual` grades, and refreshes weighted totals atomically.
+   - **NEVER** edit `data/scores.ason` by hand—always persist grades through `asmb apply-grades`, which validates schemas, un-blinds via `mapping.ason`, preserves existing `Manual` grades, and refreshes weighted totals atomically.
 
 ---
 
@@ -44,12 +44,12 @@ Assign every `(task_id, candidate_id)` a numeric score on **`0.0..=5.0`** using 
 
 ## 3. Step-by-Step Execution Workflow
 
-Use `./target/release/ldb` if present; otherwise run `cargo run --release --bin ldb --`.
+Use `./target/release/asmb` if present; otherwise run `cargo run --release --bin asmb --`.
 
 ### Step 1: Check Current Review Coverage
 
 ```bash
-./target/release/ldb grading-status --config config.ason
+./target/release/asmb grading-status --config config.ason
 ```
 
 If `Pending : 0` (`100.0% reviewed`), grading is already complete—skip directly to Step 5.
@@ -57,7 +57,7 @@ If `Pending : 0` (`100.0% reviewed`), grading is already complete—skip directl
 ### Step 2: Export Blind Pending Grading Packets
 
 ```bash
-./target/release/ldb export-grading-packets --config config.ason
+./target/release/asmb export-grading-packets --config config.ason
 ```
 
 This creates:
@@ -103,7 +103,7 @@ Read `data/grading_packets/index.ason`, then process pending `<task_id>.ason` fi
 4. Apply each batch **immediately** after writing it:
 
 ```bash
-./target/release/ldb apply-grades --config config.ason --input data/grading_batches/batch_001.ason
+./target/release/asmb apply-grades --config config.ason --input data/grading_batches/batch_001.ason
 ```
 
 Wait for exit code `0` and check the printed `Progress: X/Y reviewed` line before moving to the next batch.
@@ -115,21 +115,21 @@ If your agent environment supports parallel subagents, you may speed up grading 
 - Instruct every worker strictly:
   - Follow `GRADING.md` Sections 1–2 (**never** read `mapping.ason`, `data/runs/`, or `data/scores.ason`).
   - Write **only** its assigned batch file(s) under `data/grading_batches/<worker_name>_<nnn>.ason`.
-  - **Do NOT** run `ldb apply-grades` inside parallel workers.
-- Once workers finish, the coordinator runs `./target/release/ldb apply-grades --config config.ason --input data/grading_batches/<file>.ason` (or `--input data/grading_batches` to apply a whole directory in one pass) sequentially.
+  - **Do NOT** run `asmb apply-grades` inside parallel workers.
+- Once workers finish, the coordinator runs `./target/release/asmb apply-grades --config config.ason --input data/grading_batches/<file>.ason` (or `--input data/grading_batches` to apply a whole directory in one pass) sequentially.
 
 ### Step 4: Verify 100% Completion & Resume Check
 
 Once all exported tasks are graded, confirm zero entries remain unreviewed:
 
 ```bash
-./target/release/ldb grading-status --config config.ason
+./target/release/asmb grading-status --config config.ason
 ```
 
 - If `Pending : 0` across all tasks and categories, proceed to Step 5.
 - If any tasks remain pending (for example, if a batch missed some tasks or the session resumed after interruption), re-run:
   ```bash
-  ./target/release/ldb export-grading-packets --config config.ason
+  ./target/release/asmb export-grading-packets --config config.ason
   ```
   and repeat Step 3 for the remaining tasks listed in the refreshed `data/grading_packets/index.ason`.
 
@@ -137,7 +137,7 @@ Once all exported tasks are graded, confirm zero entries remain unreviewed:
 
 1. Refresh and display the full category-by-category weighted standings:
    ```bash
-   ./target/release/ldb refresh-scores --config config.ason --print-categories
+   ./target/release/asmb refresh-scores --config config.ason --print-categories
    ```
 2. Remove temporary blind grading packets and batch files so the repository stays clean:
    ```bash

@@ -69,7 +69,7 @@ pub enum RunnerError {
     Validation(String),
 }
 
-/// Options controlling an `ldb run` invocation.
+/// Options controlling an `asmb run` invocation.
 #[derive(Debug, Clone)]
 pub struct RunOptions {
     /// Substring/ID filters restricting which discovered models are run (empty = all ready).
@@ -419,7 +419,7 @@ pub struct ModelRunReport {
     pub run_finished_at_unix_secs: u64,
     /// Whether the runner completed all requested sections for this model.
     pub completed: bool,
-    /// Suite identifier (`ldb-v2`).
+    /// Suite identifier (`asmb-v2`).
     pub suite_id: String,
     /// Static model metadata snapshot.
     pub model: ModelMetadataSnapshot,
@@ -2553,16 +2553,16 @@ mod tests {
     #[test]
     fn resume_requires_matching_suite_id_and_completed_flag() {
         assert!(resumable_completed_report(
-            &dummy_report("ldb-v2", true),
-            "ldb-v2"
+            &dummy_report("asmb-v2", true),
+            "asmb-v2"
         ));
         assert!(!resumable_completed_report(
-            &dummy_report("ldb-v1", true),
-            "ldb-v2"
+            &dummy_report("asmb-v1", true),
+            "asmb-v2"
         ));
         assert!(!resumable_completed_report(
-            &dummy_report("ldb-v2", false),
-            "ldb-v2"
+            &dummy_report("asmb-v2", false),
+            "asmb-v2"
         ));
     }
 
@@ -2839,7 +2839,7 @@ mod tests {
     fn task_execution_telemetry_round_trips_and_deserializes_legacy_reports() {
         use crate::telemetry::MemorySnapshot;
 
-        let mut report = dummy_report("ldb-v2", true);
+        let mut report = dummy_report("asmb-v2", true);
         let task_exec = TaskExecutionTelemetry {
             parallel_slots: 4,
             slot_ctx: 16_384,

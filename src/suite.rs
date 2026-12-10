@@ -36,7 +36,7 @@ pub enum SuiteError {
 pub struct BenchmarkSuite {
     /// Monotonic schema version (currently `1`).
     pub schema_version: u32,
-    /// Stable suite identifier (e.g., `"ldb-v2"`).
+    /// Stable suite identifier (e.g., `"asmb-v2"`).
     pub suite_id: String,
     /// Concise human-readable description of the benchmark suite.
     pub description: String,
@@ -1802,7 +1802,7 @@ mod tests {
             .expect("load and validate repository suite/benchmark_suite.ason");
 
         let summary = suite.summarize();
-        assert_eq!(suite.suite_id, "ldb-v2");
+        assert_eq!(suite.suite_id, "asmb-v2");
         assert_eq!(summary.category_count, 18);
         assert_eq!(summary.tool_count, 10);
         assert_eq!(summary.total_tasks, 180);

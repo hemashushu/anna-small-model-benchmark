@@ -121,7 +121,7 @@ impl TaskWorkspace {
         fixture_id: Option<&str>,
         fixtures_root: &Path,
     ) -> Result<Self, SandboxError> {
-        let base_tmp = std::env::temp_dir().join("ldb_workspaces");
+        let base_tmp = std::env::temp_dir().join("asmb_workspaces");
         fs::create_dir_all(&base_tmp)?;
 
         let seq = WORKSPACE_COUNTER.fetch_add(1, Ordering::Relaxed);
@@ -428,7 +428,7 @@ impl BwrapRunner {
 
         let custom_cli = resolve_existing_dir(&self.config.custom_cli_dir);
         if let Some(cli_dir) = &custom_cli {
-            cmd.arg("--ro-bind").arg(cli_dir).arg("/opt/ldb-bin");
+            cmd.arg("--ro-bind").arg(cli_dir).arg("/opt/asmb-bin");
         }
 
         for ro_dir in extra_ro_binds {
@@ -444,7 +444,7 @@ impl BwrapRunner {
             .arg(&container_cwd);
 
         cmd.env_clear();
-        let mut path_env = String::from("/opt/ldb-bin:/usr/local/bin:/usr/bin:/bin");
+        let mut path_env = String::from("/opt/asmb-bin:/usr/local/bin:/usr/bin:/bin");
         for ro_dir in extra_ro_binds {
             if ro_dir.is_dir() {
                 path_env = format!("{}:{path_env}", ro_dir.display());

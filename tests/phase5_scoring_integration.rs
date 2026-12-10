@@ -2,24 +2,24 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use local_desk_bench::config::{AppConfig, RepoLayout};
-use local_desk_bench::discovery::ModelCapabilities;
-use local_desk_bench::grading::{
+use asmb::config::{AppConfig, RepoLayout};
+use asmb::discovery::ModelCapabilities;
+use asmb::grading::{
     ApplyGradesOptions, ExportGradingPacketsOptions, apply_grade_items, compute_grading_status,
     export_grading_packets, read_blind_mapping_ason, read_grade_batch_files,
     read_grading_index_ason, read_grading_packet_ason,
 };
-use local_desk_bench::llama_server::ModelLoadReport;
-use local_desk_bench::precheck::PreCheckResult;
-use local_desk_bench::runner::{
+use asmb::llama_server::ModelLoadReport;
+use asmb::precheck::PreCheckResult;
+use asmb::runner::{
     ModelMetadataSnapshot, ModelRunReport, RUN_MANIFEST_FILENAME, RunManifest, RunManifestEntry,
     StabilitySummary, TaskRunResult, TaskRunStatus, TurnRecord, model_report_filename,
 };
-use local_desk_bench::scoring::{
+use asmb::scoring::{
     GradeSource, InitScoresOptions, init_score_table, read_score_table_ason, refresh_score_table,
     set_task_score, write_score_table_ason,
 };
-use local_desk_bench::suite::{BenchmarkSuite, InteractionMode};
+use asmb::suite::{BenchmarkSuite, InteractionMode};
 
 fn repo_path(rel: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)
@@ -192,7 +192,7 @@ fn init_manual_override_merge_and_weight_refresh_work_end_to_end() {
         BenchmarkSuite::load_from_file(&repo_path("suite/benchmark_suite.ason"), Some(&cfg))
             .expect("load suite");
 
-    let base = std::env::temp_dir().join("ldb_phase5_integration");
+    let base = std::env::temp_dir().join("asmb_phase5_integration");
     let _ = fs::remove_dir_all(&base);
     let results_dir = base.join("runs");
     fs::create_dir_all(&results_dir).expect("mkdir runs");
@@ -332,7 +332,7 @@ fn blind_grading_packet_export_unblinding_and_resume_work_end_to_end() {
         BenchmarkSuite::load_from_file(&repo_path("suite/benchmark_suite.ason"), Some(&cfg))
             .expect("load suite");
 
-    let base = std::env::temp_dir().join("ldb_phase5_blind_grading_integration");
+    let base = std::env::temp_dir().join("asmb_phase5_blind_grading_integration");
     let _ = fs::remove_dir_all(&base);
     let results_dir = base.join("runs");
     let packets_dir = base.join("grading_packets");
@@ -539,7 +539,7 @@ fn blind_grading_packet_export_unblinding_and_resume_work_end_to_end() {
 
 #[test]
 fn vram_skipped_models_are_excluded_from_scores_and_packets() {
-    use local_desk_bench::config::{
+    use asmb::config::{
         ExcludedModelsConfig, VramSkippedModelRecord, VramSkippedModelsFile,
         load_all_excluded_model_ids,
     };
@@ -549,7 +549,7 @@ fn vram_skipped_models_are_excluded_from_scores_and_packets() {
         BenchmarkSuite::load_from_file(&repo_path("suite/benchmark_suite.ason"), Some(&cfg))
             .expect("load suite");
 
-    let base = std::env::temp_dir().join("ldb_phase5_vram_skip_exclusion");
+    let base = std::env::temp_dir().join("asmb_phase5_vram_skip_exclusion");
     let _ = fs::remove_dir_all(&base);
     let results_dir = base.join("runs");
     let packets_dir = base.join("packets");

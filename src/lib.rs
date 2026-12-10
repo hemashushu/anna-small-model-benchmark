@@ -1,4 +1,4 @@
-//! Core library for LocalDesk Bench (`ldb`).
+//! Core library for Anna Small Model Benckmark (`asmb`).
 //!
 //! Phase 1 implements ASON configuration loading/validation, pure-Rust GGUF
 //! header inspection, and multi-repository model discovery with deduplication.
